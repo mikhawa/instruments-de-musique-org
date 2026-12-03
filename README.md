@@ -1,10 +1,11 @@
 # TP-WEB2026-Symfony-With-Claude
 
-Création d'un site d'e-commerce factice sur les instruments de musique pour les 2 classes de Webdev 2026.
+Création d'un site de présentation et ecommerce sur les instruments de musique
 
 ## Projet instruments de musique
 
-Choix de la famille ou des sortes d'instruments :
+Tous les instruments de musique du monde, présentations, histoire, vente en ligne d'instruments rares
+
 
 [VOTRE CHOIX]
 
@@ -23,12 +24,16 @@ Choix de la famille ou des sortes d'instruments :
 
 # E-Commerce Sandbox (Symfony 7.4 LTS)
 
-**Objectif** : Présentation d'une famille d'instruments de musique [VOTRE CHOIX] Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
-L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
+**Objectif** : Présentation d'une liste de tous les instruments de musiques par familles et par nom. Ce dépôt contiendra aussi une plateforme e-commerce (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails). La vente viendra dans un deuxième temps
 
-**Public cible** : Passionnés de musique et [VOTRE CHOIX].
+**Public cible** : Passionnés de musique et personnes à la recherche d'informations sur des instruments, vente d'instruments rares
 
-**Langue du projet** : Ce projet se fait entièrement en français : code (commentaires, messages de validation, noms de commits), documentation, et échanges. Par contre, il sera dans un second temps mis en dans des langues étrangères [anglais, Espagnol etc... ou  VOS CHOIX]
+**Langue du projet** : Ce projet se fait entièrement en français : code (commentaires, messages de validation, noms de commits), documentation, et échanges. Par contre, il sera dans un second temps mis en dans des langues étrangères :
+
+- Anglais
+- Espagnol
+- Portugais
 
 **Stack** : Symfony 7.4 LTS --webapp | PHP 8.5 | MariaDB 11.4 | Docker en development | ImportMap | AssetMapper | Symfony UX.
 

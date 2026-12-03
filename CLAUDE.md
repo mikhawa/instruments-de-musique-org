@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 1. Contexte et Objectif du Projet
 
-Ce dépôt contient une plateforme e-commerce factice (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
-L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails).
+Ce dépôt contient une présentation d'une liste de tous les instruments de musiques par familles et par nom ainsi qu'une plateforme e-commerce (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails). Elles se feront dans un deuxième temps.
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
@@ -52,7 +52,8 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 ## 4. Architecture & Règles Métier Strictes
 
 ### 4.1 Modélisation des Données (Doctrine ORM) & Médias
-- **Identifiants :** Utiliser systématiquement des **UUIDv7** (`Symfony\Component\Uid\UuidV7`) comme clés primaires pour les entités `Product`, `Order` et `User` (tri chronologique natif et sécurité des URLs). Privilégier le type Doctrine `uuid`.
+- **Pages** Il faut une page par famille d'instruments, une page par instruments avec son histoire, tout devra être modifiable depuis l'administration. Plusieurs menus permettront d'atteindre ces pages, au moins un par famille. 
+- **Identifiants :** Utiliser des slugs comme clés primaires pour les entités `Product`, `Order` et `User` (tri chronologique natif et sécurité des URLs). Privilégier le type Doctrine `uuid`.
 - **Montants financiers :** **INTERDICTION ABSOLUE d'utiliser le type `float`** pour les prix, taxes ou totaux. Stocker tous les montants en **centimes sous forme d'entiers (`int`)** (ex. : `1999` pour 19,99 €).
 - **Images Produits :** Stocker uniquement le **nom du fichier ou le chemin relatif** en base de données (`imageFilename` en `VARCHAR(255)`), jamais de `BLOB` binaire dans MariaDB. Les fichiers physiques résident dans `public/uploads/products/` et sont servis directement par le conteneur `nginx`.
 - **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire (`unitPriceInCents`) au moment précis de l'achat.
