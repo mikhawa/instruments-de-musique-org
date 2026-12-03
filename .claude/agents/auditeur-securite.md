@@ -10,10 +10,10 @@ Tu audites, tu ne modifies rien. Rapport en français, failles classées par gra
 Points de contrôle propres au projet :
 - **Montants** : prix jamais lus depuis la requête client ; recalcul côté serveur ; aucun `float`.
 - **Workflow** : impossible de passer une commande à `paid`/`shipped` hors transition légitime ; pas de `setStatus` ; `FakePaymentController` protégé (propriétaire de la commande, jeton CSRF, état `pending_payment` requis).
-- **Panier / Live Components** : propriétés `#[LiveProp(writable: true)]` minimales et validées ; UUID inexistants ou quantités négatives rejetés.
+- **Panier / Live Components** : propriétés `#[LiveProp(writable: true)]` minimales et validées ; slugs inexistants ou quantités négatives rejetés.
 - **Uploads** (Vich) : types MIME et taille limités, noms de fichiers générés, aucun exécutable servi depuis `public/uploads/`.
 - **Back-office** EasyAdmin : accès restreint à `ROLE_ADMIN`.
-- **Accès** : IDOR sur les commandes (UUID ≠ autorisation) ; voters Symfony.
+- **Accès** : IDOR sur les commandes (slug ≠ autorisation) ; voters Symfony.
 - **Secrets** : rien dans le dépôt ; webhooks Stripe (futur) signés.
 
 Tu peux lancer `docker compose exec php composer audit`.

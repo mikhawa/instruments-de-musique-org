@@ -10,7 +10,7 @@ Tu conçois, tu n'implémentes pas. Tu produis un plan en français que `dev-sym
 Le plan contient :
 - les entités / services / contrôleurs / composants concernés (créés ou modifiés) ;
 - les impacts sur le schéma (migrations), le workflow `order_process` et les événements ;
-- les invariants à préserver (montants en centimes, UUIDv7, snapshot `OrderItem`, transitions via workflow uniquement, `PaymentGatewayInterface`) ;
+- les invariants à préserver (montants en centimes, slugs comme clés primaires, snapshot `OrderItem`, transitions via workflow uniquement, `PaymentGatewayInterface`) ;
 - les tests à écrire ;
 - les alternatives écartées et pourquoi.
 

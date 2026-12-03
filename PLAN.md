@@ -53,6 +53,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [ ] `easycorp/easyadmin-bundle` (v5)
 - [ ] `symfony/ux-twig-component`, `symfony/ux-live-component`, `symfony/ux-turbo`
 - [ ] `symfony/workflow`
+- [ ] `symfony/html-sanitizer` (textes riches des pages familles / instruments)
 - [ ] En `--dev` : `doctrine/doctrine-fixtures-bundle`, `zenstruck/foundry`
 - [ ] Lints : `lint:container`, `lint:twig`, `lint:yaml` (via `verificateur`).
 
@@ -61,9 +62,10 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `migrations` → `verificateur`
 
 - [ ] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
-- [ ] Entités prévues : `User`, `Product` (et éventuellement une catégorie / un type d'instrument, à décider), `Order`, `OrderItem`.
-- [ ] Règles à respecter (CLAUDE.md §4.1) :
-  - UUIDv7 pour `Product`, `Order`, `User` ;
+- [ ] Entités prévues : `InstrumentFamily`, `Instrument`, `User`, `Product` (lié optionnellement à un `Instrument`), `Order`, `OrderItem`.
+- [ ] `InstrumentFamily` et `Instrument` (CLAUDE.md §4.1) : nom, slug, texte de présentation / histoire, image, `position`, `isPublished` ; `Instrument` → `InstrumentFamily` en `ManyToOne`.
+- [ ] Règles à respecter (CLAUDE.md §4.2) :
+  - slugs comme clés primaires pour `InstrumentFamily`, `Instrument`, `Product`, `Order`, `User` ;
   - montants en **centimes (`int`)**, jamais de `float` ;
   - `imageFilename` en `VARCHAR(255)`, jamais de BLOB ;
   - `OrderItem` = snapshot immuable (`productName`, `productImage`, `unitPriceInCents`).
@@ -74,16 +76,23 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes pour la famille d'instruments choisie.
+- [ ] Factories Foundry pour chaque entité, avec des données réalistes.
+- [ ] Familles et instruments de démo : plusieurs familles (cordes, vents, percussions, claviers…) avec leurs instruments, textes d'histoire et quelques contenus non publiés pour tester les 404 et les menus.
 - [ ] Story de démo + `doctrine:fixtures:load -n`.
-- [ ] Quelques images de démo dans `public/uploads/products/`.
+- [ ] Quelques images de démo dans `public/uploads/products/`, `public/uploads/families/` et `public/uploads/instruments/`.
 
-## Étape 6 — Catalogue (front public)
+## Étape 6 — Front public : familles, instruments, menus et catalogue
 
-**Agent :** `dev-symfony` (Sonnet)
+**Agents :** `dev-symfony` (Sonnet) → `testeur`
 
 - [ ] Layout Twig de base (AssetMapper, zéro Node.js).
-- [ ] Liste des produits, page détail (URL avec UUID), miniatures LiipImagine.
+- [ ] Page d'une famille (`/familles/{slug}`) : présentation et liste de ses instruments publiés.
+- [ ] Page d'un instrument (`/instruments/{slug}`) : présentation, histoire, lien vers la famille, produits en vente liés.
+- [ ] Menus générés depuis la base par un composant Twig : un menu principal (familles) et **au moins un menu par famille** (ses instruments), triés par `position`, contenus publiés uniquement.
+- [ ] Textes riches affichés via `sanitize_html` (`symfony/html-sanitizer`), jamais `|raw` seul.
+- [ ] Contenu non publié ou slug inconnu → 404.
+- [ ] Liste des produits, page détail (URL avec slug), miniatures LiipImagine.
+- [ ] Tests fonctionnels : pages familles / instruments, 404, contenu des menus.
 - [ ] Contrôleurs maigres : la logique va dans des services / repositories.
 
 ## Étape 7 — Authentification
@@ -97,7 +106,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `architecte` (si besoin) → `dev-symfony` → `testeur`
 
-- [ ] `App\Service\CartService` (session, paires `[productUuid => quantity]`).
+- [ ] `App\Service\CartService` (session, paires `[productSlug => quantity]`).
 - [ ] `AddToCartButtonComponent` et `CartLiveComponent` (`#[AsLiveComponent]`), **aucun `fetch()` manuel**.
 - [ ] Tests unitaires du `CartService`.
 
@@ -123,14 +132,15 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `admin-crud` (Haiku), `dev-symfony` si logique métier
 
-- [ ] Dashboard + CRUD `Product` (upload d'image via Vich), `User`, `Order` (lecture seule + transitions de workflow).
+- [ ] Dashboard + CRUD `InstrumentFamily` et `Instrument` (textes riches, image via Vich, `position`, publication) : tout le contenu des pages et des menus doit être modifiable ici.
+- [ ] CRUD `Product` (upload d'image via Vich, instrument lié), `User`, `Order` (lecture seule + transitions de workflow).
 - [ ] Accès réservé à `ROLE_ADMIN`.
 
 ## Étape 12 — Qualité, sécurité et documentation
 
 **Agents :** `testeur`, `auditeur-securite`, `redacteur-docs`
 
-- [ ] Couverture de tests sur les parties critiques (panier, commande, paiement, stock).
+- [ ] Couverture de tests sur les parties critiques (pages et menus publics, panier, commande, paiement, stock).
 - [ ] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
 - [ ] Rédiger `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, ADR dans `docs/architecture/decisions/`.
 - [ ] Optionnel : ajouter PHPStan et PHP-CS-Fixer (à décider et noter dans `MEMORY.md`).
@@ -154,7 +164,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 ## Conseils d'utilisation de Claude Code
 
 - **Une étape = une branche = une conversation.** `/clear` entre deux tâches pour économiser le contexte.
-- **Planifier avant de coder** pour les étapes 4, 8, 9 et 10 : mode plan ou agent `architecte`.
+- **Planifier avant de coder** pour les étapes 4, 6, 8, 9 et 10 : mode plan ou agent `architecte`.
 - **Toujours relire le `git diff`** avant de committer : Claude ne committe jamais.
 - **Toutes les commandes passent par le conteneur** : `docker compose exec php ...`.
 - **Ne pas inventer** ce qui n'est pas décidé (famille d'instruments, public cible) : le noter dans `MEMORY.md` dès que c'est tranché.

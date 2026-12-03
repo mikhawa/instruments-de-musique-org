@@ -4,6 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
+2026-12-03 16:14, branche `main` : pages familles / instruments et menus ajoutés à CLAUDE.md (§4.1) et PLAN.md (étapes 3, 4, 5, 6, 11, 12). Identifiants en slugs. Prochaine étape : stack Docker (étape 1 de PLAN.md).
 
 
 ## À faire
@@ -16,8 +17,13 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Décisions
 
+- 2026-12-03 : clés primaires de `Product`, `Order` et `User` = **slugs** (`VARCHAR`, uniques, non modifiables), pas d'UUID. Panier en session : `[productSlug => quantity]`.
+- 2026-12-03 : contenu éditorial = entités `InstrumentFamily` et `Instrument` (slug, texte, image, `position`, `isPublished`), une page par famille et par instrument ; menus (principal + un par famille) générés depuis la base, tout modifiable dans EasyAdmin.
 
 
 ## Points ouverts
+
+- Menus : seulement générés depuis familles / instruments, ou entité `Menu` dédiée pour des menus libres ? À trancher par `architecte` à l'étape 4.
+- Fabrication des slugs de `Order` et `User` (pas de nom naturel) : à trancher par `architecte` à l'étape 4.
 
 

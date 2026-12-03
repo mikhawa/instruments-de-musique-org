@@ -7,7 +7,6 @@ Création d'un site de présentation et ecommerce sur les instruments de musique
 Tous les instruments de musique du monde, présentations, histoire, vente en ligne d'instruments rares
 
 
-[VOTRE CHOIX]
 
 ## Liste des commandes claudes
 

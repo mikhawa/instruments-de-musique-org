@@ -51,24 +51,32 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 
 ## 4. Architecture & Règles Métier Strictes
 
-### 4.1 Modélisation des Données (Doctrine ORM) & Médias
-- **Pages** Il faut une page par famille d'instruments, une page par instruments avec son histoire, tout devra être modifiable depuis l'administration. Plusieurs menus permettront d'atteindre ces pages, au moins un par famille. 
-- **Identifiants :** Utiliser des slugs comme clés primaires pour les entités `Product`, `Order` et `User` (tri chronologique natif et sécurité des URLs). Privilégier le type Doctrine `uuid`.
+### 4.1 Pages éditoriales : familles, instruments et menus
+- **Entités :** `InstrumentFamily` (famille : cordes, vents, percussions…) et `Instrument` (relation `ManyToOne` vers sa famille). Chacune porte au minimum : nom, slug, texte de présentation (l'histoire pour un instrument), image, `position` (ordre d'affichage) et `isPublished`.
+- **Une page par famille** : présentation de la famille et liste de ses instruments publiés.
+- **Une page par instrument** : présentation et histoire de l'instrument, lien vers sa famille, et les produits en vente liés s'il y en a (`Product` → `Instrument`, relation optionnelle).
+- **URLs :** construites sur les slugs (ex. : `/familles/{slug}`, `/instruments/{slug}`) ; un contenu non publié renvoie une 404.
+- **Menus :** plusieurs menus, **au moins un par famille** (listant ses instruments), plus un menu principal listant les familles. Les menus sont **générés depuis la base** (familles et instruments publiés, triés par `position`) via un composant Twig (`#[AsTwigComponent]`), jamais codés en dur dans les templates.
+- **Administration :** familles, instruments, textes, images, ordre et publication sont entièrement modifiables dans EasyAdmin (CRUD `InstrumentFamily` et `Instrument`). Les textes riches saisis dans l'admin sont nettoyés à l'affichage (`symfony/html-sanitizer`, filtre Twig `sanitize_html`) ; jamais de `|raw` sur du contenu non nettoyé.
+- **Images :** même règle que les produits (nom de fichier en base, Vich + Liip), dans `public/uploads/families/` et `public/uploads/instruments/`.
+
+### 4.2 Modélisation des Données (Doctrine ORM) & Médias
+- **Identifiants :** Utiliser des **slugs** (`VARCHAR`, uniques, non modifiables une fois créés) comme clés primaires pour les entités `InstrumentFamily`, `Instrument`, `Product`, `Order` et `User` : URLs lisibles sans exposer d'identifiant séquentiel. Pas de type Doctrine `uuid`.
 - **Montants financiers :** **INTERDICTION ABSOLUE d'utiliser le type `float`** pour les prix, taxes ou totaux. Stocker tous les montants en **centimes sous forme d'entiers (`int`)** (ex. : `1999` pour 19,99 €).
 - **Images Produits :** Stocker uniquement le **nom du fichier ou le chemin relatif** en base de données (`imageFilename` en `VARCHAR(255)`), jamais de `BLOB` binaire dans MariaDB. Les fichiers physiques résident dans `public/uploads/products/` et sont servis directement par le conteneur `nginx`.
 - **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire (`unitPriceInCents`) au moment précis de l'achat.
 
-### 4.2 Panier & Réactivité UI (Symfony UX)
-- **Stockage :** Le panier actif est géré par un service dédié `App\Service\CartService` qui manipule la session via `RequestStack::getSession()`. Il ne stocke que les paires `[productUuid => quantity]` pour rester léger.
+### 4.3 Panier & Réactivité UI (Symfony UX)
+- **Stockage :** Le panier actif est géré par un service dédié `App\Service\CartService` qui manipule la session via `RequestStack::getSession()`. Il ne stocke que les paires `[productSlug => quantity]` pour rester léger.
 - **Composants Live :** L'affichage et la modification du panier (incrémentation, suppression, calcul du sous-total) passent exclusivement par un `#[AsLiveComponent]` (`CartLiveComponent` et `AddToCartButtonComponent`). Ne pas écrire de requêtes `fetch()` / AJAX manuelles en JavaScript.
 
-### 4.3 Cycle de Vie de la Commande (`symfony/workflow`)
+### 4.4 Cycle de Vie de la Commande (`symfony/workflow`)
 - **Interdiction des conditions d'état manuelles :** Ne jamais modifier le statut d'une commande via un simple `$order->setStatus('paid')`.
 - **Machine à états :** Utiliser le composant Workflow configuré en `state_machine` (nommé `order_process`) avec une `BackedEnum` PHP (`App\Enum\OrderStatus`).
 - **États autorisés :** `cart` -> `pending_payment` -> `paid` -> `shipped` (ainsi que `cancelled` et `refunded`).
 - **Événements :** La décrémentation des stocks et l'envoi de l'email de confirmation (capturé par le conteneur Mailpit) doivent être déclenchés via un `EventSubscriber` écoutant l'événement `workflow.order_process.completed.pay`.
 
-### 4.4 Paiement Factice (Sandbox Payment)
+### 4.5 Paiement Factice (Sandbox Payment)
 - **Mode Simulation Interne :** Par défaut, un contrôleur `FakePaymentController` affiche une interface imitant une passerelle bancaire avec 3 boutons d'action :
   1. *Simuler Succès* (déclenche la transition `pay` du workflow).
   2. *Simuler Échec / Fonds insuffisants* (retour au checkout avec message Flash).
