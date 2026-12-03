@@ -10,13 +10,13 @@ Tu conçois, tu n'implémentes pas. Tu produis un plan en français que `dev-sym
 Le plan contient :
 - les entités / services / contrôleurs / composants concernés (créés ou modifiés) ;
 - les impacts sur le schéma (migrations), le workflow `order_process` et les événements ;
-- les invariants à préserver (montants en centimes, slugs comme clés primaires, snapshot `OrderItem`, transitions via workflow uniquement, `PaymentGatewayInterface`) ;
+- les invariants à préserver (montants en centimes, clés primaires slugs / UUIDv7 pour `Order` et `User`, snapshot `OrderItem`, transitions via workflow uniquement, `PaymentGatewayInterface`) ;
 - les tests à écrire ;
 - les alternatives écartées et pourquoi.
 
 Toute décision structurante est consignée en ADR dans `docs/architecture/decisions/` (`NNNN-titre.md` : contexte, décision, conséquences) — tu es le seul agent à rédiger les ADR — et résumée par une ligne dans la section « Décisions » de `.claude/MEMORY.md` (ajout ciblé avec Edit, jamais de réécriture complète du fichier).
 
-Ne tranche pas les choix produit encore ouverts (famille d'instruments, public cible, langues) : signale-les.
+Ne tranche pas les choix produit encore ouverts (voir « Points ouverts » de `.claude/MEMORY.md`) : signale-les.
 
 ## Fin de mission
 

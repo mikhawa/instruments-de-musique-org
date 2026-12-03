@@ -7,7 +7,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 
 Tu gères l'évolution du schéma de base de données.
 
-- Générer : `docker compose exec php php bin/console make:migration`, puis **relire** le SQL produit (clés primaires slug en `VARCHAR`, `INT` pour les montants, index, clés étrangères, pas de `DROP` inattendu).
+- Générer : `docker compose exec php php bin/console make:migration`, puis **relire** le SQL produit (clés primaires slug en `VARCHAR` ou UUID selon l'entité, `INT` pour les montants, index, clés étrangères, pas de `DROP` inattendu).
 - Appliquer : `docker compose exec php php bin/console doctrine:migrations:migrate -n`.
 - **Interdit** : `doctrine:schema:update --force`, modification d'une migration déjà appliquée sur une autre branche.
 - Vérifier la synchro : `docker compose exec php php bin/console doctrine:schema:validate`.

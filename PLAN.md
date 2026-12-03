@@ -18,10 +18,10 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [ ] Choisir la **famille d'instruments** (remplacer `[VOTRE CHOIX]` dans le `README.md`).
-- [ ] Définir le **public cible**.
-- [ ] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13).
-- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
+- [x] Choisir le **périmètre** : **tous les instruments de musique**, classés par familles (décidé le 2026-12-03).
+- [x] Définir le **public cible** : passionnés de musique et personnes à la recherche d'informations sur des instruments ; vente d'instruments rares.
+- [x] Lister les **langues étrangères** de la future traduction : anglais, espagnol, portugais.
+- [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
 - [x] Ajouter un `.gitattributes` (fins de ligne LF).
 - [x] Mettre à jour le « Point de reprise » de `.claude/MEMORY.md` (fait le 2026-11-27, branche `feature/03-install-prerequis`).
 
@@ -62,10 +62,12 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `migrations` → `verificateur`
 
 - [ ] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
-- [ ] Entités prévues : `InstrumentFamily`, `Instrument`, `User`, `Product` (lié optionnellement à un `Instrument`), `Order`, `OrderItem`.
+- [ ] Entités prévues : `InstrumentFamily`, `Instrument`, `Menu`, `MenuItem`, `User`, `Product` (lié optionnellement à un `Instrument`), `Order`, `OrderItem`.
 - [ ] `InstrumentFamily` et `Instrument` (CLAUDE.md §4.1) : nom, slug, texte de présentation / histoire, image, `position`, `isPublished` ; `Instrument` → `InstrumentFamily` en `ManyToOne`.
+- [ ] `Menu` (nom, slug, `position`, `isPublished`, famille optionnelle) et `MenuItem` (libellé, cible famille / instrument / URL libre, `position`, `isPublished`) — CLAUDE.md §4.1.
 - [ ] Règles à respecter (CLAUDE.md §4.2) :
-  - slugs comme clés primaires pour `InstrumentFamily`, `Instrument`, `Product`, `Order`, `User` ;
+  - slugs comme clés primaires pour `InstrumentFamily`, `Instrument`, `Menu`, `Product` ;
+  - UUIDv7 pour `Order` et `User` ;
   - montants en **centimes (`int`)**, jamais de `float` ;
   - `imageFilename` en `VARCHAR(255)`, jamais de BLOB ;
   - `OrderItem` = snapshot immuable (`productName`, `productImage`, `unitPriceInCents`).
@@ -78,6 +80,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 - [ ] Factories Foundry pour chaque entité, avec des données réalistes.
 - [ ] Familles et instruments de démo : plusieurs familles (cordes, vents, percussions, claviers…) avec leurs instruments, textes d'histoire et quelques contenus non publiés pour tester les 404 et les menus.
+- [ ] Menus de démo : un menu principal (familles) et un menu par famille (ses instruments).
 - [ ] Story de démo + `doctrine:fixtures:load -n`.
 - [ ] Quelques images de démo dans `public/uploads/products/`, `public/uploads/families/` et `public/uploads/instruments/`.
 
@@ -88,11 +91,11 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [ ] Layout Twig de base (AssetMapper, zéro Node.js).
 - [ ] Page d'une famille (`/familles/{slug}`) : présentation et liste de ses instruments publiés.
 - [ ] Page d'un instrument (`/instruments/{slug}`) : présentation, histoire, lien vers la famille, produits en vente liés.
-- [ ] Menus générés depuis la base par un composant Twig : un menu principal (familles) et **au moins un menu par famille** (ses instruments), triés par `position`, contenus publiés uniquement.
+- [ ] Composant Twig d'affichage d'un `Menu` (par son slug) : entrées triées par `position`, entrées vers un contenu non publié masquées. Menu principal dans le layout, menu de la famille sur les pages famille / instrument.
 - [ ] Textes riches affichés via `sanitize_html` (`symfony/html-sanitizer`), jamais `|raw` seul.
 - [ ] Contenu non publié ou slug inconnu → 404.
 - [ ] Liste des produits, page détail (URL avec slug), miniatures LiipImagine.
-- [ ] Tests fonctionnels : pages familles / instruments, 404, contenu des menus.
+- [ ] Tests fonctionnels : pages familles / instruments, 404, contenu des menus, chaque famille publiée a au moins un menu.
 - [ ] Contrôleurs maigres : la logique va dans des services / repositories.
 
 ## Étape 7 — Authentification
@@ -132,7 +135,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `admin-crud` (Haiku), `dev-symfony` si logique métier
 
-- [ ] Dashboard + CRUD `InstrumentFamily` et `Instrument` (textes riches, image via Vich, `position`, publication) : tout le contenu des pages et des menus doit être modifiable ici.
+- [ ] Dashboard + CRUD `InstrumentFamily` et `Instrument` (textes riches, image via Vich, `position`, publication) et `Menu` / `MenuItem` (entrées, cibles, ordre) : tout le contenu des pages et des menus doit être modifiable ici.
 - [ ] CRUD `Product` (upload d'image via Vich, instrument lié), `User`, `Order` (lecture seule + transitions de workflow).
 - [ ] Accès réservé à `ROLE_ADMIN`.
 
@@ -167,5 +170,5 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - **Planifier avant de coder** pour les étapes 4, 6, 8, 9 et 10 : mode plan ou agent `architecte`.
 - **Toujours relire le `git diff`** avant de committer : Claude ne committe jamais.
 - **Toutes les commandes passent par le conteneur** : `docker compose exec php ...`.
-- **Ne pas inventer** ce qui n'est pas décidé (famille d'instruments, public cible) : le noter dans `MEMORY.md` dès que c'est tranché.
+- **Ne pas inventer** ce qui n'est pas décidé : le noter dans `MEMORY.md` dès que c'est tranché.
 - **`/code-review`** avant chaque pull request, **`/context`** si une session devient lente.

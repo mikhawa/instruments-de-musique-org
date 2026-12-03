@@ -13,7 +13,7 @@ Points de contrôle propres au projet :
 - **Panier / Live Components** : propriétés `#[LiveProp(writable: true)]` minimales et validées ; slugs inexistants ou quantités négatives rejetés.
 - **Uploads** (Vich) : types MIME et taille limités, noms de fichiers générés, aucun exécutable servi depuis `public/uploads/`.
 - **Back-office** EasyAdmin : accès restreint à `ROLE_ADMIN`.
-- **Accès** : IDOR sur les commandes (slug ≠ autorisation) ; voters Symfony.
+- **Accès** : IDOR sur les commandes (UUID ≠ autorisation) ; voters Symfony.
 - **Secrets** : rien dans le dépôt ; webhooks Stripe (futur) signés.
 
 Tu peux lancer `docker compose exec php composer audit`.
