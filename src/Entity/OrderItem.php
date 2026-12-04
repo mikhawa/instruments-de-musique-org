@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Pricing\Vat;
 use App\Repository\OrderItemRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -20,6 +21,15 @@ class OrderItem
     #[ORM\Column]
     private readonly int $id;
 
+    #[ORM\Column(options: ['unsigned' => true])]
+    private readonly int $lineTotalExclVatInCents;
+
+    #[ORM\Column(options: ['unsigned' => true])]
+    private readonly int $lineVatInCents;
+
+    #[ORM\Column(options: ['unsigned' => true])]
+    private readonly int $lineTotalInclVatInCents;
+
     public function __construct(
         #[ORM\ManyToOne(targetEntity: Order::class, inversedBy: 'items')]
         #[ORM\JoinColumn(name: 'order_id', nullable: false, onDelete: 'CASCADE')]
@@ -35,15 +45,22 @@ class OrderItem
         private readonly ?string $productImage,
         #[ORM\Column(options: ['unsigned' => true])]
         #[Assert\PositiveOrZero]
-        private readonly int $unitPriceInCents,
+        private readonly int $unitPriceExclVatInCents,
+        #[ORM\Column(type: 'smallint', options: ['unsigned' => true])]
+        #[Assert\Range(min: 0, max: 10000)]
+        private readonly int $vatRateBasisPoints,
         #[ORM\Column(options: ['unsigned' => true])]
         #[Assert\Positive]
         private readonly int $quantity,
     ) {
+        // Montants de ligne figés à la construction (arrondi par ligne, cf. App\Pricing\Vat).
+        $this->lineTotalExclVatInCents = $unitPriceExclVatInCents * $quantity;
+        $this->lineVatInCents = Vat::amount($this->lineTotalExclVatInCents, $vatRateBasisPoints);
+        $this->lineTotalInclVatInCents = $this->lineTotalExclVatInCents + $this->lineVatInCents;
     }
 
     /**
-     * Crée la ligne en copiant nom, image et prix du produit, puis l'ajoute à la commande.
+     * Crée la ligne en copiant nom, image, prix HT et taux de TVA du produit, puis l'ajoute à la commande.
      */
     public static function fromProduct(Order $order, Product $product, int $quantity): self
     {
@@ -52,7 +69,8 @@ class OrderItem
             $product,
             (string) $product->getName(),
             $product->getImageFilename(),
-            (int) $product->getPriceInCents(),
+            (int) $product->getPriceExclVatInCents(),
+            $product->getVatRateBasisPoints(),
             $quantity,
         );
         $order->addItem($item);
@@ -85,9 +103,14 @@ class OrderItem
         return $this->productImage;
     }
 
-    public function getUnitPriceInCents(): int
+    public function getUnitPriceExclVatInCents(): int
     {
-        return $this->unitPriceInCents;
+        return $this->unitPriceExclVatInCents;
+    }
+
+    public function getVatRateBasisPoints(): int
+    {
+        return $this->vatRateBasisPoints;
     }
 
     public function getQuantity(): int
@@ -95,8 +118,18 @@ class OrderItem
         return $this->quantity;
     }
 
-    public function getLineTotalInCents(): int
+    public function getLineTotalExclVatInCents(): int
     {
-        return $this->unitPriceInCents * $this->quantity;
+        return $this->lineTotalExclVatInCents;
+    }
+
+    public function getLineVatInCents(): int
+    {
+        return $this->lineVatInCents;
+    }
+
+    public function getLineTotalInclVatInCents(): int
+    {
+        return $this->lineTotalInclVatInCents;
     }
 }

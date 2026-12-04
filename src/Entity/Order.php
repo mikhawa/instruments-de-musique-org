@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Entity\Embeddable\AddressSnapshot;
 use App\Enum\OrderStatus;
+use App\Pricing\Vat;
 use App\Repository\OrderRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -21,6 +23,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Table(name: 'orders')]
 #[ORM\Index(name: 'idx_orders_user_created', columns: ['user_id', 'created_at'])]
 #[ORM\Index(name: 'idx_orders_status', columns: ['status'])]
+#[ORM\Index(name: 'idx_orders_addresses_anonymized', columns: ['addresses_anonymized_at', 'created_at'])]
 #[ORM\HasLifecycleCallbacks]
 class Order
 {
@@ -28,17 +31,36 @@ class Order
     #[ORM\Column(type: UuidType::NAME, unique: true)]
     private Uuid $id;
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'orders')]
-    #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'RESTRICT')]
-    #[Assert\NotNull]
-    private ?User $user = null;
+    #[ORM\Column(length: 20, unique: true, nullable: true)]
+    #[Assert\Regex(pattern: '/^CMD-\d{4}-\d{6,}$/')]
+    private ?string $reference = null;
 
     #[ORM\Column(length: 32, enumType: OrderStatus::class)]
     private OrderStatus $status;
 
+    /** Port HT ; null tant que le port n'est pas appliqué. */
+    #[ORM\Column(nullable: true, options: ['unsigned' => true])]
+    #[Assert\PositiveOrZero]
+    private ?int $shippingExclVatInCents = null;
+
+    #[ORM\Column(nullable: true, options: ['unsigned' => true])]
+    #[Assert\PositiveOrZero]
+    private ?int $shippingVatInCents = null;
+
     #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero]
-    private int $totalInCents = 0;
+    private int $totalExclVatInCents = 0;
+
+    #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
+    #[Assert\PositiveOrZero]
+    private int $totalVatInCents = 0;
+
+    #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
+    #[Assert\PositiveOrZero]
+    private int $totalInclVatInCents = 0;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $addressesAnonymizedAt = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
@@ -52,13 +74,31 @@ class Order
     #[Assert\Count(min: 1)]
     private Collection $items;
 
-    public function __construct()
-    {
+    /** @var Collection<int, OrderShippingVatShare> */
+    #[ORM\OneToMany(targetEntity: OrderShippingVatShare::class, mappedBy: 'order', cascade: ['persist'])]
+    private Collection $shippingVatShares;
+
+    /**
+     * Une commande naît au checkout, avec son client et ses deux adresses (copiées) : jamais sans adresses.
+     */
+    public function __construct(
+        #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'orders')]
+        #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'RESTRICT')]
+        #[Assert\NotNull]
+        private readonly User $user,
+        #[ORM\Embedded(class: AddressSnapshot::class, columnPrefix: 'shipping_')]
+        #[Assert\Valid]
+        private AddressSnapshot $shippingAddress,
+        #[ORM\Embedded(class: AddressSnapshot::class, columnPrefix: 'billing_')]
+        #[Assert\Valid]
+        private AddressSnapshot $billingAddress,
+    ) {
         $this->id = Uuid::v7();
         $this->status = OrderStatus::Cart;
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
         $this->items = new ArrayCollection();
+        $this->shippingVatShares = new ArrayCollection();
     }
 
     public function getId(): Uuid
@@ -71,11 +111,48 @@ class Order
         return $this->user;
     }
 
-    public function setUser(User $user): static
+    public function getReference(): ?string
     {
-        $this->user = $user;
+        return $this->reference;
+    }
 
-        return $this;
+    /**
+     * Attribue le numéro de commande, une seule fois (appelée par l'écouteur de numérotation).
+     */
+    public function assignReference(string $reference): void
+    {
+        if (null !== $this->reference) {
+            throw new \LogicException('Le numéro de commande est déjà attribué.');
+        }
+        $this->reference = $reference;
+    }
+
+    public function getShippingAddress(): AddressSnapshot
+    {
+        return $this->shippingAddress;
+    }
+
+    public function getBillingAddress(): AddressSnapshot
+    {
+        return $this->billingAddress;
+    }
+
+    /**
+     * Remplace les deux snapshots par une version anonymisée (pays conservé) ; idempotente.
+     */
+    public function anonymizeAddresses(\DateTimeImmutable $at): void
+    {
+        if (null !== $this->addressesAnonymizedAt) {
+            return;
+        }
+        $this->shippingAddress = AddressSnapshot::anonymized($this->shippingAddress->getCountryCode());
+        $this->billingAddress = AddressSnapshot::anonymized($this->billingAddress->getCountryCode());
+        $this->addressesAnonymizedAt = $at;
+    }
+
+    public function getAddressesAnonymizedAt(): ?\DateTimeImmutable
+    {
+        return $this->addressesAnonymizedAt;
     }
 
     public function getStatus(): OrderStatus
@@ -96,9 +173,29 @@ class Order
         $this->status = $status;
     }
 
-    public function getTotalInCents(): int
+    public function getShippingExclVatInCents(): ?int
     {
-        return $this->totalInCents;
+        return $this->shippingExclVatInCents;
+    }
+
+    public function getShippingVatInCents(): ?int
+    {
+        return $this->shippingVatInCents;
+    }
+
+    public function getTotalExclVatInCents(): int
+    {
+        return $this->totalExclVatInCents;
+    }
+
+    public function getTotalVatInCents(): int
+    {
+        return $this->totalVatInCents;
+    }
+
+    public function getTotalInclVatInCents(): int
+    {
+        return $this->totalInclVatInCents;
     }
 
     public function getCreatedAt(): \DateTimeImmutable
@@ -126,28 +223,95 @@ class Order
     }
 
     /**
-     * Ajoute une ligne (uniquement tant que la commande est un panier) et recalcule le total.
+     * @return Collection<int, OrderShippingVatShare>
+     */
+    public function getShippingVatShares(): Collection
+    {
+        return $this->shippingVatShares;
+    }
+
+    /**
+     * Ajoute une ligne (uniquement tant que la commande est un panier, et avant le port) et recalcule les totaux.
      */
     public function addItem(OrderItem $item): static
     {
-        if (OrderStatus::Cart !== $this->status) {
-            throw new \LogicException('Les lignes ne peuvent être ajoutées qu\'à une commande au statut « cart ».');
+        $this->assertCart();
+        if (null !== $this->shippingExclVatInCents) {
+            throw new \LogicException('Les lignes doivent être ajoutées avant l\'application du port.');
         }
 
         if (!$this->items->contains($item)) {
             $this->items->add($item);
         }
-        $this->recalculateTotal();
+        $this->recalculateTotals();
 
         return $this;
     }
 
-    private function recalculateTotal(): void
+    /**
+     * Applique le port HT (une seule fois, après les lignes) : ventile la TVA du port par taux
+     * au prorata du HT des lignes, crée les parts et recalcule les totaux.
+     */
+    public function applyShipping(int $shippingExclVatInCents): void
     {
-        $total = 0;
-        foreach ($this->items as $item) {
-            $total += $item->getLineTotalInCents();
+        $this->assertCart();
+        if (null !== $this->shippingExclVatInCents) {
+            throw new \LogicException('Le port a déjà été appliqué.');
         }
-        $this->totalInCents = $total;
+        if ($shippingExclVatInCents < 0) {
+            throw new \InvalidArgumentException('Le port ne peut pas être négatif.');
+        }
+        if ($this->items->isEmpty()) {
+            throw new \LogicException('Le port s\'applique après l\'ajout des lignes.');
+        }
+
+        $baseByRate = [];
+        foreach ($this->items as $item) {
+            $rate = $item->getVatRateBasisPoints();
+            $baseByRate[$rate] = ($baseByRate[$rate] ?? 0) + $item->getLineTotalExclVatInCents();
+        }
+
+        $shippingVat = 0;
+        foreach (Vat::splitShipping($shippingExclVatInCents, $baseByRate) as $rate => $part) {
+            $vat = Vat::amount($part, $rate);
+            $this->shippingVatShares->add(new OrderShippingVatShare($this, $rate, $part, $vat));
+            $shippingVat += $vat;
+        }
+
+        $this->shippingExclVatInCents = $shippingExclVatInCents;
+        $this->shippingVatInCents = $shippingVat;
+        $this->recalculateTotals();
+    }
+
+    /**
+     * Prête pour le passage à « pending_payment » : au moins une ligne et port appliqué
+     * (utilisée par la garde de la transition, étape 9).
+     */
+    public function isReadyForCheckout(): bool
+    {
+        return !$this->items->isEmpty() && null !== $this->shippingExclVatInCents;
+    }
+
+    private function assertCart(): void
+    {
+        if (OrderStatus::Cart !== $this->status) {
+            throw new \LogicException('Les montants ne peuvent être modifiés que sur une commande au statut « cart ».');
+        }
+    }
+
+    /**
+     * Totaux = sommes des lignes et du port (jamais recalculés sur le total).
+     */
+    private function recalculateTotals(): void
+    {
+        $exclVat = $this->shippingExclVatInCents ?? 0;
+        $vat = $this->shippingVatInCents ?? 0;
+        foreach ($this->items as $item) {
+            $exclVat += $item->getLineTotalExclVatInCents();
+            $vat += $item->getLineVatInCents();
+        }
+        $this->totalExclVatInCents = $exclVat;
+        $this->totalVatInCents = $vat;
+        $this->totalInclVatInCents = $exclVat + $vat;
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Pricing\Vat;
 use App\Repository\ProductRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -14,7 +15,7 @@ use Vich\UploaderBundle\Mapping\Attribute as Vich;
 
 /**
  * Produit en vente, éventuellement lié à un instrument. Clé primaire : le slug.
- * Le prix est en centimes (int), jamais en float.
+ * Le prix est saisi HT, en centimes (int), jamais en float.
  */
 #[ORM\Entity(repositoryClass: ProductRepository::class)]
 #[ORM\Table(name: 'product')]
@@ -46,7 +47,12 @@ class Product implements \Stringable
     #[ORM\Column(options: ['unsigned' => true])]
     #[Assert\NotNull]
     #[Assert\Positive]
-    private ?int $priceInCents = null;
+    private ?int $priceExclVatInCents = null;
+
+    /** Taux de TVA en points de base (2100 = 21 %), limité aux taux belges. */
+    #[ORM\Column(type: 'smallint', options: ['unsigned' => true, 'default' => 2100])]
+    #[Assert\Choice(choices: [0, 600, 1200, 2100])]
+    private int $vatRateBasisPoints = 2100;
 
     #[ORM\Column(options: ['unsigned' => true, 'default' => 0])]
     #[Assert\PositiveOrZero]
@@ -133,16 +139,44 @@ class Product implements \Stringable
         return $this;
     }
 
-    public function getPriceInCents(): ?int
+    public function getPriceExclVatInCents(): ?int
     {
-        return $this->priceInCents;
+        return $this->priceExclVatInCents;
     }
 
-    public function setPriceInCents(int $priceInCents): static
+    public function setPriceExclVatInCents(int $priceExclVatInCents): static
     {
-        $this->priceInCents = $priceInCents;
+        $this->priceExclVatInCents = $priceExclVatInCents;
 
         return $this;
+    }
+
+    public function getVatRateBasisPoints(): int
+    {
+        return $this->vatRateBasisPoints;
+    }
+
+    public function setVatRateBasisPoints(int $vatRateBasisPoints): static
+    {
+        $this->vatRateBasisPoints = $vatRateBasisPoints;
+
+        return $this;
+    }
+
+    /**
+     * TVA unitaire (non stockée), pour une quantité de 1.
+     */
+    public function getUnitVatInCents(): int
+    {
+        return Vat::amount((int) $this->priceExclVatInCents, $this->vatRateBasisPoints);
+    }
+
+    /**
+     * Prix TTC affiché au catalogue (non stocké), pour une quantité de 1.
+     */
+    public function getPriceInclVatInCents(): int
+    {
+        return (int) $this->priceExclVatInCents + $this->getUnitVatInCents();
     }
 
     public function getStock(): int

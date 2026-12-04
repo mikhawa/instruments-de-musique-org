@@ -41,5 +41,4 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Modèle — non tranchés : devise (EUR implicite), `paymentReference` (étape 10), slugs traduits, nettoyage des images produits orphelines.
 - ADR 0002 — à trancher : TVA OSS (pays de destination) et autoliquidation B2B ; numérotation des factures ; port au poids / volume ; adresse par défaut ; hypothèse « `cancelled` seulement avant paiement » (à confirmer à l'étape 9).
 - Délai de conservation RGPD des commandes (`app.gdpr.order_retention_years`, 10 ans par défaut) : à faire valider par un comptable / juriste.
-- CLAUDE.md §4.2 cite `unitPriceInCents` : devient `unitPriceExclVatInCents` (ADR 0002).
 - La base de test devra être construite par les migrations (sinon le `CHECK` de `menu_item` n'existe pas).

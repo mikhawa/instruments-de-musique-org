@@ -68,7 +68,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
   - **UUIDv7** (type Doctrine `uuid`) comme clés primaires pour `Order` et `User` : pas de nom naturel, et aucun identifiant devinable exposé. Un UUID n'est pas une autorisation : l'accès à une commande passe par un voter.
 - **Montants financiers :** **INTERDICTION ABSOLUE d'utiliser le type `float`** pour les prix, taxes ou totaux. Stocker tous les montants en **centimes sous forme d'entiers (`int`)** (ex. : `1999` pour 19,99 €).
 - **Images Produits :** Stocker uniquement le **nom du fichier ou le chemin relatif** en base de données (`imageFilename` en `VARCHAR(255)`), jamais de `BLOB` binaire dans MariaDB. Les fichiers physiques résident dans `public/uploads/products/` et sont servis directement par le conteneur `nginx`.
-- **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire (`unitPriceInCents`) au moment précis de l'achat.
+- **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire HT (`unitPriceExclVatInCents`), son taux de TVA et les montants HT / TVA / TTC de la ligne au moment précis de l'achat ; `Order` fige de même ses adresses (snapshot) et ses totaux (ADR 0002).
 
 ### 4.3 Panier & Réactivité UI (Symfony UX)
 - **Stockage :** Le panier actif est géré par un service dédié `App\Service\CartService` qui manipule la session via `RequestStack::getSession()`. Il ne stocke que les paires `[productSlug => quantity]` pour rester léger.
