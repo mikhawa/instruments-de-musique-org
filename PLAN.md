@@ -40,10 +40,10 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] Générer le squelette `--webapp` **dans le conteneur `php`** : le dépôt n'est pas vide, donc `composer create-project symfony/skeleton:"7.4.*" /tmp/skel` puis `composer require webapp`, et copie dans `/var/www/html` sans écraser `.git` ni `.gitignore` (à fusionner).
-- [ ] Configurer `.env` / `.env.local` : `DATABASE_URL=mysql://app:app_dev_password@database:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4`, `MAILER_DSN=smtp://mailer:1025`.
-- [ ] Vérifier que `http://localhost:8000` affiche la page d'accueil Symfony.
-- [ ] Ne jamais committer `.env.local` ni de secrets.
+- [x] Générer le squelette `--webapp` **dans le conteneur `php`** : le dépôt n'est pas vide, donc `composer create-project symfony/skeleton:"7.4.*" /tmp/skel` puis `composer require webapp`, et copie dans `/var/www/html` sans écraser `.git` ni `.gitignore` (à fusionner).
+- [x] Configurer `.env` / `.env.local` : `DATABASE_URL=mysql://app:app_dev_password@database:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4`, `MAILER_DSN=smtp://mailer:1025`.
+- [x] Vérifier que `http://localhost:8000` affiche la page d'accueil Symfony.
+- [x] Ne jamais committer `.env.local` ni de secrets.
 
 ## Étape 3 — Installation des bundles
 
