@@ -39,6 +39,8 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
   - Site Symfony (via Nginx) : `http://localhost:8000`
   - phpMyAdmin : `http://localhost:8080`
   - Mailpit (Emails) : `http://localhost:8025`
+  - MariaDB depuis l'hôte : `127.0.0.1:3307` (3306 est réservé côté Windows) ; entre conteneurs : `database:3306`
+- **Surcharger les variables Docker :** copier `.env.docker.dist` en `.env.docker` (non versionné) puis `docker compose --env-file .env.docker up -d`. Le `.env` racine est réservé à Symfony.
 - **Installer une dépendance Composer :** `docker compose exec php composer require <package>`
 - **Linter le conteneur, Twig et YAML :** `docker compose exec php php bin/console lint:container && docker compose exec php php bin/console lint:twig templates/ && docker compose exec php php bin/console lint:yaml config/`
 - **Migrations :** `docker compose exec php php bin/console make:migration` puis `docker compose exec php php bin/console doctrine:migrations:migrate -n`
@@ -56,15 +58,17 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Une page par famille** : présentation de la famille et liste de ses instruments publiés.
 - **Une page par instrument** : présentation et histoire de l'instrument, lien vers sa famille, et les produits en vente liés s'il y en a (`Product` → `Instrument`, relation optionnelle).
 - **URLs :** construites sur les slugs (ex. : `/familles/{slug}`, `/instruments/{slug}`) ; un contenu non publié renvoie une 404.
-- **Menus :** plusieurs menus, **au moins un par famille** (listant ses instruments), plus un menu principal listant les familles. Les menus sont **générés depuis la base** (familles et instruments publiés, triés par `position`) via un composant Twig (`#[AsTwigComponent]`), jamais codés en dur dans les templates.
-- **Administration :** familles, instruments, textes, images, ordre et publication sont entièrement modifiables dans EasyAdmin (CRUD `InstrumentFamily` et `Instrument`). Les textes riches saisis dans l'admin sont nettoyés à l'affichage (`symfony/html-sanitizer`, filtre Twig `sanitize_html`) ; jamais de `|raw` sur du contenu non nettoyé.
+- **Menus (entités à part) :** `Menu` (nom, slug, `position`, `isPublished`, famille rattachée optionnelle en `ManyToOne`) et `MenuItem` (libellé, cible = une `InstrumentFamily`, un `Instrument` ou une URL libre, `position`, `isPublished`, `ManyToOne` vers son `Menu`). Plusieurs menus, dont un menu principal et **au moins un menu par famille**. Affichage via un composant Twig (`#[AsTwigComponent]`) appelé avec le slug du menu ; les entrées pointant vers un contenu non publié sont masquées. Jamais de menu codé en dur dans les templates.
+- **Administration :** familles, instruments, menus et leurs entrées, textes, images, ordre et publication sont entièrement modifiables dans EasyAdmin (CRUD `InstrumentFamily`, `Instrument`, `Menu` / `MenuItem`). Les textes riches saisis dans l'admin sont nettoyés à l'affichage (`symfony/html-sanitizer`, filtre Twig `sanitize_html`) ; jamais de `|raw` sur du contenu non nettoyé.
 - **Images :** même règle que les produits (nom de fichier en base, Vich + Liip), dans `public/uploads/families/` et `public/uploads/instruments/`.
 
 ### 4.2 Modélisation des Données (Doctrine ORM) & Médias
-- **Identifiants :** Utiliser des **slugs** (`VARCHAR`, uniques, non modifiables une fois créés) comme clés primaires pour les entités `InstrumentFamily`, `Instrument`, `Product`, `Order` et `User` : URLs lisibles sans exposer d'identifiant séquentiel. Pas de type Doctrine `uuid`.
+- **Identifiants :**
+  - **Slugs** (`VARCHAR`, uniques, non modifiables une fois créés) comme clés primaires pour `InstrumentFamily`, `Instrument`, `Menu` et `Product` : URLs lisibles.
+  - **UUIDv7** (type Doctrine `uuid`) comme clés primaires pour `Order` et `User` : pas de nom naturel, et aucun identifiant devinable exposé. Un UUID n'est pas une autorisation : l'accès à une commande passe par un voter.
 - **Montants financiers :** **INTERDICTION ABSOLUE d'utiliser le type `float`** pour les prix, taxes ou totaux. Stocker tous les montants en **centimes sous forme d'entiers (`int`)** (ex. : `1999` pour 19,99 €).
 - **Images Produits :** Stocker uniquement le **nom du fichier ou le chemin relatif** en base de données (`imageFilename` en `VARCHAR(255)`), jamais de `BLOB` binaire dans MariaDB. Les fichiers physiques résident dans `public/uploads/products/` et sont servis directement par le conteneur `nginx`.
-- **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire (`unitPriceInCents`) au moment précis de l'achat.
+- **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire HT (`unitPriceExclVatInCents`), son taux de TVA et les montants HT / TVA / TTC de la ligne au moment précis de l'achat ; `Order` fige de même ses adresses (snapshot) et ses totaux (ADR 0002).
 
 ### 4.3 Panier & Réactivité UI (Symfony UX)
 - **Stockage :** Le panier actif est géré par un service dédié `App\Service\CartService` qui manipule la session via `RequestStack::getSession()`. Il ne stocke que les paires `[productSlug => quantity]` pour rester léger.
@@ -94,10 +98,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 
 ## 6. Agents spécialisés
 
-Déléguer aux sous-agents de `.claude/agents/` (règles de choix, enchaînements types et règles transverses : `.claude/models.md` ; en cas de doute entre deux niveaux, prendre le plus élevé) :
-- Haiku : `verificateur` (tests + lint), `redacteur-docs`, `admin-crud` (EasyAdmin simple)
-- Sonnet : `dev-symfony`, `migrations`, `testeur`, `devops`
-- Opus : `architecte`, `auditeur-securite`, `debogueur`
+Déléguer aux sous-agents de `.claude/agents/` (modèle de chacun dans son en-tête ; règles de choix, enchaînements types et règles transverses : `.claude/models.md` ; en cas de doute entre deux niveaux, prendre le plus élevé).
 
 Toute modification de code se termine par un passage de `verificateur`.
 

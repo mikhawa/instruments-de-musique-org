@@ -1,0 +1,22 @@
+liip_imagine:
+    driver: gd
+
+    # Les miniatures sont générées dans public/media/cache (non versionné)
+    resolvers:
+        default:
+            web_path: ~
+
+    filter_sets:
+        cache: ~
+
+        # Petite miniature (listes, panier)
+        thumb_small:
+            quality: 80
+            filters:
+                thumbnail: { size: [150, 150], mode: outbound }
+
+        # Miniature moyenne (cartes de familles, instruments, produits)
+        thumb_medium:
+            quality: 80
+            filters:
+                thumbnail: { size: [400, 300], mode: outbound }

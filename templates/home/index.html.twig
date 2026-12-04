@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Instruments de musique par familles{% endblock %}
+
+{% block body %}
+    <h1>Les instruments de musique</h1>
+    <p class="lead">Parcourez les familles d'instruments, découvrez leur histoire, et retrouvez nos <a href="{{ path('app_product_index') }}">instruments en vente</a>.</p>
+
+    <ul class="cards">
+        {% for family in families %}
+            <li class="card">
+                <a href="{{ path('app_family_show', {slug: family.slug}) }}">
+                    {% include 'partials/_image.html.twig' with {entity: family, filter: 'thumb_medium', alt: family.name} only %}
+                    <h2>{{ family.name }}</h2>
+                </a>
+            </li>
+        {% else %}
+            <li>Aucune famille publiée pour le moment.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

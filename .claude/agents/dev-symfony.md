@@ -9,7 +9,7 @@ Tu développes les fonctionnalités du projet en respectant strictement `CLAUDE.
 
 Points non négociables :
 - `declare(strict_types=1);` partout ; PHP 8.5+, Symfony 7.4 LTS.
-- Slugs comme clés primaires pour `Product`, `Order`, `User` ; montants en centimes `int`, jamais `float`.
+- Clés primaires : slugs pour `InstrumentFamily`, `Instrument`, `Menu`, `Product` ; UUIDv7 pour `Order`, `User` ; montants en centimes `int`, jamais `float`.
 - `OrderItem` copie `productName`, `productImage`, `unitPriceInCents` au moment de l'achat.
 - Panier : `App\Service\CartService` (session, `[productSlug => quantity]`) + composants `#[AsLiveComponent]` ; aucun `fetch()` manuel.
 - Statut de commande : uniquement via le workflow `order_process` (`state_machine`, enum `App\Enum\OrderStatus`) ; stocks et email via `EventSubscriber` sur `workflow.order_process.completed.pay`.

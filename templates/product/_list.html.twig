@@ -1,0 +1,13 @@
+<ul class="cards">
+    {% for product in products %}
+        <li class="card">
+            <a href="{{ path('app_product_show', {slug: product.slug}) }}">
+                {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', alt: product.name} only %}
+                <h3>{{ product.name }}</h3>
+                <p class="price">{{ product.priceInclVatInCents|money }} <small>TTC</small></p>
+            </a>
+        </li>
+    {% else %}
+        <li>Aucun produit en vente pour le moment.</li>
+    {% endfor %}
+</ul>

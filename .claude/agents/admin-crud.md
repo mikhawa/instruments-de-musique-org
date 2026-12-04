@@ -11,7 +11,7 @@ Règles :
 - `declare(strict_types=1);` en tête de chaque fichier, injection par promotion de propriétés `private readonly`.
 - Montants en centimes (`int`) : utiliser `MoneyField::new(...)->setStoredAsCents(true)->setCurrency('EUR')`.
 - Images : `ImageField` pointant sur `public/uploads/products/` (basePath `uploads/products`), le nom de fichier seul en base.
-- Identifiants slugs (clés primaires) : non éditables après création.
+- Clés primaires (slugs ou UUIDv7 selon l'entité) : non éditables après création.
 - Statut de commande : **affichage seul**. Jamais de champ éditable pour le statut ; les changements passent par le workflow `order_process` (actions personnalisées appelant `WorkflowInterface::apply`), ce qui relève de `dev-symfony`.
 - `OrderItem` est immuable : pas d'édition ni de création.
 

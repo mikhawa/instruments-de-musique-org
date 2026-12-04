@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ instrument.name }} | Instruments de musique{% endblock %}
+
+{% block body %}
+    {% set family = instrument.family %}
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="{{ path('app_home') }}">Accueil</a> ›
+        <a href="{{ path('app_family_show', {slug: family.slug}) }}">{{ family.name }}</a> › {{ instrument.name }}
+    </nav>
+
+    {% if menuSlug %}
+        <nav class="sub-nav" aria-label="Menu de la famille"><twig:Menu :slug="menuSlug" /></nav>
+    {% endif %}
+
+    <h1>{{ instrument.name }}</h1>
+    <p>Famille : <a href="{{ path('app_family_show', {slug: family.slug}) }}">{{ family.name }}</a></p>
+
+    <div class="intro">
+        {% include 'partials/_image.html.twig' with {entity: instrument, filter: 'thumb_medium', alt: instrument.name} only %}
+        {% if instrument.presentation %}
+            <div class="rich-text">{{ instrument.presentation|sanitize_html('app.rich_text') }}</div>
+        {% endif %}
+    </div>
+
+    {% if instrument.history %}
+        <h2>Histoire</h2>
+        <div class="rich-text">{{ instrument.history|sanitize_html('app.rich_text') }}</div>
+    {% endif %}
+
+    {% set products = instrument.products|filter(p => p.published) %}
+    {% if products|length > 0 %}
+        <h2>En vente</h2>
+        {% include 'product/_list.html.twig' with {products: products} only %}
+    {% endif %}
+{% endblock %}

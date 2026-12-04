@@ -18,10 +18,10 @@ Chaque étape indique l'agent à utiliser (voir `.claude/models.md`) et se termi
 
 Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : **à trancher avant l'étape 4**.
 
-- [ ] Choisir la **famille d'instruments** (remplacer `[VOTRE CHOIX]` dans le `README.md`).
-- [ ] Définir le **public cible**.
-- [ ] Lister les **langues étrangères** de la future traduction (peut attendre l'étape 13).
-- [ ] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
+- [x] Choisir le **périmètre** : **tous les instruments de musique**, classés par familles (décidé le 2026-12-03).
+- [x] Définir le **public cible** : passionnés de musique et personnes à la recherche d'informations sur des instruments ; vente d'instruments rares.
+- [x] Lister les **langues étrangères** de la future traduction : anglais, espagnol, portugais.
+- [x] Reporter ces décisions dans `.claude/MEMORY.md` (section « Décisions »).
 - [x] Ajouter un `.gitattributes` (fins de ligne LF).
 - [x] Mettre à jour le « Point de reprise » de `.claude/MEMORY.md` (fait le 2026-11-27, branche `feature/03-install-prerequis`).
 
@@ -29,78 +29,81 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `devops` (Sonnet)
 
-- [ ] `compose.yaml` avec les 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit).
-- [ ] Dossier `docker/` : `Dockerfile` PHP (extensions `intl`, `pdo_mysql`, `gd`/`imagick` pour Liip, `opcache`, Composer), configuration Nginx.
-- [ ] Volumes persistants pour la base, healthcheck MariaDB.
-- [ ] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`.
-- [ ] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
-- [ ] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`).
+- [x] `compose.yaml` avec les 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit).
+- [x] Dossier `docker/` : `Dockerfile` PHP (extensions `intl`, `pdo_mysql`, `zip`, `gd` pour Liip, `opcache` intégré à PHP 8.5, Composer ; utilisateur `app` en UID/GID 1000), configuration Nginx.
+- [x] Volumes persistants pour la base, healthcheck MariaDB.
+- [x] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`, MariaDB `3307` côté hôte (3306 réservé par Windows).
+- [x] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
+- [x] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`).
 
 ## Étape 2 — Squelette Symfony 7.4 LTS
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] Générer le squelette `--webapp` **dans le conteneur `php`**.
-- [ ] Configurer `.env` / `.env.local` : `DATABASE_URL` (MariaDB 11.4), `MAILER_DSN` (Mailpit).
-- [ ] Vérifier que `http://localhost:8000` affiche la page d'accueil Symfony.
-- [ ] Ne jamais committer `.env.local` ni de secrets.
+- [x] Générer le squelette `--webapp` **dans le conteneur `php`** : le dépôt n'est pas vide, donc `composer create-project symfony/skeleton:"7.4.*" /tmp/skel` puis `composer require webapp`, et copie dans `/var/www/html` sans écraser `.git` ni `.gitignore` (à fusionner).
+- [x] Configurer `.env` / `.env.local` : `DATABASE_URL=mysql://app:app_dev_password@database:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4`, `MAILER_DSN=smtp://mailer:1025`.
+- [x] Vérifier que `http://localhost:8000` affiche la page d'accueil Symfony.
+- [x] Ne jamais committer `.env.local` ni de secrets.
 
 ## Étape 3 — Installation des bundles
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] `vich/uploader-bundle`, `liip/imagine-bundle`
-- [ ] `easycorp/easyadmin-bundle` (v5)
-- [ ] `symfony/ux-twig-component`, `symfony/ux-live-component`, `symfony/ux-turbo`
-- [ ] `symfony/workflow`
-- [ ] `symfony/html-sanitizer` (textes riches des pages familles / instruments)
-- [ ] En `--dev` : `doctrine/doctrine-fixtures-bundle`, `zenstruck/foundry`
-- [ ] Lints : `lint:container`, `lint:twig`, `lint:yaml` (via `verificateur`).
+- [x] `vich/uploader-bundle`, `liip/imagine-bundle`
+- [x] `easycorp/easyadmin-bundle` (v5)
+- [x] `symfony/ux-twig-component`, `symfony/ux-live-component`, `symfony/ux-turbo`
+- [x] `symfony/workflow`
+- [x] `symfony/html-sanitizer` (textes riches des pages familles / instruments)
+- [x] En `--dev` : `doctrine/doctrine-fixtures-bundle`, `zenstruck/foundry`
+- [x] Lints : `lint:container`, `lint:twig`, `lint:yaml` (via `verificateur`).
 
 ## Étape 4 — Modèle de données
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `migrations` → `verificateur`
 
-- [ ] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
-- [ ] Entités prévues : `InstrumentFamily`, `Instrument`, `User`, `Product` (lié optionnellement à un `Instrument`), `Order`, `OrderItem`.
-- [ ] `InstrumentFamily` et `Instrument` (CLAUDE.md §4.1) : nom, slug, texte de présentation / histoire, image, `position`, `isPublished` ; `Instrument` → `InstrumentFamily` en `ManyToOne`.
-- [ ] Règles à respecter (CLAUDE.md §4.2) :
-  - slugs comme clés primaires pour `InstrumentFamily`, `Instrument`, `Product`, `Order`, `User` ;
+- [x] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
+- [x] Entités prévues : `InstrumentFamily`, `Instrument`, `Menu`, `MenuItem`, `User`, `Product` (lié optionnellement à un `Instrument`), `Order`, `OrderItem`.
+- [x] `InstrumentFamily` et `Instrument` (CLAUDE.md §4.1) : nom, slug, texte de présentation / histoire, image, `position`, `isPublished` ; `Instrument` → `InstrumentFamily` en `ManyToOne`.
+- [x] `Menu` (nom, slug, `position`, `isPublished`, famille optionnelle) et `MenuItem` (libellé, cible famille / instrument / URL libre, `position`, `isPublished`) — CLAUDE.md §4.1.
+- [x] Règles à respecter (CLAUDE.md §4.2) :
+  - slugs comme clés primaires pour `InstrumentFamily`, `Instrument`, `Menu`, `Product` ;
+  - UUIDv7 pour `Order` et `User` ;
   - montants en **centimes (`int`)**, jamais de `float` ;
   - `imageFilename` en `VARCHAR(255)`, jamais de BLOB ;
   - `OrderItem` = snapshot immuable (`productName`, `productImage`, `unitPriceInCents`).
-- [ ] Enum `App\Enum\OrderStatus` (BackedEnum).
-- [ ] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force`.
+- [x] Enum `App\Enum\OrderStatus` (BackedEnum).
+- [x] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force`.
 
 ## Étape 5 — Données de démo
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes.
-- [ ] Familles et instruments de démo : plusieurs familles (cordes, vents, percussions, claviers…) avec leurs instruments, textes d'histoire et quelques contenus non publiés pour tester les 404 et les menus.
-- [ ] Story de démo + `doctrine:fixtures:load -n`.
-- [ ] Quelques images de démo dans `public/uploads/products/`, `public/uploads/families/` et `public/uploads/instruments/`.
+- [x] Factories Foundry pour chaque entité, avec des données réalistes.
+- [x] Familles et instruments de démo : plusieurs familles (cordes, vents, percussions, claviers…) avec leurs instruments, textes d'histoire et quelques contenus non publiés pour tester les 404 et les menus.
+- [x] Menus de démo : un menu principal (familles) et un menu par famille (ses instruments).
+- [x] Story de démo + `doctrine:fixtures:load -n`.
+- [x] Quelques images de démo dans `public/uploads/products/`, `public/uploads/families/` et `public/uploads/instruments/`.
 
 ## Étape 6 — Front public : familles, instruments, menus et catalogue
 
 **Agents :** `dev-symfony` (Sonnet) → `testeur`
 
-- [ ] Layout Twig de base (AssetMapper, zéro Node.js).
-- [ ] Page d'une famille (`/familles/{slug}`) : présentation et liste de ses instruments publiés.
-- [ ] Page d'un instrument (`/instruments/{slug}`) : présentation, histoire, lien vers la famille, produits en vente liés.
-- [ ] Menus générés depuis la base par un composant Twig : un menu principal (familles) et **au moins un menu par famille** (ses instruments), triés par `position`, contenus publiés uniquement.
-- [ ] Textes riches affichés via `sanitize_html` (`symfony/html-sanitizer`), jamais `|raw` seul.
-- [ ] Contenu non publié ou slug inconnu → 404.
-- [ ] Liste des produits, page détail (URL avec slug), miniatures LiipImagine.
-- [ ] Tests fonctionnels : pages familles / instruments, 404, contenu des menus.
-- [ ] Contrôleurs maigres : la logique va dans des services / repositories.
+- [x] Layout Twig de base (AssetMapper, zéro Node.js).
+- [x] Page d'une famille (`/familles/{slug}`) : présentation et liste de ses instruments publiés.
+- [x] Page d'un instrument (`/instruments/{slug}`) : présentation, histoire, lien vers la famille, produits en vente liés.
+- [x] Composant Twig d'affichage d'un `Menu` (par son slug) : entrées triées par `position`, entrées vers un contenu non publié masquées. Menu principal dans le layout, menu de la famille sur les pages famille / instrument.
+- [x] Textes riches affichés via `sanitize_html` (`symfony/html-sanitizer`), jamais `|raw` seul.
+- [x] Contenu non publié ou slug inconnu → 404.
+- [x] Liste des produits, page détail (URL avec slug), miniatures LiipImagine.
+- [x] Tests fonctionnels : pages familles / instruments, 404, contenu des menus, chaque famille publiée a au moins un menu.
+- [x] Contrôleurs maigres : la logique va dans des services / repositories.
 
 ## Étape 7 — Authentification
 
 **Agents :** `dev-symfony` → `auditeur-securite` (Opus)
 
-- [ ] Inscription, connexion, déconnexion, rôles `ROLE_USER` / `ROLE_ADMIN`.
-- [ ] Protection CSRF, hachage des mots de passe, contrôle d'accès.
+- [x] Inscription, connexion, déconnexion, rôles `ROLE_USER` / `ROLE_ADMIN`.
+- [x] Protection CSRF, hachage des mots de passe, contrôle d'accès.
 
 ## Étape 8 — Panier (Symfony UX Live)
 
@@ -132,7 +135,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `admin-crud` (Haiku), `dev-symfony` si logique métier
 
-- [ ] Dashboard + CRUD `InstrumentFamily` et `Instrument` (textes riches, image via Vich, `position`, publication) : tout le contenu des pages et des menus doit être modifiable ici.
+- [ ] Dashboard + CRUD `InstrumentFamily` et `Instrument` (textes riches, image via Vich, `position`, publication) et `Menu` / `MenuItem` (entrées, cibles, ordre) : tout le contenu des pages et des menus doit être modifiable ici.
 - [ ] CRUD `Product` (upload d'image via Vich, instrument lié), `User`, `Order` (lecture seule + transitions de workflow).
 - [ ] Accès réservé à `ROLE_ADMIN`.
 
@@ -167,5 +170,5 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - **Planifier avant de coder** pour les étapes 4, 6, 8, 9 et 10 : mode plan ou agent `architecte`.
 - **Toujours relire le `git diff`** avant de committer : Claude ne committe jamais.
 - **Toutes les commandes passent par le conteneur** : `docker compose exec php ...`.
-- **Ne pas inventer** ce qui n'est pas décidé (famille d'instruments, public cible) : le noter dans `MEMORY.md` dès que c'est tranché.
+- **Ne pas inventer** ce qui n'est pas décidé : le noter dans `MEMORY.md` dès que c'est tranché.
 - **`/code-review`** avant chaque pull request, **`/context`** si une session devient lente.

@@ -1,0 +1,3 @@
+# Le workflow « order_process » sera défini avec l'entité Order (étape suivante).
+framework:
+    workflows: null

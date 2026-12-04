@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Instruments en vente | Instruments de musique{% endblock %}
+
+{% block body %}
+    <h1>Instruments en vente</h1>
+    {% include 'product/_list.html.twig' with {products: products} only %}
+{% endblock %}

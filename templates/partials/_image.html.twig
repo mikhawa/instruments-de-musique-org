@@ -1,0 +1,4 @@
+{# Paramètres : entity, filter, alt. Rien n'est affiché sans image. #}
+{% if entity.imageFilename %}
+    <img src="{{ vich_uploader_asset(entity, 'imageFile')|imagine_filter(filter|default('thumb_medium')) }}" alt="{{ alt }}" loading="lazy">
+{% endif %}

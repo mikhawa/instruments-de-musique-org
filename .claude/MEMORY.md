@@ -4,26 +4,50 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-03 16:14, branche `main` : pages familles / instruments et menus ajoutés à CLAUDE.md (§4.1) et PLAN.md (étapes 3, 4, 5, 6, 11, 12). Identifiants en slugs. Prochaine étape : stack Docker (étape 1 de PLAN.md).
+2026-12-04 16:46, branche `feature/07-authentification` : étape 7 terminée (connexion / déconnexion / inscription / `/compte`, `UserChecker`, audit de sécurité et corrections), 204 tests verts (vérifié par `verificateur`). Prochaine étape : panier Symfony UX Live (étape 8 de PLAN.md).
 
 
 ## À faire
 
-- [ ] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
-- [ ] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
-- [ ] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
+- [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
+- [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
+- [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
+- [ ] Étape 9 : `OrderReferenceSubscriber` (`enter.pending_payment`), `AccountAnonymizer`, `AddressVoter`, commande `app:rgpd:anonymiser-adresses-commandes` (ADR 0002)
+- [ ] Story de commandes de démo, une fois le workflow `order_process` configuré
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
 ## Décisions
 
-- 2026-12-03 : clés primaires de `Product`, `Order` et `User` = **slugs** (`VARCHAR`, uniques, non modifiables), pas d'UUID. Panier en session : `[productSlug => quantity]`.
-- 2026-12-03 : contenu éditorial = entités `InstrumentFamily` et `Instrument` (slug, texte, image, `position`, `isPublished`), une page par famille et par instrument ; menus (principal + un par famille) générés depuis la base, tout modifiable dans EasyAdmin.
+- 2026-12-03 : périmètre = **tous les instruments de musique**, classés par familles. Public cible : passionnés de musique et personnes cherchant des informations sur des instruments ; vente d'instruments rares. Langues futures : anglais, espagnol, portugais.
+- 2026-12-03 : clés primaires = **slugs** (`VARCHAR`, uniques, non modifiables) pour `InstrumentFamily`, `Instrument`, `Menu`, `Product` ; **UUIDv7** pour `Order` et `User`. Panier en session : `[productSlug => quantity]`.
+- 2026-12-03 : contenu éditorial = entités `InstrumentFamily` et `Instrument` (slug, texte, image, `position`, `isPublished`), une page par famille et par instrument ; tout modifiable dans EasyAdmin.
+- 2026-12-03 : menus = entités à part `Menu` / `MenuItem` (cible famille, instrument ou URL libre), un menu principal et au moins un par famille.
+- 2026-12-04 : Docker de dev — variables Compose préfixées `DEV_` et surchargées via `.env.docker` (non versionné, modèle `.env.docker.dist`), le `.env` racine restant à Symfony ; MariaDB publiée sur le port hôte 3307 (3306 réservé par Windows) ; conteneur php en utilisateur `app` UID/GID 1000.
+- 2026-12-04 : modèle de données (ADR 0001, `docs/architecture/database-schema.md`) — slugs PK `VARCHAR(150)` sans `readonly`, setter à usage unique (`LogicException`) + `SlugField` EasyAdmin à la création seulement ; UUIDv7 générés au constructeur, type `uuid` → `BINARY(16)` sur MariaDB 11.4 (DBAL 4.6, pas de type natif) ; `MenuItem` / `OrderItem` en `INT AUTO_INCREMENT` ; table `orders`.
+- 2026-12-04 : `MenuItem` = 3 cibles nullables (famille, instrument, URL) avec « exactement une » par `Assert\Callback` + `CHECK` SQL ajouté à la main dans la migration ; suppressions : RESTRICT sur familles / instruments référencés et `Order → User`, CASCADE `Menu → MenuItem` et `Order → OrderItem`, SET NULL `Product → Instrument` et `OrderItem → Product`.
+- 2026-12-04 : montants / stocks / quantités en `INT UNSIGNED` (suffixe `InCents`) ; `OrderItem` en `readOnly` + propriétés `readonly`, fabrique `fromProduct()` ; mapping Vich `products` en `delete_on_update/remove: false` (images des snapshots conservées) ; `Order.status` en `enumType` `OrderStatus`, `setStatus()` `@internal` réservé au `MethodMarkingStore` du workflow.
+- 2026-12-04 : squelette Symfony — `APP_SECRET` vide dans `.env` (versionné), valeur de dev dans `.env.local` ; fichiers compose des recettes Flex supprimés (seul notre `compose.yaml` fait foi) ; `declare(strict_types=1);` ajouté aux fichiers PHP générés, sauf ceux réécrits par Flex (`config/bundles.php`, `config/reference.php`, `importmap.php`).
+- 2026-12-04 : bundles — Vich et Liip enregistrés à la main (recettes contrib ignorées par Flex) ; Liip en driver `gd` avec `thumb_small` / `thumb_medium` ; sanitizer `app.rich_text` pour les textes riches de l'admin ; workflow `order_process` différé jusqu'à l'entité `Order`.
+- 2026-12-04 : ADR 0002 — carnet `Address` (UUIDv7, CASCADE depuis `User`) + snapshots immuables `AddressSnapshot` (embeddable `shipping_*` / `billing_*`) dans `Order`, reçus au constructeur ; pas de commande sans compte (`Order.user` non nul).
+- 2026-12-04 : ADR 0002 — TVA : prix HT, taux par produit en points de base (`SMALLINT UNSIGNED`, 0/600/1200/2100), arrondi **par ligne** au demi supérieur (`App\Pricing\Vat`), totaux = sommes ; `OrderItem` fige HT unitaire, taux, HT/TVA/TTC ligne ; `Order` fige totaux HT/TVA/TTC ; colonnes renommées `*_excl_vat_*` / `total_incl_vat_in_cents` (RENAME manuel, nouvelle migration).
+- 2026-12-04 : ADR 0002 — port : `ShippingZone` / `ShippingZoneCountry` (PK pays ISO `CHAR(2)`) / `ShippingRate` (seuil HT, prix HT) ; TVA du port au taux du panier, ventilée au prorata du HT par taux (plus grands restes, égalité → taux le plus élevé), stockée dans `OrderShippingVatShare`.
+- 2026-12-04 : ADR 0002 — numéro `CMD-AAAA-NNNNNN` (`orders.reference` unique) à l'entrée dans `pending_payment`, compteur `order_sequence` lu en `SELECT … FOR UPDATE` dans la transaction de la transition (sans doublon ni trou) ; RGPD : compte anonymisé (jamais supprimé), commandes payées conservées, adresses des commandes anonymisées après `app.gdpr.order_retention_years` (défaut 10 ans, à faire valider).
 
+- 2026-12-04 : données de démo — `doctrine:fixtures:load -n` → `AppFixtures` → `DemoStory::load()` ; images sources versionnées dans `fixtures/images/` (générées par `fixtures/generer-images.php`, GD) et copiées dans `public/uploads/` au chargement ; comptes de dev `admin@example.test` / `admin-demo-2026` et `client@example.test` / `client-demo-2026`.
+- 2026-12-04 : front public — instrument publié dont la famille n'est pas publiée → 404 (et masqué des menus) ; produits filtrés sur `isPublished` seulement, stock affiché (« En stock » / « Épuisé ») sans masquer le produit ; montants affichés par le filtre Twig `money` (TTC via `Product::getPriceInclVatInCents()`).
+
+- 2026-12-04 : authentification — `form_login` + `logout` avec CSRF, `login_throttling` 5 / 15 min, limiteur `inscription` 5 POST / heure / IP (1000 en test) ; locale par défaut `fr` ; `UserChecker` refuse les comptes anonymisés avec la clé `Invalid credentials.` (message identique à un mauvais mot de passe) ; inscription = `ROLE_USER` imposé, domaine `anonyme.invalid` interdit ; `User::__serialize()` remplace le hash par un `crc32c` en session.
 
 ## Points ouverts
 
-- Menus : seulement générés depuis familles / instruments, ou entité `Menu` dédiée pour des menus libres ? À trancher par `architecte` à l'étape 4.
-- Fabrication des slugs de `Order` et `User` (pas de nom naturel) : à trancher par `architecte` à l'étape 4.
+- Authentification (audit étape 7) : vérification de l'email à l'inscription et parcours neutre (pas d'énumération par « email déjà utilisé ») ; égalisation du temps de réponse à la connexion (hash factice) ; `trusted_proxies` / `trusted_hosts` avant la préproduction ; « mot de passe oublié », changement de mot de passe, `remember_me` ; vrai test 403 sur `/admin` une fois le dashboard EasyAdmin créé ; pas de fixtures en préproduction.
 
-
+- Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
+- MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
+- Dashboard EasyAdmin à créer (`make:admin:dashboard`) avec les premiers CRUD.
+- Modèle — non tranchés : devise (EUR implicite), `paymentReference` (étape 10), slugs traduits, nettoyage des images produits orphelines.
+- ADR 0002 — à trancher : TVA OSS (pays de destination) et autoliquidation B2B ; numérotation des factures ; port au poids / volume ; adresse par défaut ; hypothèse « `cancelled` seulement avant paiement » (à confirmer à l'étape 9).
+- Délai de conservation RGPD des commandes (`app.gdpr.order_retention_years`, 10 ans par défaut) : à faire valider par un comptable / juriste.
+- Base de test `app_test` : construite par les migrations (Foundry `reset.mode: migrate`) ; droits via `docker/mariadb/initdb/01-grant-test.sh` sur volume neuf, GRANT appliqué à la main sur le volume actuel.
+- Repositories du front : les collections (instruments d'une famille, entrées d'un menu) sont filtrées par fetch join + `WHERE` ; si l'entité est déjà dans l'identity map, Doctrine renvoie la collection complète (les tests font `EntityManager::clear()`). Sans effet en production (une requête HTTP = un EntityManager neuf), mais à revoir si ces méthodes sont réutilisées ailleurs (préférer des requêtes séparées ou un filtrage `Criteria`).

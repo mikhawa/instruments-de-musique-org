@@ -41,6 +41,9 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 En `WSL` sous Windows 11, utilisation d'images Docker
 
 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). 
+
+**Base de test** : le script `docker/mariadb/initdb/01-grant-test.sh` (exécuté à la première création du volume) accorde à l'utilisateur `DEV_DB_USER` les droits sur `<base>_test%` (ParaTest inclus). Sur un volume existant, il faut appliquer le GRANT une fois à la main (non destructif, sans redémarrage).
+
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
 - **ORM :** Doctrine ORM 3.x (Migrations obligatoires, aucun `doctrine:schema:update --force`).
 - **Front-end :** Twig + **AssetMapper** (zéro Node.js / Webpack) + **Symfony UX** (`ux-twig-component`, `ux-live-component`, `ux-turbo`).
