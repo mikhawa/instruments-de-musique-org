@@ -4,14 +4,14 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 10:32, branche `feature/02-symfony74-webapp` : étape 2 terminée, squelette Symfony 7.4.25 LTS `webapp` opérationnel (BDD et Mailpit connectés, vérifié par `verificateur`). Prochaine étape : installation des bundles (étape 3 de PLAN.md).
+2026-12-04 10:40, branche `feature/03-installations-bundles` : étape 3 terminée, bundles installés et configurés a minima (vérifié par `verificateur`). Prochaine étape : modèle de données (étape 4 de PLAN.md, `architecte` d\'abord).
 
 
 ## À faire
 
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
-- [ ] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
+- [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -23,12 +23,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-03 : menus = entités à part `Menu` / `MenuItem` (cible famille, instrument ou URL libre), un menu principal et au moins un par famille.
 - 2026-12-04 : Docker de dev — variables Compose préfixées `DEV_` et surchargées via `.env.docker` (non versionné, modèle `.env.docker.dist`), le `.env` racine restant à Symfony ; MariaDB publiée sur le port hôte 3307 (3306 réservé par Windows) ; conteneur php en utilisateur `app` UID/GID 1000.
 - 2026-12-04 : squelette Symfony — `APP_SECRET` vide dans `.env` (versionné), valeur de dev dans `.env.local` ; fichiers compose des recettes Flex supprimés (seul notre `compose.yaml` fait foi) ; `declare(strict_types=1);` ajouté aux fichiers PHP générés, sauf ceux réécrits par Flex (`config/bundles.php`, `config/reference.php`, `importmap.php`).
+- 2026-12-04 : bundles — Vich et Liip enregistrés à la main (recettes contrib ignorées par Flex) ; Liip en driver `gd` avec `thumb_small` / `thumb_medium` ; sanitizer `app.rich_text` pour les textes riches de l'admin ; workflow `order_process` différé jusqu'à l'entité `Order`.
 
 
 ## Points ouverts
 
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
-
-
-
+- Dashboard EasyAdmin à créer (`make:admin:dashboard`) avec les premiers CRUD.
+- Mappings Vich (`products`, `families`, `instruments`) à ajouter avec les entités.
