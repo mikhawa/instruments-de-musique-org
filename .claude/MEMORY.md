@@ -27,6 +27,10 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : montants / stocks / quantités en `INT UNSIGNED` (suffixe `InCents`) ; `OrderItem` en `readOnly` + propriétés `readonly`, fabrique `fromProduct()` ; mapping Vich `products` en `delete_on_update/remove: false` (images des snapshots conservées) ; `Order.status` en `enumType` `OrderStatus`, `setStatus()` `@internal` réservé au `MethodMarkingStore` du workflow.
 - 2026-12-04 : squelette Symfony — `APP_SECRET` vide dans `.env` (versionné), valeur de dev dans `.env.local` ; fichiers compose des recettes Flex supprimés (seul notre `compose.yaml` fait foi) ; `declare(strict_types=1);` ajouté aux fichiers PHP générés, sauf ceux réécrits par Flex (`config/bundles.php`, `config/reference.php`, `importmap.php`).
 - 2026-12-04 : bundles — Vich et Liip enregistrés à la main (recettes contrib ignorées par Flex) ; Liip en driver `gd` avec `thumb_small` / `thumb_medium` ; sanitizer `app.rich_text` pour les textes riches de l'admin ; workflow `order_process` différé jusqu'à l'entité `Order`.
+- 2026-12-04 : ADR 0002 — carnet `Address` (UUIDv7, CASCADE depuis `User`) + snapshots immuables `AddressSnapshot` (embeddable `shipping_*` / `billing_*`) dans `Order`, reçus au constructeur ; pas de commande sans compte (`Order.user` non nul).
+- 2026-12-04 : ADR 0002 — TVA : prix HT, taux par produit en points de base (`SMALLINT UNSIGNED`, 0/600/1200/2100), arrondi **par ligne** au demi supérieur (`App\Pricing\Vat`), totaux = sommes ; `OrderItem` fige HT unitaire, taux, HT/TVA/TTC ligne ; `Order` fige totaux HT/TVA/TTC ; colonnes renommées `*_excl_vat_*` / `total_incl_vat_in_cents` (RENAME manuel, nouvelle migration).
+- 2026-12-04 : ADR 0002 — port : `ShippingZone` / `ShippingZoneCountry` (PK pays ISO `CHAR(2)`) / `ShippingRate` (seuil HT, prix HT) ; TVA du port au taux du panier, ventilée au prorata du HT par taux (plus grands restes, égalité → taux le plus élevé), stockée dans `OrderShippingVatShare`.
+- 2026-12-04 : ADR 0002 — numéro `CMD-AAAA-NNNNNN` (`orders.reference` unique) à l'entrée dans `pending_payment`, compteur `order_sequence` lu en `SELECT … FOR UPDATE` dans la transaction de la transition (sans doublon ni trou) ; RGPD : compte anonymisé (jamais supprimé), commandes payées conservées, adresses des commandes anonymisées après `app.gdpr.order_retention_years` (défaut 10 ans, à faire valider).
 
 
 ## Points ouverts
@@ -34,5 +38,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
 - Dashboard EasyAdmin à créer (`make:admin:dashboard`) avec les premiers CRUD.
-- Modèle (ADR 0001) — non tranchés : adresses de livraison / facturation, TVA (HT/TTC) et frais de port, devise (EUR implicite), commande sans compte (`Order.user` non nul), numéro de commande lisible, `paymentReference` (étape 10), anonymisation RGPD, slugs traduits, nettoyage des images produits orphelines.
+- Modèle — non tranchés : devise (EUR implicite), `paymentReference` (étape 10), slugs traduits, nettoyage des images produits orphelines.
+- ADR 0002 — à trancher : TVA OSS (pays de destination) et autoliquidation B2B ; numérotation des factures ; port au poids / volume ; adresse par défaut ; hypothèse « `cancelled` seulement avant paiement » (à confirmer à l'étape 9).
+- Délai de conservation RGPD des commandes (`app.gdpr.order_retention_years`, 10 ans par défaut) : à faire valider par un comptable / juriste.
+- CLAUDE.md §4.2 cite `unitPriceInCents` : devient `unitPriceExclVatInCents` (ADR 0002).
 - La base de test devra être construite par les migrations (sinon le `CHECK` de `menu_item` n'existe pas).
