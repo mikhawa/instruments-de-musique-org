@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 16:46, branche `feature/07-authentification` : étape 7 terminée (connexion / déconnexion / inscription / `/compte`, `UserChecker`, audit de sécurité et corrections), 204 tests verts (vérifié par `verificateur`). Prochaine étape : panier Symfony UX Live (étape 8 de PLAN.md).
+2026-12-04 21:51, branche `feature/08-install-home` : correctif d'installation sur poste neuf (`APP_SECRET` de dev dans `.env.dev`, script initdb MariaDB sans `set -eu`) et mise à jour de `CLAUDE.md` ; 204 tests verts (vérifié par `verificateur`). Prochaine étape : panier Symfony UX Live (étape 8 de PLAN.md).
 
 
 ## À faire
