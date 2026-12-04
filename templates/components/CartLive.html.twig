@@ -1,0 +1,63 @@
+<div{{ attributes }} class="cart">
+    {% if notice %}
+        <p class="flash flash-warning" role="status">{{ notice }}</p>
+    {% endif %}
+    {% for message in this.adjustments %}
+        <p class="flash flash-warning" role="status">{{ message }}</p>
+    {% endfor %}
+
+    {% if this.lines is empty %}
+        <p>Votre panier est vide.</p>
+        <p><a href="{{ path('app_product_index') }}">Voir les instruments en vente</a></p>
+    {% else %}
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th scope="col">Article</th>
+                    <th scope="col">Prix unitaire TTC</th>
+                    <th scope="col">Quantité</th>
+                    <th scope="col">Total TTC</th>
+                    <th scope="col"><span class="visually-hidden">Retirer</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in this.lines %}
+                    <tr>
+                        <td class="cart-product">
+                            {% include 'partials/_image.html.twig' with {entity: line.product, filter: 'thumb_small', alt: line.product.name} only %}
+                            <a href="{{ path('app_product_show', {slug: line.product.slug}) }}">{{ line.product.name }}</a>
+                        </td>
+                        <td>{{ line.product.priceInclVatInCents|money }}</td>
+                        <td>
+                            <button type="button" aria-label="Diminuer la quantité de {{ line.product.name }}"
+                                    data-action="live#action" data-live-action-param="setQuantity"
+                                    data-live-slug-param="{{ line.product.slug }}"
+                                    data-live-quantity-param="{{ line.quantity - 1 }}">−</button>
+                            <span class="cart-qty">{{ line.quantity }}</span>
+                            <button type="button" aria-label="Augmenter la quantité de {{ line.product.name }}"
+                                    data-action="live#action" data-live-action-param="setQuantity"
+                                    data-live-slug-param="{{ line.product.slug }}"
+                                    data-live-quantity-param="{{ line.quantity + 1 }}"{% if line.quantity >= line.product.stock %} disabled{% endif %}>+</button>
+                        </td>
+                        <td>{{ line.lineTotalInclVatInCents|money }}</td>
+                        <td>
+                            <button type="button" data-action="live#action" data-live-action-param="remove"
+                                    data-live-slug-param="{{ line.product.slug }}">Retirer</button>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <dl class="cart-totals">
+            <dt>Total HT</dt><dd>{{ this.totals.totalExclVatInCents|money }}</dd>
+            <dt>TVA</dt><dd>{{ this.totals.vatInCents|money }}</dd>
+            <dt>Total TTC</dt><dd><strong>{{ this.totals.totalInclVatInCents|money }}</strong></dd>
+        </dl>
+        <p class="muted">Frais de port calculés à la commande.</p>
+
+        <p>
+            <button type="button" data-action="live#action" data-live-action-param="clear">Vider le panier</button>
+        </p>
+    {% endif %}
+</div>

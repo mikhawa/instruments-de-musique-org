@@ -1,0 +1,13 @@
+<div{{ attributes }} class="add-to-cart">
+    {% if this.available %}
+        <label for="qty-{{ slug }}">Quantité</label>
+        <input id="qty-{{ slug }}" type="number" min="1" max="{{ this.product.stock }}" step="1"
+               data-model="quantity">
+        <button type="button" data-action="live#action" data-live-action-param="add">Ajouter au panier</button>
+    {% else %}
+        <button type="button" disabled>Épuisé</button>
+    {% endif %}
+    {% if feedback %}
+        <p class="{{ feedbackIsError ? 'flash flash-error' : 'flash flash-success' }}" role="status">{{ feedback }}</p>
+    {% endif %}
+</div>

@@ -42,3 +42,19 @@ a { color: var(--couleur-accent); }
 .price { font-size: 1.2rem; font-weight: 700; color: var(--couleur-accent); }
 
 .site-footer { margin-top: 3rem; padding: 1rem 0; border-top: 1px solid var(--couleur-bordure); font-size: 0.9rem; color: #6b625b; }
+
+.cart-link { font-weight: 600; }
+.add-to-cart { margin: 1rem 0; }
+.add-to-cart input[type="number"] { width: 5rem; }
+.flash { padding: 0.5rem 0.75rem; border-radius: 0.25rem; border: 1px solid var(--couleur-bordure); background: #fff; }
+.flash-success { border-color: #6aa36a; }
+.flash-warning { border-color: #d0a030; }
+.flash-error { border-color: #c04040; }
+.cart-table { width: 100%; border-collapse: collapse; background: #fff; }
+.cart-table th, .cart-table td { padding: 0.5rem; border-bottom: 1px solid var(--couleur-bordure); text-align: left; vertical-align: middle; }
+.cart-product { display: flex; align-items: center; gap: 0.75rem; }
+.cart-product img { width: 4rem; height: auto; border-radius: 0.25rem; }
+.cart-qty { display: inline-block; min-width: 2rem; text-align: center; }
+.cart-totals { display: grid; grid-template-columns: max-content max-content; gap: 0.25rem 1.5rem; justify-content: end; }
+.cart-totals dd { margin: 0; text-align: right; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

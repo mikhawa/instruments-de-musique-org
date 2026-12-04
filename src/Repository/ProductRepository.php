@@ -41,4 +41,25 @@ class ProductRepository extends ServiceEntityRepository
             ->getQuery()
             ->getOneOrNullResult();
     }
+
+    /**
+     * Produits publiés dont le slug figure dans la liste, en une seule requête.
+     *
+     * @param list<string> $slugs
+     *
+     * @return list<Product>
+     */
+    public function findPublishedBySlugs(array $slugs): array
+    {
+        if ([] === $slugs) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('p')
+            ->where('p.slug IN (:slugs)')
+            ->andWhere('p.isPublished = true')
+            ->setParameter('slugs', $slugs)
+            ->getQuery()
+            ->getResult();
+    }
 }

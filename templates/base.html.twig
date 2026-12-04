@@ -18,6 +18,7 @@
                 <nav class="main-nav" aria-label="Menu principal">
                     <twig:Menu slug="principal" />
                 </nav>
+                <twig:CartCounter />
                 <nav class="account-nav" aria-label="Compte">
                     {% if is_granted('IS_AUTHENTICATED') %}
                         <a href="{{ path('app_account') }}">Mon compte</a>
