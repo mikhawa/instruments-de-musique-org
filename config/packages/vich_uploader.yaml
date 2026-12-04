@@ -1,6 +1,19 @@
 vich_uploader:
     db_driver: orm
 
-    # Les mappings (products, families, instruments) seront ajoutés avec les entités.
-    # Dossiers prévus : public/uploads/products, public/uploads/families, public/uploads/instruments.
-    mappings: {}
+    mappings:
+        products:
+            uri_prefix: /uploads/products
+            upload_destination: '%kernel.project_dir%/public/uploads/products'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+            # Les fichiers restent sur le disque : OrderItem.productImage (snapshot) y fait référence.
+            delete_on_update: false
+            delete_on_remove: false
+        families:
+            uri_prefix: /uploads/families
+            upload_destination: '%kernel.project_dir%/public/uploads/families'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer
+        instruments:
+            uri_prefix: /uploads/instruments
+            upload_destination: '%kernel.project_dir%/public/uploads/instruments'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer

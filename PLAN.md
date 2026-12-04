@@ -61,18 +61,18 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `architecte` (Opus) → `dev-symfony` → `migrations` → `verificateur`
 
-- [ ] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
-- [ ] Entités prévues : `InstrumentFamily`, `Instrument`, `Menu`, `MenuItem`, `User`, `Product` (lié optionnellement à un `Instrument`), `Order`, `OrderItem`.
-- [ ] `InstrumentFamily` et `Instrument` (CLAUDE.md §4.1) : nom, slug, texte de présentation / histoire, image, `position`, `isPublished` ; `Instrument` → `InstrumentFamily` en `ManyToOne`.
-- [ ] `Menu` (nom, slug, `position`, `isPublished`, famille optionnelle) et `MenuItem` (libellé, cible famille / instrument / URL libre, `position`, `isPublished`) — CLAUDE.md §4.1.
-- [ ] Règles à respecter (CLAUDE.md §4.2) :
+- [x] Faire concevoir le schéma par `architecte` (et le documenter dans `docs/architecture/database-schema.md`).
+- [x] Entités prévues : `InstrumentFamily`, `Instrument`, `Menu`, `MenuItem`, `User`, `Product` (lié optionnellement à un `Instrument`), `Order`, `OrderItem`.
+- [x] `InstrumentFamily` et `Instrument` (CLAUDE.md §4.1) : nom, slug, texte de présentation / histoire, image, `position`, `isPublished` ; `Instrument` → `InstrumentFamily` en `ManyToOne`.
+- [x] `Menu` (nom, slug, `position`, `isPublished`, famille optionnelle) et `MenuItem` (libellé, cible famille / instrument / URL libre, `position`, `isPublished`) — CLAUDE.md §4.1.
+- [x] Règles à respecter (CLAUDE.md §4.2) :
   - slugs comme clés primaires pour `InstrumentFamily`, `Instrument`, `Menu`, `Product` ;
   - UUIDv7 pour `Order` et `User` ;
   - montants en **centimes (`int`)**, jamais de `float` ;
   - `imageFilename` en `VARCHAR(255)`, jamais de BLOB ;
   - `OrderItem` = snapshot immuable (`productName`, `productImage`, `unitPriceInCents`).
-- [ ] Enum `App\Enum\OrderStatus` (BackedEnum).
-- [ ] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force`.
+- [x] Enum `App\Enum\OrderStatus` (BackedEnum).
+- [x] Migrations uniquement (`make:migration` + `doctrine:migrations:migrate`), jamais de `schema:update --force`.
 
 ## Étape 5 — Données de démo
 

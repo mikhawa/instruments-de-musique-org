@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 10:40, branche `feature/03-installations-bundles` : étape 3 terminée, bundles installés et configurés a minima (vérifié par `verificateur`). Prochaine étape : modèle de données (étape 4 de PLAN.md, `architecte` d\'abord).
+2026-12-04 10:53, branche `feature/04-datas-models` : étape 4 terminée, 8 entités + enum `OrderStatus` + migration initiale appliquée (vérifié par `verificateur`). Prochaine étape : données de démo (étape 5 de PLAN.md).
 
 
 ## À faire
@@ -34,4 +34,5 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
 - Dashboard EasyAdmin à créer (`make:admin:dashboard`) avec les premiers CRUD.
-- Mappings Vich (`products`, `families`, `instruments`) à ajouter avec les entités.
+- Modèle (ADR 0001) — non tranchés : adresses de livraison / facturation, TVA (HT/TTC) et frais de port, devise (EUR implicite), commande sans compte (`Order.user` non nul), numéro de commande lisible, `paymentReference` (étape 10), anonymisation RGPD, slugs traduits, nettoyage des images produits orphelines.
+- La base de test devra être construite par les migrations (sinon le `CHECK` de `menu_item` n'existe pas).
