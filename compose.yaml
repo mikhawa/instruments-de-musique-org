@@ -1,0 +1,73 @@
+# Stack Docker de développement (nginx / php-fpm séparés).
+# Les valeurs par défaut conviennent au dev. Surcharge possible via un fichier
+# `.env.docker` (non versionné, modèle : `.env.docker.dist`) :
+#   docker compose --env-file .env.docker up -d
+# Le `.env` racine est réservé à Symfony (versionné) ; variables DEV_* préfixées
+# pour éviter toute collision si Compose le lit quand même.
+name: instruments
+
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${DEV_NGINX_PORT:-8000}:80"
+    volumes:
+      - .:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - php
+
+  php:
+    build:
+      context: ./docker/php
+      args:
+        UID: "${DEV_UID:-1000}"
+        GID: "${DEV_GID:-1000}"
+    working_dir: /var/www/html
+    volumes:
+      - .:/var/www/html
+      - composer_cache:/home/app/.composer/cache
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: "${DEV_DB_NAME:-app}"
+      MARIADB_USER: "${DEV_DB_USER:-app}"
+      MARIADB_PASSWORD: "${DEV_DB_PASSWORD:-app_dev_password}"
+      MARIADB_ROOT_PASSWORD: "${DEV_DB_ROOT_PASSWORD:-root_dev_password}"
+    ports:
+      - "127.0.0.1:${DEV_DB_PORT:-3306}:3306"
+    volumes:
+      - database_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    environment:
+      PMA_HOST: database
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "${DEV_PMA_PORT:-8080}:80"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  mailer:
+    image: axllent/mailpit:latest
+    ports:
+      - "${DEV_MAILPIT_PORT:-8025}:8025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+
+volumes:
+  database_data:
+  composer_cache:

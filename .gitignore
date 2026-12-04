@@ -19,3 +19,6 @@
 # PHPUnit
 /.phpunit.cache/
 /phpunit.xml
+
+# Surcharges locales de la stack Docker (modèle : .env.docker.dist)
+/.env.docker
