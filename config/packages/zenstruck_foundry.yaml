@@ -6,8 +6,9 @@ when@dev: &dev
             flush_once: true
         orm:
             reset:
-                # Reset the database with migrations if the app has any, otherwise with the schema
-                mode: auto
+                # Base reconstruite par les migrations (et non par le schéma) : les CHECK SQL ajoutés
+                # à la main n'existent que dans les migrations.
+                mode: migrate
 
     # If you use the `make:factory --test` command, you may need to uncomment the following.
     # See https://symfony.com/bundles/ZenstruckFoundryBundle/current/index.html#generate
