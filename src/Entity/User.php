@@ -125,6 +125,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
     }
 
+    /**
+     * Le hash du mot de passe n'est pas stocké tel quel en session (crc32c, Symfony 7.3+) ;
+     * un changement de mot de passe, dont l'anonymisation, invalide toujours les sessions existantes.
+     *
+     * @return array<string, mixed>
+     */
+    public function __serialize(): array
+    {
+        $data = (array) $this;
+        $data["\0".self::class."\0password"] = hash('crc32c', (string) $this->password);
+
+        return $data;
+    }
+
     public function getPassword(): ?string
     {
         return $this->password;

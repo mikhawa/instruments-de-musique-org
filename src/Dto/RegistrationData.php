@@ -17,6 +17,7 @@ final class RegistrationData
     #[Assert\NotBlank(message: 'Veuillez saisir votre adresse e-mail.')]
     #[Assert\Email(message: 'Cette adresse e-mail n\'est pas valide.')]
     #[Assert\Length(max: 180)]
+    #[Assert\Regex(pattern: '/@anonyme\.invalid$/i', match: false, message: 'Ce domaine d\'adresse e-mail n\'est pas autorisé.')]
     public ?string $email = null;
 
     #[Assert\NotBlank(message: 'Veuillez saisir votre prénom.')]

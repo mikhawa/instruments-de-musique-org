@@ -17,8 +17,9 @@ final class UserChecker implements UserCheckerInterface
     public function checkPreAuth(UserInterface $user): void
     {
         if ($user instanceof User && $user->isAnonymized()) {
-            // Message volontairement neutre : identique à celui d'identifiants invalides.
-            throw new CustomUserMessageAccountStatusException('Identifiants invalides.');
+            // Message volontairement neutre : on réutilise la clé de traduction « Invalid credentials. »
+            // (domaine security, traduite « Identifiants invalides. ») pour ne pas distinguer ce cas.
+            throw new CustomUserMessageAccountStatusException('Invalid credentials.');
         }
     }
 
