@@ -1,7 +1,7 @@
 # 0001 — Modèle de données (entités, identifiants, relations)
 
 - **Date :** 2026-12-04
-- **Statut :** accepté
+- **Statut :** accepté — complétée par [ADR 0002](0002-adresses-tva-port-numerotation-rgpd.md) (renommage des colonnes de prix en HT / TTC, adresses, TVA, port, numérotation, RGPD)
 - **Détail :** [`docs/architecture/database-schema.md`](../database-schema.md)
 
 ## Contexte
