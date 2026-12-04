@@ -1,0 +1,17 @@
+{% set items = this.items %}
+{% if items|length > 0 %}
+    <ul class="menu">
+        {% for item in items %}
+            {% set type = item.targetType %}
+            <li>
+                {% if type == 'family' %}
+                    <a href="{{ path('app_family_show', {slug: item.targetFamily.slug}) }}">{{ item.label }}</a>
+                {% elseif type == 'instrument' %}
+                    <a href="{{ path('app_instrument_show', {slug: item.targetInstrument.slug}) }}">{{ item.label }}</a>
+                {% else %}
+                    <a href="{{ item.url }}">{{ item.label }}</a>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

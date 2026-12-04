@@ -17,4 +17,23 @@ class InstrumentRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Instrument::class);
     }
+
+    /**
+     * Instrument publié dont la famille est elle aussi publiée, avec ses produits publiés.
+     */
+    public function findPublishedWithProducts(string $slug): ?Instrument
+    {
+        return $this->createQueryBuilder('i')
+            ->innerJoin('i.family', 'f')
+            ->addSelect('f')
+            ->leftJoin('i.products', 'p', 'WITH', 'p.isPublished = true')
+            ->addSelect('p')
+            ->where('i.slug = :slug')
+            ->andWhere('i.isPublished = true')
+            ->andWhere('f.isPublished = true')
+            ->setParameter('slug', $slug)
+            ->orderBy('p.name', 'ASC')
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
 }
