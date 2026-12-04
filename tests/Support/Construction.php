@@ -8,6 +8,9 @@ use App\Entity\Embeddable\AddressSnapshot;
 use App\Entity\Order;
 use App\Entity\Product;
 use App\Entity\User;
+use App\Enum\OrderStatus;
+use Symfony\Component\Workflow\Marking;
+use Symfony\Component\Workflow\MarkingStore\MethodMarkingStore;
 
 /**
  * Constructeurs d'objets en mémoire (sans base) partagés par les tests.
@@ -41,5 +44,16 @@ final class Construction
             ->setPriceExclVatInCents($priceExclVatInCents)
             ->setVatRateBasisPoints($vatRate)
             ->setImageFilename($slug.'.jpg');
+    }
+
+    /**
+     * Place la commande dans l'état voulu par le vrai MethodMarkingStore du workflow (état unique, propriété « status »),
+     * c'est-à-dire par le chemin que suit le workflow, sans appeler setStatus() directement.
+     */
+    public static function placerDansLEtat(Order $order, OrderStatus $status): Order
+    {
+        (new MethodMarkingStore(true, 'status'))->setMarking($order, new Marking([$status->value => 1]));
+
+        return $order;
     }
 }

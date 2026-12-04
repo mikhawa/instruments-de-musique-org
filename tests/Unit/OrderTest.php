@@ -111,7 +111,7 @@ final class OrderTest extends TestCase
     public function testAddItemRefuseHorsStatutCart(OrderStatus $status): void
     {
         $order = Construction::order();
-        $order->setStatus($status);
+        Construction::placerDansLEtat($order, $status);
 
         $this->expectException(\LogicException::class);
         $order->addItem(new OrderItem($order, null, 'Violon', null, 1000, 2100, 1));
@@ -121,7 +121,7 @@ final class OrderTest extends TestCase
     public function testApplyShippingRefuseHorsStatutCart(OrderStatus $status): void
     {
         $order = $this->commandeDeuxTaux();
-        $order->setStatus($status);
+        Construction::placerDansLEtat($order, $status);
 
         $this->expectException(\LogicException::class);
         $order->applyShipping(500);

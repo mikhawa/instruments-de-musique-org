@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 10:53, branche `feature/04-datas-models` : étape 4 terminée, 8 entités + enum `OrderStatus` + migration initiale appliquée (vérifié par `verificateur`). Prochaine étape : données de démo (étape 5 de PLAN.md).
+2026-12-04 12:00, branche `feature/04-datas-models` : étape 4 terminée, ADR 0001 + 0002 implémentés (15 entités, 2 migrations), 154 tests verts dont concurrence (vérifié par `verificateur`). Prochaine étape : données de démo (étape 5 de PLAN.md).
 
 
 ## À faire
@@ -12,6 +12,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
+- [ ] Étapes 7 / 9 : `OrderReferenceSubscriber` (`enter.pending_payment`), `AccountAnonymizer`, `UserChecker`, `AddressVoter`, commande `app:rgpd:anonymiser-adresses-commandes` (ADR 0002)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -41,4 +42,4 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Modèle — non tranchés : devise (EUR implicite), `paymentReference` (étape 10), slugs traduits, nettoyage des images produits orphelines.
 - ADR 0002 — à trancher : TVA OSS (pays de destination) et autoliquidation B2B ; numérotation des factures ; port au poids / volume ; adresse par défaut ; hypothèse « `cancelled` seulement avant paiement » (à confirmer à l'étape 9).
 - Délai de conservation RGPD des commandes (`app.gdpr.order_retention_years`, 10 ans par défaut) : à faire valider par un comptable / juriste.
-- La base de test devra être construite par les migrations (sinon le `CHECK` de `menu_item` n'existe pas).
+- Base de test `app_test` : construite par les migrations (Foundry `reset.mode: migrate`) ; droits via `docker/mariadb/initdb/01-grant-test.sh` sur volume neuf, GRANT appliqué à la main sur le volume actuel.

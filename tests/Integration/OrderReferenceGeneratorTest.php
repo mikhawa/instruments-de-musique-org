@@ -6,6 +6,7 @@ namespace App\Tests\Integration;
 
 use App\Order\OrderReferenceGenerator;
 use App\Tests\Support\IntegrationTestCase;
+use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\Clock\MockClock;
 
 final class OrderReferenceGeneratorTest extends IntegrationTestCase
@@ -85,15 +86,16 @@ final class OrderReferenceGeneratorTest extends IntegrationTestCase
     public function testExceptionDansLaTransactionAnnuleLIncrement(): void
     {
         $generateur = $this->generateur();
+        $connexion = $this->connection();
         $this->em()->wrapInTransaction(static fn (): string => $generateur->next());
 
+        // Transaction gérée à la main : wrapInTransaction() fermerait l'EntityManager sur exception.
+        $connexion->beginTransaction();
         try {
-            $this->em()->wrapInTransaction(static function () use ($generateur): void {
-                $generateur->next();
-                throw new \RuntimeException('Échec simulé après attribution du numéro.');
-            });
-            self::fail('L\'exception aurait dû remonter.');
+            $generateur->next();
+            throw new \RuntimeException('Échec simulé après attribution du numéro.');
         } catch (\RuntimeException) {
+            $connexion->rollBack();
         }
 
         $reference = $this->em()->wrapInTransaction(static fn (): string => $generateur->next());
@@ -109,9 +111,8 @@ final class OrderReferenceGeneratorTest extends IntegrationTestCase
     /**
      * Concurrence réelle : une seconde connexion (processus PHP distinct) doit attendre le verrou de ligne
      * de la première transaction, puis obtenir le numéro suivant, sans doublon.
-     *
-     * @group concurrence
      */
+    #[Group('concurrence')]
     public function testSecondeTransactionAttendLeVerrouPuObtientLeNumeroSuivant(): void
     {
         $generateur = $this->generateur('2026-06-15 12:00:00');
@@ -128,18 +129,22 @@ final class OrderReferenceGeneratorTest extends IntegrationTestCase
             array_merge(getenv(), ['APP_ENV' => 'test', 'APP_DEBUG' => '0']),
         );
         self::assertIsResource($processus, 'Le processus concurrent doit démarrer.');
+        // Pipes non bloquants : lire un pipe bloquant figerait le test tant que l'enfant tourne (donc sans jamais committer).
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
 
         try {
             // Tant que la première transaction tient le verrou, le processus doit rester bloqué.
             $finDeLAttente = microtime(true) + 3.0;
             while (microtime(true) < $finDeLAttente) {
                 usleep(100_000);
-                self::assertTrue(proc_get_status($processus)['running'], 'La seconde transaction doit attendre le verrou : sortie prématurée, stderr : '.stream_get_contents($pipes[2]));
+                if (!proc_get_status($processus)['running']) {
+                    self::fail('La seconde transaction doit attendre le verrou : sortie prématurée. stdout : '.stream_get_contents($pipes[1]).' stderr : '.stream_get_contents($pipes[2]));
+                }
             }
 
             $connexion->commit();
 
-            stream_set_blocking($pipes[1], false);
             $sortie = '';
             $delai = microtime(true) + 30.0;
             while (microtime(true) < $delai && proc_get_status($processus)['running']) {
