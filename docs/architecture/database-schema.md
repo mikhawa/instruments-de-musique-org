@@ -1,6 +1,8 @@
 # Schéma de la base de données
 
-Conception du modèle de données (étape 4 de `PLAN.md`). Décisions structurantes : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md).
+Conception du modèle de données (étape 4 de `PLAN.md`). Décisions structurantes : [ADR 0001 — Modèle de données](decisions/0001-modele-de-donnees.md), complétée par [ADR 0002 — Adresses, TVA, frais de port, numérotation, RGPD](decisions/0002-adresses-tva-port-numerotation-rgpd.md).
+
+État : le modèle de l'ADR 0001 est implémenté (migration `Version20261204095210`, appliquée, **à ne plus modifier**). Les ajouts de l'ADR 0002 (marqués **[0002]** ci-dessous) font l'objet d'une **nouvelle** migration (§6.2).
 
 Cible : **Doctrine ORM 3.8 / DBAL 4.6**, **MariaDB 11.4** (`serverVersion=11.4.0-MariaDB`), PHP 8.5, Symfony 7.4, VichUploader 3.0.
 
@@ -19,6 +21,9 @@ erDiagram
     USER ||--o{ ORDERS : "passe (RESTRICT)"
     ORDERS ||--|{ ORDER_ITEM : "contient (CASCADE)"
     PRODUCT |o--o{ ORDER_ITEM : "référence (SET NULL)"
+    USER ||--o{ ADDRESS : "carnet (CASCADE)"
+    SHIPPING_ZONE ||--o{ SHIPPING_ZONE_COUNTRY : "couvre (CASCADE)"
+    SHIPPING_ZONE ||--|{ SHIPPING_RATE : "tarifs (CASCADE)"
 
     INSTRUMENT_FAMILY {
         varchar150 slug PK
@@ -64,7 +69,8 @@ erDiagram
         varchar150 instrument_slug FK "nullable"
         varchar255 name
         longtext description
-        int_unsigned price_in_cents
+        int_unsigned price_excl_vat_in_cents "0002 renommée"
+        smallint_unsigned vat_rate_basis_points "0002"
         int_unsigned stock
         varchar255 image_filename
         bool is_published
@@ -76,13 +82,41 @@ erDiagram
         varchar180 email UK
         json roles
         varchar255 password
+        varchar100 first_name "0002"
+        varchar100 last_name "0002"
+        datetime anonymized_at "0002 nullable"
         datetime created_at
+    }
+    ADDRESS {
+        binary16 id PK "UUIDv7 (0002)"
+        binary16 user_id FK
+        varchar50 label "nullable"
+        varchar100 first_name
+        varchar100 last_name
+        varchar150 company "nullable"
+        varchar255 line1
+        varchar255 line2 "nullable"
+        varchar20 postal_code
+        varchar100 city
+        char2 country_code "ISO 3166-1 alpha-2"
+        varchar30 phone "nullable"
+        datetime created_at
+        datetime updated_at
     }
     ORDERS {
         binary16 id PK "UUIDv7"
         binary16 user_id FK
+        varchar20 reference UK "0002 nullable"
         varchar32 status "OrderStatus"
-        int_unsigned total_in_cents
+        embedded shipping_address "0002 AddressSnapshot shipping_*"
+        embedded billing_address "0002 AddressSnapshot billing_*"
+        int_unsigned shipping_excl_vat_in_cents "0002 nullable"
+        smallint_unsigned shipping_vat_rate_basis_points "0002 nullable"
+        int_unsigned shipping_vat_in_cents "0002 nullable"
+        int_unsigned total_excl_vat_in_cents "0002"
+        int_unsigned total_vat_in_cents "0002"
+        int_unsigned total_incl_vat_in_cents "0002 renommée"
+        datetime addresses_anonymized_at "0002 nullable"
         datetime created_at
         datetime updated_at
     }
@@ -92,8 +126,31 @@ erDiagram
         varchar150 product_slug FK "nullable"
         varchar255 product_name
         varchar255 product_image "nullable"
-        int_unsigned unit_price_in_cents
+        int_unsigned unit_price_excl_vat_in_cents "0002 renommée"
+        smallint_unsigned vat_rate_basis_points "0002"
         int_unsigned quantity
+        int_unsigned line_total_excl_vat_in_cents "0002"
+        int_unsigned line_vat_in_cents "0002"
+        int_unsigned line_total_incl_vat_in_cents "0002"
+    }
+    SHIPPING_ZONE {
+        int id PK "0002"
+        varchar100 name UK
+        int position
+    }
+    SHIPPING_ZONE_COUNTRY {
+        char2 country_code PK "0002"
+        int zone_id FK
+    }
+    SHIPPING_RATE {
+        int id PK "0002"
+        int zone_id FK
+        int_unsigned min_items_total_excl_vat_in_cents
+        int_unsigned price_excl_vat_in_cents
+    }
+    ORDER_REFERENCE_SEQUENCE {
+        smallint_unsigned year PK "0002"
+        int_unsigned last_value
     }
 ```
 
