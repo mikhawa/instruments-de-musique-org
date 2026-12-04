@@ -78,11 +78,11 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `testeur` (Sonnet) — propriétaire des factories / stories Foundry
 
-- [ ] Factories Foundry pour chaque entité, avec des données réalistes.
-- [ ] Familles et instruments de démo : plusieurs familles (cordes, vents, percussions, claviers…) avec leurs instruments, textes d'histoire et quelques contenus non publiés pour tester les 404 et les menus.
-- [ ] Menus de démo : un menu principal (familles) et un menu par famille (ses instruments).
-- [ ] Story de démo + `doctrine:fixtures:load -n`.
-- [ ] Quelques images de démo dans `public/uploads/products/`, `public/uploads/families/` et `public/uploads/instruments/`.
+- [x] Factories Foundry pour chaque entité, avec des données réalistes.
+- [x] Familles et instruments de démo : plusieurs familles (cordes, vents, percussions, claviers…) avec leurs instruments, textes d'histoire et quelques contenus non publiés pour tester les 404 et les menus.
+- [x] Menus de démo : un menu principal (familles) et un menu par famille (ses instruments).
+- [x] Story de démo + `doctrine:fixtures:load -n`.
+- [x] Quelques images de démo dans `public/uploads/products/`, `public/uploads/families/` et `public/uploads/instruments/`.
 
 ## Étape 6 — Front public : familles, instruments, menus et catalogue
 

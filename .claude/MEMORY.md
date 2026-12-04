@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 12:00, branche `feature/04-datas-models` : étape 4 terminée, ADR 0001 + 0002 implémentés (15 entités, 2 migrations), 154 tests verts dont concurrence (vérifié par `verificateur`). Prochaine étape : données de démo (étape 5 de PLAN.md).
+2026-12-04 12:13, branche `feature/05-demo-datas` : étape 5 terminée (données de démo : `DemoStory` + `DemoCatalogue`, factories, images placeholder `fixtures/images/`), 162 tests verts (vérifié par `verificateur`). Prochaine étape : front public familles / instruments / menus (étape 6 de PLAN.md).
 
 
 ## À faire
@@ -13,6 +13,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
 - [ ] Étapes 7 / 9 : `OrderReferenceSubscriber` (`enter.pending_payment`), `AccountAnonymizer`, `UserChecker`, `AddressVoter`, commande `app:rgpd:anonymiser-adresses-commandes` (ADR 0002)
+- [ ] Story de commandes de démo, une fois le workflow `order_process` configuré
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
 
@@ -33,6 +34,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : ADR 0002 — port : `ShippingZone` / `ShippingZoneCountry` (PK pays ISO `CHAR(2)`) / `ShippingRate` (seuil HT, prix HT) ; TVA du port au taux du panier, ventilée au prorata du HT par taux (plus grands restes, égalité → taux le plus élevé), stockée dans `OrderShippingVatShare`.
 - 2026-12-04 : ADR 0002 — numéro `CMD-AAAA-NNNNNN` (`orders.reference` unique) à l'entrée dans `pending_payment`, compteur `order_sequence` lu en `SELECT … FOR UPDATE` dans la transaction de la transition (sans doublon ni trou) ; RGPD : compte anonymisé (jamais supprimé), commandes payées conservées, adresses des commandes anonymisées après `app.gdpr.order_retention_years` (défaut 10 ans, à faire valider).
 
+- 2026-12-04 : données de démo — `doctrine:fixtures:load -n` → `AppFixtures` → `DemoStory::load()` ; images sources versionnées dans `fixtures/images/` (générées par `fixtures/generer-images.php`, GD) et copiées dans `public/uploads/` au chargement ; comptes de dev `admin@example.test` / `admin-demo-2026` et `client@example.test` / `client-demo-2026`.
 
 ## Points ouverts
 
