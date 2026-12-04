@@ -109,6 +109,7 @@ final class AuthentificationTest extends WebTestCase
             ['id' => 'inscription', 'policy' => 'sliding_window', 'limit' => 1, 'interval' => '1 hour'],
             new InMemoryStorage(),
         );
+        $this->client->disableReboot();
         static::getContainer()->set('limiter.inscription', $limiter);
 
         $donnees = [
