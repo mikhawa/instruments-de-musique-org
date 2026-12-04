@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 21:51, branche `feature/08-install-home` : correctif d'installation sur poste neuf (`APP_SECRET` de dev dans `.env.dev`, script initdb MariaDB sans `set -eu`) et mise à jour de `CLAUDE.md` ; 204 tests verts (vérifié par `verificateur`). Prochaine étape : panier Symfony UX Live (étape 8 de PLAN.md).
+2026-12-04 22:01, branche `feature/08-panier` : étape 8 terminée (panier en session, composants Live `AddToCartButton` / `CartLive` / `CartCounter`, page `/panier`), 259 tests verts (vérifié par `verificateur`). Prochaine étape : commande et workflow `order_process` (étape 9 de PLAN.md).
 
 
 ## À faire
@@ -38,10 +38,13 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : front public — instrument publié dont la famille n'est pas publiée → 404 (et masqué des menus) ; produits filtrés sur `isPublished` seulement, stock affiché (« En stock » / « Épuisé ») sans masquer le produit ; montants affichés par le filtre Twig `money` (TTC via `Product::getPriceInclVatInCents()`).
 
 - 2026-12-04 : authentification — `form_login` + `logout` avec CSRF, `login_throttling` 5 / 15 min, limiteur `inscription` 5 POST / heure / IP (1000 en test) ; locale par défaut `fr` ; `UserChecker` refuse les comptes anonymisés avec la clé `Invalid credentials.` (message identique à un mauvais mot de passe) ; inscription = `ROLE_USER` imposé, domaine `anonyme.invalid` interdit ; `User::__serialize()` remplace le hash par un `crc32c` en session.
+- 2026-12-04 : panier — utilisable sans compte (compte exigé au checkout) ; quantité bornée à `[1, stock]` ; à la lecture, lignes disparues / dépubliées / épuisées retirées et quantités ramenées au stock, avec message ; `CartLine` calcule HT / TVA / TTC comme `OrderItem` (base de l'étape 9) ; pas de frais de port dans le panier (pays inconnu).
 
 ## Points ouverts
 
 - Authentification (audit étape 7) : vérification de l'email à l'inscription et parcours neutre (pas d'énumération par « email déjà utilisé ») ; égalisation du temps de réponse à la connexion (hash factice) ; `trusted_proxies` / `trusted_hosts` avant la préproduction ; « mot de passe oublié », changement de mot de passe, `remember_me` ; vrai test 403 sur `/admin` une fois le dashboard EasyAdmin créé ; pas de fixtures en préproduction.
+
+- Panier : le compteur d'en-tête (`CartService::count()`) lit la session sans base, il peut compter un produit dépublié jusqu'au prochain affichage du panier ; les entrées de session invalides sont ignorées mais pas effacées tant qu'aucune écriture n'a lieu. Sans gravité.
 
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.

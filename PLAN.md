@@ -109,9 +109,9 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `architecte` (si besoin) → `dev-symfony` → `testeur`
 
-- [ ] `App\Service\CartService` (session, paires `[productSlug => quantity]`).
-- [ ] `AddToCartButtonComponent` et `CartLiveComponent` (`#[AsLiveComponent]`), **aucun `fetch()` manuel**.
-- [ ] Tests unitaires du `CartService`.
+- [x] `App\Service\CartService` (session, paires `[productSlug => quantity]`).
+- [x] `AddToCartButtonComponent` et `CartLiveComponent` (`#[AsLiveComponent]`), **aucun `fetch()` manuel**.
+- [x] Tests unitaires du `CartService`.
 
 ## Étape 9 — Commande et workflow `order_process`
 

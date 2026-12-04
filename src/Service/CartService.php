@@ -42,7 +42,9 @@ final class CartService
             return CartResult::Ignored;
         }
 
-        return $this->apply($product, ($this->read()[$slug] ?? 0) + $qty);
+        // Quantité demandée bornée à stock + 1 avant l'addition : évite un débordement d'entier
+        // (quantité client énorme → float → TypeError) tout en signalant encore le plafonnement.
+        return $this->apply($product, ($this->read()[$slug] ?? 0) + min($qty, $product->getStock() + 1));
     }
 
     /**
