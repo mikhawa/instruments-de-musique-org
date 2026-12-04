@@ -4,7 +4,13 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 22:01, branche `feature/08-panier` : étape 8 terminée (panier en session, composants Live `AddToCartButton` / `CartLive` / `CartCounter`, page `/panier`), 259 tests verts (vérifié par `verificateur`). Prochaine étape : commande et workflow `order_process` (étape 9 de PLAN.md).
+2026-12-04 22:03, branche `feature/08-panier` (arbre propre, tout est commité ; fusion dans `main` à faire par l'humain) : étape 8 terminée (panier en session, composants Live `AddToCartButton` / `CartLive` / `CartCounter`, page `/panier`), 259 tests verts (vérifié par `verificateur`). Une installation sur poste neuf fonctionne désormais sans étape manuelle (`APP_SECRET` de dev dans `.env.dev`, script initdb MariaDB corrigé).
+
+**Prochaine étape : étape 9 de PLAN.md (commande et workflow `order_process`)**, enchaînement `architecte` (Opus) → `dev-symfony` → `migrations` si le schéma change → `testeur` → `verificateur`. Points de départ :
+- `config/packages/workflow.yaml` vaut encore `workflows: null` ; `Order.status` (`enumType` `OrderStatus`) et `setStatus()` `@internal` existent déjà pour le `MethodMarkingStore`.
+- Créer la commande depuis `CartService::getLines()` : `CartLine` calcule déjà les montants comme `OrderItem::fromProduct()`, et `ShippingCostCalculator` fournit le port. Le tout dans une transaction, compte obligatoire.
+- `OrderReferenceGenerator` existe : à brancher dans `OrderReferenceSubscriber` (`enter.pending_payment`), voir la ligne « Étape 9 » de « À faire » et l'ADR 0002.
+- À confirmer avec l'humain : l'hypothèse « `cancelled` seulement avant paiement » (Points ouverts). Il faudra aussi vider le panier une fois la commande créée.
 
 
 ## À faire
