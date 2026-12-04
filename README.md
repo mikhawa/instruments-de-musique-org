@@ -6,6 +6,9 @@ Création d'un site de présentation et ecommerce sur les instruments de musique
 
 Tous les instruments de musique du monde, présentations, histoire, vente en ligne d'instruments rares
 
+  - Site Symfony (via Nginx) : `http://localhost:8000`
+  - phpMyAdmin : `http://localhost:8080`
+  - Mailpit (Emails) : `http://localhost:8025`
 
 
 ## Liste des commandes claudes
