@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 16:00, branche `feature/06-first-front-view` : étape 6 terminée (front public : accueil, familles, instruments, composant `Menu`, catalogue produits, filtre `money`), 187 tests verts (vérifié par `verificateur`). Prochaine étape : authentification (étape 7 de PLAN.md).
+2026-12-04 16:46, branche `feature/07-authentification` : étape 7 terminée (connexion / déconnexion / inscription / `/compte`, `UserChecker`, audit de sécurité et corrections), 204 tests verts (vérifié par `verificateur`). Prochaine étape : panier Symfony UX Live (étape 8 de PLAN.md).
 
 
 ## À faire
@@ -12,7 +12,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
-- [ ] Étapes 7 / 9 : `OrderReferenceSubscriber` (`enter.pending_payment`), `AccountAnonymizer`, `UserChecker`, `AddressVoter`, commande `app:rgpd:anonymiser-adresses-commandes` (ADR 0002)
+- [ ] Étape 9 : `OrderReferenceSubscriber` (`enter.pending_payment`), `AccountAnonymizer`, `AddressVoter`, commande `app:rgpd:anonymiser-adresses-commandes` (ADR 0002)
 - [ ] Story de commandes de démo, une fois le workflow `order_process` configuré
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [ ] Mettre en place la CI GitHub Actions (préproduction)
@@ -37,7 +37,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : données de démo — `doctrine:fixtures:load -n` → `AppFixtures` → `DemoStory::load()` ; images sources versionnées dans `fixtures/images/` (générées par `fixtures/generer-images.php`, GD) et copiées dans `public/uploads/` au chargement ; comptes de dev `admin@example.test` / `admin-demo-2026` et `client@example.test` / `client-demo-2026`.
 - 2026-12-04 : front public — instrument publié dont la famille n'est pas publiée → 404 (et masqué des menus) ; produits filtrés sur `isPublished` seulement, stock affiché (« En stock » / « Épuisé ») sans masquer le produit ; montants affichés par le filtre Twig `money` (TTC via `Product::getPriceInclVatInCents()`).
 
+- 2026-12-04 : authentification — `form_login` + `logout` avec CSRF, `login_throttling` 5 / 15 min, limiteur `inscription` 5 POST / heure / IP (1000 en test) ; locale par défaut `fr` ; `UserChecker` refuse les comptes anonymisés avec la clé `Invalid credentials.` (message identique à un mauvais mot de passe) ; inscription = `ROLE_USER` imposé, domaine `anonyme.invalid` interdit ; `User::__serialize()` remplace le hash par un `crc32c` en session.
+
 ## Points ouverts
+
+- Authentification (audit étape 7) : vérification de l'email à l'inscription et parcours neutre (pas d'énumération par « email déjà utilisé ») ; égalisation du temps de réponse à la connexion (hash factice) ; `trusted_proxies` / `trusted_hosts` avant la préproduction ; « mot de passe oublié », changement de mot de passe, `remember_me` ; vrai test 403 sur `/admin` une fois le dashboard EasyAdmin créé ; pas de fixtures en préproduction.
 
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.

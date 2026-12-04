@@ -35,7 +35,7 @@ final class RegistrationController extends AbstractController
         }
 
         if ($request->isMethod('POST') && !$this->inscriptionLimiter->create($request->getClientIp())->consume()->isAccepted()) {
-            return $this->render('security/register_limite.html.twig', status: Response::HTTP_TOO_MANY_REQUESTS);
+            return $this->render('security/register_limite.html.twig', [], new Response(status: Response::HTTP_TOO_MANY_REQUESTS));
         }
 
         $form = $this->createForm(RegistrationFormType::class, new RegistrationData());
