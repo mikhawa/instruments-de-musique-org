@@ -22,3 +22,11 @@
 
 # Surcharges locales de la stack Docker (modèle : .env.docker.dist)
 /.env.docker
+
+###> symfony/framework-bundle ###
+/config/secrets/prod/prod.decrypt.private.php
+###< symfony/framework-bundle ###
+
+###> symfony/asset-mapper ###
+/assets/vendor/
+###< symfony/asset-mapper ###
