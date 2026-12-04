@@ -4,12 +4,12 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-03 16:24, branche `feature/00-etape-0` : étape 0 de PLAN.md terminée (périmètre, public cible, langues). Entités `Menu` / `MenuItem` et UUIDv7 pour `Order` / `User` déjà reportés. Prochaine étape : stack Docker (étape 1 de PLAN.md).
+2026-12-04 10:22, branche `feature/01-dockerisation` : étape 1 terminée, stack Docker de dev opérationnelle (5 services, vérifiée par `verificateur`). Prochaine étape : squelette Symfony 7.4 (étape 2 de PLAN.md).
 
 
 ## À faire
 
-- [ ] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
+- [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
 - [ ] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [ ] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
@@ -21,9 +21,13 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-03 : clés primaires = **slugs** (`VARCHAR`, uniques, non modifiables) pour `InstrumentFamily`, `Instrument`, `Menu`, `Product` ; **UUIDv7** pour `Order` et `User`. Panier en session : `[productSlug => quantity]`.
 - 2026-12-03 : contenu éditorial = entités `InstrumentFamily` et `Instrument` (slug, texte, image, `position`, `isPublished`), une page par famille et par instrument ; tout modifiable dans EasyAdmin.
 - 2026-12-03 : menus = entités à part `Menu` / `MenuItem` (cible famille, instrument ou URL libre), un menu principal et au moins un par famille.
+- 2026-12-04 : Docker de dev — variables Compose préfixées `DEV_` et surchargées via `.env.docker` (non versionné, modèle `.env.docker.dist`), le `.env` racine restant à Symfony ; MariaDB publiée sur le port hôte 3307 (3306 réservé par Windows) ; conteneur php en utilisateur `app` UID/GID 1000.
 
 
 ## Points ouverts
+
+- Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
+- MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
 
 
 

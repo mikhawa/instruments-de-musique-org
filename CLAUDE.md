@@ -39,6 +39,8 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
   - Site Symfony (via Nginx) : `http://localhost:8000`
   - phpMyAdmin : `http://localhost:8080`
   - Mailpit (Emails) : `http://localhost:8025`
+  - MariaDB depuis l'hôte : `127.0.0.1:3307` (3306 est réservé côté Windows) ; entre conteneurs : `database:3306`
+- **Surcharger les variables Docker :** copier `.env.docker.dist` en `.env.docker` (non versionné) puis `docker compose --env-file .env.docker up -d`. Le `.env` racine est réservé à Symfony.
 - **Installer une dépendance Composer :** `docker compose exec php composer require <package>`
 - **Linter le conteneur, Twig et YAML :** `docker compose exec php php bin/console lint:container && docker compose exec php php bin/console lint:twig templates/ && docker compose exec php php bin/console lint:yaml config/`
 - **Migrations :** `docker compose exec php php bin/console make:migration` puis `docker compose exec php php bin/console doctrine:migrations:migrate -n`

@@ -5,10 +5,11 @@ FROM php:8.5-fpm
 ARG UID=1000
 ARG GID=1000
 
+# opcache est intégré au noyau PHP depuis 8.5 (plus d'extension à installer)
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git unzip libicu-dev libzip-dev libpng-dev libjpeg-dev libwebp-dev libfreetype-dev \
     && docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
-    && docker-php-ext-install -j"$(nproc)" intl pdo_mysql zip opcache gd \
+    && docker-php-ext-install -j"$(nproc)" intl pdo_mysql zip gd \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer

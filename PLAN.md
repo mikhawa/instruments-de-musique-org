@@ -29,19 +29,19 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agent :** `devops` (Sonnet)
 
-- [ ] `compose.yaml` avec les 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit).
-- [ ] Dossier `docker/` : `Dockerfile` PHP (extensions `intl`, `pdo_mysql`, `gd`/`imagick` pour Liip, `opcache`, Composer), configuration Nginx.
-- [ ] Volumes persistants pour la base, healthcheck MariaDB.
-- [ ] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`.
-- [ ] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
-- [ ] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`).
+- [x] `compose.yaml` avec les 5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit).
+- [x] Dossier `docker/` : `Dockerfile` PHP (extensions `intl`, `pdo_mysql`, `zip`, `gd` pour Liip, `opcache` intégré à PHP 8.5, Composer ; utilisateur `app` en UID/GID 1000), configuration Nginx.
+- [x] Volumes persistants pour la base, healthcheck MariaDB.
+- [x] Ports : site `8000`, phpMyAdmin `8080`, Mailpit `8025`, MariaDB `3307` côté hôte (3306 réservé par Windows).
+- [x] Attention WSL : travailler dans le système de fichiers Linux (`/home/...`), pas dans `/mnt/c/...` (performances et droits).
+- [x] Vérification : `docker compose up -d --build` puis `docker compose ps` (tous les services `healthy` / `running`).
 
 ## Étape 2 — Squelette Symfony 7.4 LTS
 
 **Agent :** `dev-symfony` (Sonnet)
 
-- [ ] Générer le squelette `--webapp` **dans le conteneur `php`**.
-- [ ] Configurer `.env` / `.env.local` : `DATABASE_URL` (MariaDB 11.4), `MAILER_DSN` (Mailpit).
+- [ ] Générer le squelette `--webapp` **dans le conteneur `php`** : le dépôt n'est pas vide, donc `composer create-project symfony/skeleton:"7.4.*" /tmp/skel` puis `composer require webapp`, et copie dans `/var/www/html` sans écraser `.git` ni `.gitignore` (à fusionner).
+- [ ] Configurer `.env` / `.env.local` : `DATABASE_URL=mysql://app:app_dev_password@database:3306/app?serverVersion=11.4.0-MariaDB&charset=utf8mb4`, `MAILER_DSN=smtp://mailer:1025`.
 - [ ] Vérifier que `http://localhost:8000` affiche la page d'accueil Symfony.
 - [ ] Ne jamais committer `.env.local` ni de secrets.
 
