@@ -1,0 +1,6 @@
+vich_uploader:
+    db_driver: orm
+
+    # Les mappings (products, families, instruments) seront ajoutés avec les entités.
+    # Dossiers prévus : public/uploads/products, public/uploads/families, public/uploads/instruments.
+    mappings: {}
