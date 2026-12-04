@@ -88,15 +88,15 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `dev-symfony` (Sonnet) → `testeur`
 
-- [ ] Layout Twig de base (AssetMapper, zéro Node.js).
-- [ ] Page d'une famille (`/familles/{slug}`) : présentation et liste de ses instruments publiés.
-- [ ] Page d'un instrument (`/instruments/{slug}`) : présentation, histoire, lien vers la famille, produits en vente liés.
-- [ ] Composant Twig d'affichage d'un `Menu` (par son slug) : entrées triées par `position`, entrées vers un contenu non publié masquées. Menu principal dans le layout, menu de la famille sur les pages famille / instrument.
-- [ ] Textes riches affichés via `sanitize_html` (`symfony/html-sanitizer`), jamais `|raw` seul.
-- [ ] Contenu non publié ou slug inconnu → 404.
-- [ ] Liste des produits, page détail (URL avec slug), miniatures LiipImagine.
-- [ ] Tests fonctionnels : pages familles / instruments, 404, contenu des menus, chaque famille publiée a au moins un menu.
-- [ ] Contrôleurs maigres : la logique va dans des services / repositories.
+- [x] Layout Twig de base (AssetMapper, zéro Node.js).
+- [x] Page d'une famille (`/familles/{slug}`) : présentation et liste de ses instruments publiés.
+- [x] Page d'un instrument (`/instruments/{slug}`) : présentation, histoire, lien vers la famille, produits en vente liés.
+- [x] Composant Twig d'affichage d'un `Menu` (par son slug) : entrées triées par `position`, entrées vers un contenu non publié masquées. Menu principal dans le layout, menu de la famille sur les pages famille / instrument.
+- [x] Textes riches affichés via `sanitize_html` (`symfony/html-sanitizer`), jamais `|raw` seul.
+- [x] Contenu non publié ou slug inconnu → 404.
+- [x] Liste des produits, page détail (URL avec slug), miniatures LiipImagine.
+- [x] Tests fonctionnels : pages familles / instruments, 404, contenu des menus, chaque famille publiée a au moins un menu.
+- [x] Contrôleurs maigres : la logique va dans des services / repositories.
 
 ## Étape 7 — Authentification
 

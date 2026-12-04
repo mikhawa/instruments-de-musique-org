@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 12:13, branche `feature/05-demo-datas` : étape 5 terminée (données de démo : `DemoStory` + `DemoCatalogue`, factories, images placeholder `fixtures/images/`), 162 tests verts (vérifié par `verificateur`). Prochaine étape : front public familles / instruments / menus (étape 6 de PLAN.md).
+2026-12-04 16:00, branche `feature/06-first-front-view` : étape 6 terminée (front public : accueil, familles, instruments, composant `Menu`, catalogue produits, filtre `money`), 187 tests verts (vérifié par `verificateur`). Prochaine étape : authentification (étape 7 de PLAN.md).
 
 
 ## À faire
@@ -35,6 +35,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : ADR 0002 — numéro `CMD-AAAA-NNNNNN` (`orders.reference` unique) à l'entrée dans `pending_payment`, compteur `order_sequence` lu en `SELECT … FOR UPDATE` dans la transaction de la transition (sans doublon ni trou) ; RGPD : compte anonymisé (jamais supprimé), commandes payées conservées, adresses des commandes anonymisées après `app.gdpr.order_retention_years` (défaut 10 ans, à faire valider).
 
 - 2026-12-04 : données de démo — `doctrine:fixtures:load -n` → `AppFixtures` → `DemoStory::load()` ; images sources versionnées dans `fixtures/images/` (générées par `fixtures/generer-images.php`, GD) et copiées dans `public/uploads/` au chargement ; comptes de dev `admin@example.test` / `admin-demo-2026` et `client@example.test` / `client-demo-2026`.
+- 2026-12-04 : front public — instrument publié dont la famille n'est pas publiée → 404 (et masqué des menus) ; produits filtrés sur `isPublished` seulement, stock affiché (« En stock » / « Épuisé ») sans masquer le produit ; montants affichés par le filtre Twig `money` (TTC via `Product::getPriceInclVatInCents()`).
 
 ## Points ouverts
 
@@ -45,3 +46,4 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - ADR 0002 — à trancher : TVA OSS (pays de destination) et autoliquidation B2B ; numérotation des factures ; port au poids / volume ; adresse par défaut ; hypothèse « `cancelled` seulement avant paiement » (à confirmer à l'étape 9).
 - Délai de conservation RGPD des commandes (`app.gdpr.order_retention_years`, 10 ans par défaut) : à faire valider par un comptable / juriste.
 - Base de test `app_test` : construite par les migrations (Foundry `reset.mode: migrate`) ; droits via `docker/mariadb/initdb/01-grant-test.sh` sur volume neuf, GRANT appliqué à la main sur le volume actuel.
+- Repositories du front : les collections (instruments d'une famille, entrées d'un menu) sont filtrées par fetch join + `WHERE` ; si l'entité est déjà dans l'identity map, Doctrine renvoie la collection complète (les tests font `EntityManager::clear()`). Sans effet en production (une requête HTTP = un EntityManager neuf), mais à revoir si ces méthodes sont réutilisées ailleurs (préférer des requêtes séparées ou un filtrage `Criteria`).
