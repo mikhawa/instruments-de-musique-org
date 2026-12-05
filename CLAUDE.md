@@ -19,7 +19,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 En mode développement, **toutes les briques importantes tournent dans des conteneurs Docker isolés** orchestrés via `compose.yaml` (`docker compose`), avec une séparation stricte entre le serveur HTTP et le runtime PHP :
 
 ### 2.1 Services Docker (`compose.yaml`)
-Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
+Six services : `nginx`, `php` (8.5-fpm), `worker` (même image que `php`, `messenger:consume async` : remet les emails à Mailpit ; `docker compose restart worker` après une modification du code ou des gabarits d'email), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
 
 ### 2.2 Stack Applicative
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).

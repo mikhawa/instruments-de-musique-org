@@ -115,10 +115,9 @@ final class CheckoutController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->addFlash('success', \sprintf('Commande %s enregistrée, en attente de paiement.', $order->getReference()));
+        $this->addFlash('success', \sprintf('Commande %s enregistrée. Procédez au paiement.', $order->getReference()));
 
-        // Étape 10 : redirection vers la page de paiement.
-        return $this->redirectToRoute('app_account_order_show', ['id' => $order->getId()]);
+        return $this->redirectToRoute('app_checkout_payment', ['id' => $order->getId()]);
     }
 
     private function failToCart(CheckoutException $e): RedirectResponse

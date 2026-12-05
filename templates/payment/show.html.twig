@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paiement de la commande {{ order.reference }} | Instruments de musique{% endblock %}
+
+{% block body %}
+    <h1>Paiement de la commande {{ order.reference }}</h1>
+
+    {% for type in ['success', 'info', 'warning', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
+    {% if shortages is not empty %}
+        <div class="alert alert-warning" role="alert">
+            <p>Attention : le stock a changé depuis votre commande. Le paiement sera refusé et la commande annulée si la situation persiste.</p>
+            <ul>
+                {% for shortage in shortages %}
+                    <li>{{ shortage.message }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th scope="col">Article</th>
+                <th scope="col">Quantité</th>
+                <th scope="col">Total TTC</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td>
+                        {% if item.productImage %}
+                            <img src="{{ ('/uploads/products/' ~ item.productImage)|imagine_filter('thumb_small') }}" alt="" loading="lazy">
+                        {% endif %}
+                        {{ item.productName }}
+                    </td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.lineTotalInclVatInCents|money }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <dl class="cart-totals">
+        <dt>Frais de port HT</dt><dd>{{ order.shippingExclVatInCents|money }}</dd>
+        <dt>Total HT</dt><dd>{{ order.totalExclVatInCents|money }}</dd>
+        <dt>TVA</dt><dd>{{ order.totalVatInCents|money }}</dd>
+        <dt>Total TTC</dt><dd><strong>{{ order.totalInclVatInCents|money }}</strong></dd>
+    </dl>
+
+    <form method="post" action="{{ path('app_checkout_payment_start', {id: order.id}) }}" data-turbo="false">
+        <input type="hidden" name="_token" value="{{ csrf_token('paiement-demarrer-' ~ order.id) }}">
+        <button type="submit">Payer {{ order.totalInclVatInCents|money }}</button>
+    </form>
+
+    <p>
+        {{ include('account/orders/_cancel_form.html.twig') }}
+        <a href="{{ path('app_account_order_show', {id: order.id}) }}">Voir la commande</a>
+    </p>
+{% endblock %}

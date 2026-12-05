@@ -78,8 +78,8 @@ final class CheckoutFonctionnelTest extends CommandeWebTestCase
         $this->client->submitForm('Confirmer la commande');
 
         self::assertResponseStatusCodeSame(302);
-        self::assertMatchesRegularExpression('#^/compte/commandes/[0-9a-f-]{36}$#', (string) $this->client->getResponse()->headers->get('Location'));
-        $id = Uuid::fromString(substr((string) $this->client->getResponse()->headers->get('Location'), \strlen('/compte/commandes/')));
+        self::assertMatchesRegularExpression('#^/commande/[0-9a-f-]{36}/paiement$#', (string) $this->client->getResponse()->headers->get('Location'));
+        $id = Uuid::fromString(substr((string) $this->client->getResponse()->headers->get('Location'), \strlen('/commande/'), 36));
         $order = $this->relireCommande($id);
         self::assertSame(OrderStatus::PendingPayment, $order->getStatus());
         self::assertMatchesRegularExpression('/^CMD-\d{4}-\d{6}$/', (string) $order->getReference());

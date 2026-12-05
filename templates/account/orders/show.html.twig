@@ -13,6 +13,7 @@
 
     <p>
         Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : <strong>{{ order.status.label }}</strong>
+        {% if order.paidAt %}<br>Payée le {{ order.paidAt|date('d/m/Y à H:i') }}{% if order.paymentReference %} (réf. {{ order.paymentReference }}){% endif %}{% endif %}
     </p>
 
     <div class="checkout-addresses">
@@ -93,6 +94,9 @@
     </table>
 
     <p>
+        {% if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) %}
+            <a href="{{ path('app_checkout_payment', {id: order.id}) }}">Payer</a>
+        {% endif %}
         {{ include('account/orders/_cancel_form.html.twig') }}
         <a href="{{ path('app_account_orders') }}">Retour à mes commandes</a>
     </p>

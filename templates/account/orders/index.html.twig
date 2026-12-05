@@ -31,7 +31,12 @@
                         <td>{{ order.createdAt|date('d/m/Y H:i') }}</td>
                         <td>{{ order.status.label }}</td>
                         <td>{{ order.totalInclVatInCents|money }}</td>
-                        <td>{{ include('account/orders/_cancel_form.html.twig') }}</td>
+                        <td>
+                            {% if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) %}
+                                <a href="{{ path('app_checkout_payment', {id: order.id}) }}">Payer</a>
+                            {% endif %}
+                            {{ include('account/orders/_cancel_form.html.twig') }}
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
