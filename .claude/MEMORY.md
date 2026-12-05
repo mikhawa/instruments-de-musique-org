@@ -4,9 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 20:17, branche `feature/10-paiement-factice` (étape 9 fusionnée ; non commités : `docs/architecture/plans/etape-10-paiement.md`, ADR `0004-*` et `0003-*` (renvoi), `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_20-17_*`). **Étape 10 : plan et ADR 0004 (accepté) rédigés**, réponses de l'humain intégrées (rupture au paiement = annulation d'office ; dépublié honoré ; factice en préprod avec bandeau ; worker Docker ; expéditeur `MAILER_SENDER`) ; aucun code écrit.
+2026-12-05 20:37, branche `feature/10-paiement-factice` (non commités : `src/Payment/PaymentResultHandler.php`, `tests/Support/CreeDesCommandes.php`, `tests/Integration/OrderWorkflowTest.php`, `tests/Integration/AnonymizeOrderAddressesCommandTest.php`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_20-37_*`). **Étape 10 : lots 1, 1 bis et 2 faits** (plan `docs/architecture/plans/etape-10-paiement.md`, ADR 0004 accepté) : traces du paiement sur `Order` + migration `Version20261205192409` (CHECK `chk_orders_payment_complete`, `chk_orders_paid_status`), domaine `src/Payment/` (`PaymentResultHandler`, `FakePaymentGateway`…), `src/Inventory/StockKeeper`, `OrderPaymentRecorder`, `OrderVoter::PAY` ; `passerCommande()` fournit un `PaymentResult` ; `verificateur` OK (378 tests). Toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL).
 
-**Prochaine action :** lot 1 (`dev-symfony`, entité `Order` paiement) puis lot 1 bis (`migrations`), suivant le plan. Prévu : plusieurs tests existants cassent au lot 2 (`pay` sans contexte, liste §0.4 du plan) ; CLAUDE.md §2.1 « cinq services » à mettre à jour avec le worker (session principale, au lot 5).
+**Prochaine action :** lot 3 (`dev-symfony` : `OrderPaidSubscriber` sur `completed.pay`, décrémentation du stock, `OrderConfirmationMailer`, transport `async`), puis lot 4 (contrôleurs : `FakePaymentGateway::start()` lève `RouteNotFoundException` tant que la route `app_fake_payment` n'existe pas), lot 5 (`devops`, worker ; mettre à jour CLAUDE.md §2.1 « cinq services »), lot 6 (démo payées / expédiées), lot 7 (tests).
 
 ## À faire
 
