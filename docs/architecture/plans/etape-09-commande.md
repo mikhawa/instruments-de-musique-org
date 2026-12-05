@@ -25,6 +25,7 @@
 | Événement | Écouteur | Étape |
 |---|---|---|
 | `workflow.order_process.guard.checkout` | `OrderWorkflowGuardSubscriber` (bloque si `!isReadyForCheckout()`) | 9 |
+| `workflow.order_process.guard.pay` | `OrderWorkflowGuardSubscriber` (bloque si `getAddressesAnonymizedAt() !== null` : commande purgée, voir lot 5) | 9 |
 | `workflow.order_process.enter.pending_payment` | `OrderReferenceSubscriber` (numéro `CMD-AAAA-NNNNNN`) | 9 |
 | `workflow.order_process.completed.pay` | stock (UPDATE conditionnel) + email (via Messenger `async` doctrine, donc transactionnel) | **10** |
 | `workflow.order_process.completed.cancel` / `.refund` | rien à l'étape 9 (restitution de stock éventuelle : étape 10+, seulement pour `refund` après `pay`) | — |
@@ -121,8 +122,9 @@ Si `#[Target('order_process')]` n'est pas résolu, utiliser l'argument nommé `W
 
 ### 1.4 `src/EventSubscriber/OrderWorkflowGuardSubscriber.php` (créé)
 
-- `EventSubscriberInterface` sur `workflow.order_process.guard.checkout`.
-- Si le sujet est une `Order` et que `!isReadyForCheckout()` : `$event->setBlocked(true, 'La commande doit contenir au moins une ligne et des frais de port.')`.
+- `EventSubscriberInterface` sur `workflow.order_process.guard.checkout` et `workflow.order_process.guard.pay`.
+- `checkout` : si le sujet est une `Order` et que `!isReadyForCheckout()` : `$event->setBlocked(true, 'La commande doit contenir au moins une ligne et des frais de port.')`.
+- `pay` : si `null !== $order->getAddressesAnonymizedAt()` : `$event->setBlocked(true, 'Les adresses de cette commande ont été anonymisées : elle ne peut plus être payée.')`. C'est un filet de sécurité : la purge des commandes impayées les annule d'abord (lot 5).
 
 ### 1.5 `src/EventSubscriber/OrderReferenceSubscriber.php` (créé)
 
@@ -258,15 +260,20 @@ final class CheckoutHandler
 
 ---
 
-## Lot 4 — Mes commandes et `OrderVoter` (`dev-symfony`)
+## Lot 4 — Mes commandes, annulation par le client et `OrderVoter` (`dev-symfony`)
+
+Décision de l'humain (2026-12-05) : le client peut annuler lui-même une commande `pending_payment`.
 
 | Fichier | Statut | Contenu |
 |---|---|---|
-| `src/Security/Voter/OrderVoter.php` | créé | `VIEW = 'ORDER_VIEW'` : propriétaire (UUID `equals`) ou `ROLE_ADMIN` (via `AccessDecisionManagerInterface`) |
+| `src/Security/Voter/OrderVoter.php` | créé | `VIEW = 'ORDER_VIEW'` : propriétaire (UUID `equals`) ou `ROLE_ADMIN` (via `AccessDecisionManagerInterface`) ; `CANCEL = 'ORDER_CANCEL'` : **propriétaire seulement** (l'annulation par un admin passera par EasyAdmin, étape 11). Le voter ne regarde **pas** le statut : la possibilité de la transition est vérifiée sous verrou par le service, pour un message propre plutôt qu'une 404 |
+| `src/Order/CustomerOrderCanceller.php` | créé | `cancel(Order $order): CancellationResult`, dans `wrapInTransaction` : `$em->refresh($order, LockMode::PESSIMISTIC_WRITE)` (verrou de ligne contre un `pay` concurrent, étape 10), puis : statut `Cancelled` → `AlreadyCancelled` ; `!$workflow->can($order, Cancel)` → `NotCancellable` ; sinon `$workflow->apply($order, Cancel)` → `Cancelled`. **Aucune exception levée dans la transaction** pour les cas attendus (sinon Doctrine fermerait l'EntityManager) : la closure renvoie le résultat |
+| `src/Order/CancellationResult.php` | créé | `enum CancellationResult` : `Cancelled`, `AlreadyCancelled`, `NotCancellable` |
 | `src/Repository/OrderRepository.php` | modifié | `findPlacedByUser(User): list<Order>` (`status <> cart`, tri `createdAt DESC`) ; `findOneWithDetails(Uuid\|string $id): ?Order` (fetch join `items`, `shippingVatShares`) ; `findByUserForUpdate(User): list<Order>` (`LockMode::PESSIMISTIC_WRITE`, pour le lot 5) |
-| `src/Controller/AccountOrderController.php` | créé | GET `/compte/commandes` (`app_account_orders`) ; GET `/compte/commandes/{id}` (`app_account_order_show`, `Requirement::UUID_V7`, `#[MapEntity(expr: 'repository.findOneWithDetails(id)')]`, `#[IsGranted(OrderVoter::VIEW, 'order', statusCode: 404)]`) |
-| `templates/account/orders/index.html.twig` | créé | référence, date, statut (`status.label`), TTC |
-| `templates/account/orders/show.html.twig` | créé | référence, statut, adresses (snapshots ; si `addressesAnonymizedAt` : mention « adresses anonymisées »), lignes snapshot (image `productImage` via Liip si non nulle), port, totaux, récapitulatif TVA par taux (lignes + `shippingVatShares`, sommés dans un petit service ou une méthode `Order::vatSummary(): array<int, array{base: int, vat: int}>` **calculée par sommes, sans `Vat`**) |
+| `src/Controller/AccountOrderController.php` | créé | GET `/compte/commandes` (`app_account_orders`) ; GET `/compte/commandes/{id}` (`app_account_order_show`, `Requirement::UUID_V7`, `#[MapEntity(expr: 'repository.findOneWithDetails(id)')]`, `#[IsGranted(OrderVoter::VIEW, 'order', statusCode: 404)]`) ; **POST** `/compte/commandes/{id}/annuler` (`app_account_order_cancel`, `Requirement::UUID_V7`, `#[MapEntity]`, `#[IsGranted(OrderVoter::CANCEL, 'order', statusCode: 404)]`, `#[IsCsrfTokenValid(new Expression('"commande-annuler-" ~ args["order"].getId()'), tokenKey: '_token')]`) → `CustomerOrderCanceller::cancel()` → flash selon le résultat (`Cancelled` : succès « Commande CMD-… annulée. » ; `AlreadyCancelled` : info « Cette commande est déjà annulée. » ; `NotCancellable` : erreur « Cette commande ne peut plus être annulée. ») → redirection `app_account_order_show` dans tous les cas |
+| `templates/account/orders/_cancel_form.html.twig` | créé | formulaire POST (bouton « Annuler la commande », jeton `csrf_token('commande-annuler-' ~ order.id)`, confirmation par l'attribut `data-turbo-confirm`, sans JavaScript écrit à la main), affiché seulement si `workflow_can(order, 'cancel')` **et** statut `pending_payment` (le statut `cart` n'est jamais persisté) |
+| `templates/account/orders/index.html.twig` | créé | référence, date, statut (`status.label`), TTC ; inclut `_cancel_form` sur les lignes `pending_payment` |
+| `templates/account/orders/show.html.twig` | créé | référence, statut, adresses (snapshots ; si `addressesAnonymizedAt` : mention « adresses anonymisées »), lignes snapshot (image `productImage` via Liip si non nulle), port, totaux, récapitulatif TVA par taux (lignes + `shippingVatShares`, sommés dans un petit service ou une méthode `Order::vatSummary(): array<int, array{base: int, vat: int}>` **calculée par sommes, sans `Vat`**) ; inclut `_cancel_form` |
 
 ---
 
@@ -277,10 +284,11 @@ final class CheckoutHandler
 | Fichier | Statut | Contenu |
 |---|---|---|
 | `src/Gdpr/AccountAnonymizer.php` | créé | 5.2 |
-| `src/Gdpr/RetentionPolicy.php` | créé | classe pure : `cutoff(\DateTimeImmutable $now, int $years): \DateTimeImmutable` = 1er janvier (année de `$now` à `Europe/Brussels` − `$years`) 00:00 `Europe/Brussels`, puis `setTimezone(new \DateTimeZone(date_default_timezone_get()))` |
-| `src/Gdpr/OrderAddressPurger.php` | créé | `countEligible(\DateTimeImmutable $cutoff): int` ; `purge(\DateTimeImmutable $cutoff, int $batchSize = 100): int` (5.3) |
-| `src/Repository/OrderRepository.php` | modifié | `findAddressPurgeBatch(\DateTimeImmutable $cutoff, int $limit): list<Order>` ; `countAddressPurgeEligible(\DateTimeImmutable $cutoff): int` |
-| `src/Command/AnonymizeOrderAddressesCommand.php` | créé | `#[AsCommand('app:rgpd:anonymiser-adresses-commandes', 'Anonymise les adresses des commandes au-delà du délai légal de conservation')]` ; options `--dry-run` (affiche le nombre seulement) et `--batch-size=100` ; injecte `ClockInterface`, `#[Autowire(param: 'app.gdpr.order_retention_years')] int $retentionYears`, `OrderAddressPurger` ; affiche la date limite et le nombre traité ; code retour `Command::SUCCESS` |
+| `config/services.yaml` | modifié | nouveau paramètre `app.gdpr.unpaid_order_retention_months: 12`, à côté de `app.gdpr.order_retention_years`, avec un commentaire : « Délai avant anonymisation des adresses des commandes jamais payées (pending_payment, cancelled), en mois depuis leur création ; les commandes pending_payment concernées sont d'abord annulées. » |
+| `src/Gdpr/RetentionPolicy.php` | créé | classe pure, deux méthodes statiques (ou service sans dépendance), résultat converti par `setTimezone(new \DateTimeZone(date_default_timezone_get()))` (fuseau des colonnes `created_at`) : `paidOrdersCutoff(\DateTimeImmutable $now, int $years): \DateTimeImmutable` = 1er janvier (année de `$now` à `Europe/Brussels` − `$years`) 00:00 `Europe/Brussels` ; `unpaidOrdersCutoff(\DateTimeImmutable $now, int $months): \DateTimeImmutable` = `$now` (à `Europe/Brussels`) − `P{$months}M`. `$years < 1` ou `$months < 1` → `\InvalidArgumentException` (un délai nul purgerait des commandes en cours) |
+| `src/Gdpr/OrderAddressPurger.php` | créé | `countEligible(\DateTimeImmutable $paidCutoff, \DateTimeImmutable $unpaidCutoff): array{unpaid: int, all: int}` ; `purgeUnpaid(\DateTimeImmutable $cutoff, int $batchSize = 100): int` ; `purgeAll(\DateTimeImmutable $cutoff, int $batchSize = 100): int` (5.3) |
+| `src/Repository/OrderRepository.php` | modifié | `findUnpaidPurgeBatchForUpdate(\DateTimeImmutable $cutoff, int $limit): list<Order>` (`status IN (pending_payment, cancelled)`, `PESSIMISTIC_WRITE`) ; `findAllPurgeBatch(\DateTimeImmutable $cutoff, int $limit): list<Order>` ; `countUnpaidPurgeEligible(…)` ; `countAllPurgeEligible(…)` ; critère commun : `addressesAnonymizedAt IS NULL AND createdAt < :cutoff`, tri `createdAt` |
+| `src/Command/AnonymizeOrderAddressesCommand.php` | créé | `#[AsCommand('app:rgpd:anonymiser-adresses-commandes', 'Anonymise les adresses des commandes au-delà des délais de conservation')]` ; options `--dry-run` (affiche les deux nombres seulement) et `--batch-size=100` ; injecte `ClockInterface`, `#[Autowire(param: 'app.gdpr.order_retention_years')] int $retentionYears`, `#[Autowire(param: 'app.gdpr.unpaid_order_retention_months')] int $unpaidRetentionMonths`, `OrderAddressPurger` ; exécute **d'abord** `purgeUnpaid()`, **puis** `purgeAll()` ; affiche les deux dates limites et les nombres traités ; délai invalide → `Command::INVALID` ; sinon `Command::SUCCESS` |
 | `src/Form/AccountDeletionFormType.php` | créé | `currentPassword` (`PasswordType`, `mapped: false`, contrainte `UserPassword`), `confirm` (`CheckboxType`, `IsTrue`) |
 | `src/Controller/AccountDeletionController.php` | créé | GET, POST `/compte/supprimer` (`app_account_delete`) : `ROLE_ADMIN` → flash + redirection `app_account` ; formulaire valide → `anonymize($user)` → `Security::logout(false)` → rendu `account/deleted.html.twig` (pas de flash : la session est invalidée) |
 | `templates/account/delete.html.twig`, `templates/account/deleted.html.twig` | créés | explication (commandes payées conservées pour obligation légale, adresses anonymisées à terme) |
@@ -302,16 +310,34 @@ Dans `wrapInTransaction` :
 
 Lève `\LogicException` si le compte est déjà anonymisé (idempotence explicite).
 
-### 5.3 `OrderAddressPurger::purge()`
+### 5.3 `OrderAddressPurger` : deux délais
 
-Boucle de traitement :
+Décision de l'humain (2026-12-05) : délai court, paramétrable, pour les commandes jamais payées.
 
-1. `$batch = findAddressPurgeBatch($cutoff, $batchSize)` (`addressesAnonymizedAt IS NULL AND createdAt < :cutoff`, tri `createdAt`, `setMaxResults`) ;
+**Critère « jamais payée » = statut `pending_payment` ou `cancelled`.** Il se déduit du modèle existant, **sans changement de schéma** :
+- `cancel` n'est atteignable que depuis `cart` ou `pending_payment` (décision confirmée) : une commande `cancelled` n'a donc jamais été payée ;
+- `paid`, `shipped` et `refunded` impliquent toutes un passage par `pay` ;
+- `cart` n'est jamais persisté.
+
+Si un jour `cancel` devenait possible après paiement, ce critère deviendrait faux : il faudrait alors une colonne `paid_at` (lot `migrations`). Le test de matrice du workflow (7.2) protège cette hypothèse.
+
+Point de départ du délai court : `createdAt`, la date de création, qui est aussi la date de passage en `pending_payment` (les deux ont lieu dans la même transaction). La date d'annulation n'est pas stockée et n'est pas nécessaire. Le délai est compté de date à date, sans arrondi à l'année : il n'y a pas d'obligation comptable sans paiement.
+
+**`purgeUnpaid($cutoff, $batchSize)`** : boucle de lots, **chaque lot dans sa propre transaction** (`wrapInTransaction`) :
+1. `$batch = findUnpaidPurgeBatchForUpdate($cutoff, $batchSize)` (verrou de ligne contre un `pay` concurrent) ;
+2. si le lot est vide → fin ;
+3. pour chaque commande : statut `pending_payment` → `$workflow->apply($order, Cancel)` (commande abandonnée depuis plus de N mois ; **jamais `setStatus()`**), puis `anonymizeAddresses($now)` ;
+4. commit (flush par `wrapInTransaction`), `clear()`, puis on cumule et on recommence.
+
+**`purgeAll($cutoff, $batchSize)`** (délai légal, tous statuts) :
+1. `$batch = findAllPurgeBatch($cutoff, $batchSize)` ;
 2. si le lot est vide → fin ;
 3. `anonymizeAddresses($now)` sur chaque commande, `flush()`, `clear()` ;
-4. on cumule le compteur et on recommence.
+4. on cumule et on recommence.
 
-Les commandes traitées sortent du critère d'elles-mêmes. La méthode n'utilise pas le workflow : c'est une modification de données, pas un changement d'état.
+Pas de workflow ici : les commandes non payées de cet âge ont déjà été traitées par `purgeUnpaid()`, exécutée en premier. Les seules restantes sont `paid`, `shipped` ou `refunded`, dont le statut ne change pas.
+
+Dans les deux cas, les commandes traitées sortent du critère d'elles-mêmes (`addressesAnonymizedAt` renseigné). La garde `pay` du lot 1 empêche de payer une commande purgée.
 
 ---
 
@@ -333,10 +359,15 @@ Les commandes traitées sortent du critère d'elles-mêmes. La méthode n'utilis
 
 - `OrderTransitionTest` : les valeurs de l'enum sont exactement `checkout`, `pay`, `ship`, `cancel`, `refund`.
 - `RetentionPolicyTest` :
-  - 2037-01-15, 10 ans → limite 2027-01-01 00:00 Bruxelles ;
-  - 2036-12-31 23:30 Bruxelles → limite 2026-01-01 ;
-  - instant 2036-12-31 23:30 **UTC**, soit 2037-01-01 00:30 à Bruxelles → limite 2027-01-01 ;
-  - 0 an → 1er janvier de l'année courante.
+  - `paidOrdersCutoff` :
+    - 2037-01-15, 10 ans → limite 2027-01-01 00:00 Bruxelles ;
+    - 2036-12-31 23:30 Bruxelles → limite 2026-01-01 ;
+    - instant 2036-12-31 23:30 **UTC**, soit 2037-01-01 00:30 à Bruxelles → limite 2027-01-01 ;
+    - 0 an → `\InvalidArgumentException` ;
+  - `unpaidOrdersCutoff` :
+    - 2027-03-15 10:00, 12 mois → 2026-03-15 10:00 Bruxelles ;
+    - 1 mois → un mois avant ;
+    - 0 ou un nombre négatif → `\InvalidArgumentException`.
 - `OrderBuilderTest` (avec `ShippingCostCalculator` simulé par un double ou des repositories en mémoire) :
   - lignes recopiées (nom, image, HT, taux, quantité) ;
   - port appliqué avec le HT des lignes ;
@@ -346,8 +377,8 @@ Les commandes traitées sortent du critère d'elles-mêmes. La méthode n'utilis
   - commande toujours `cart` et sans référence ;
   - lignes vides → `EmptyCartException` ;
   - pays hors zone → `UndeliverableCountryException`.
-- `AddressVoterTest`, `OrderVoterTest` (token simulé) : propriétaire → accordé ; autre client → refusé ; admin → accordé pour la commande, **refusé** pour l'adresse ; utilisateur anonyme → refusé ; sujet d'un autre type → abstention.
-- `OrderWorkflowGuardSubscriberTest` : commande sans port → bloquée ; complète → non bloquée.
+- `AddressVoterTest`, `OrderVoterTest` (token simulé) : propriétaire → accordé ; autre client → refusé ; admin → accordé pour `ORDER_VIEW`, **refusé** pour `ORDER_CANCEL` et pour l'adresse ; utilisateur anonyme → refusé ; sujet d'un autre type → abstention ; `ORDER_CANCEL` accordé au propriétaire quel que soit le statut (le statut est vérifié par le service).
+- `OrderWorkflowGuardSubscriberTest` : `checkout` — commande sans port → bloquée, complète → non bloquée ; `pay` — adresses anonymisées → bloquée, sinon non bloquée.
 - **Architecture** `PasDeSetStatusTest` : parcourt `src/` (`Finder`) et échoue si `->setStatus(` apparaît dans un fichier. Seule la **déclaration** dans `Order.php` est permise.
 
 ### 7.2 Intégration (`tests/Integration`, `IntegrationTestCase`)
@@ -388,12 +419,24 @@ Les commandes traitées sortent du critère d'elles-mêmes. La méthode n'utilis
   - ligne `user` présente, email en `@anonyme.invalid`, rôles vides, `anonymizedAt` renseigné ;
   - second appel → `LogicException` ;
   - connexion refusée ensuite (`UserChecker`, déjà testé : un test fonctionnel suffit).
-- `AnonymizeOrderAddressesCommandTest` (`CommandTester` + `ClockSensitiveTrait::mockTime('2037-01-15 10:00:00')`, `created_at` posé par `UPDATE` SQL) :
-  - commandes de 2026 anonymisées, 2027 intactes ;
+- `CustomerOrderCancellerTest` :
+  - `pending_payment` → `Cancelled`, statut `cancelled` relu en base, référence conservée ;
+  - `cancelled` → `AlreadyCancelled`, rien ne change ;
+  - `paid`, `shipped`, `refunded` → `NotCancellable`, statut inchangé ;
+  - après un résultat `NotCancellable`, l'EntityManager reste ouvert (`isOpen()`).
+- `AnonymizeOrderAddressesCommandTest` (`CommandTester` + `ClockSensitiveTrait::mockTime(...)`, `created_at` posé par `UPDATE` SQL) :
+  - **délai légal** (`mockTime('2037-01-15 10:00:00')`) : commandes payées de 2026 anonymisées, de 2027 intactes ;
+  - **délai court** (`mockTime('2027-03-15 10:00:00')`, 12 mois) :
+    - `pending_payment` créée le 2026-03-01 → `cancelled` + adresses anonymisées ;
+    - `cancelled` créée le 2026-03-01 → anonymisée ;
+    - `pending_payment` et `cancelled` créées le 2026-04-01 → intactes ;
+    - `paid`, `shipped`, `refunded` créées le 2026-03-01 → **intactes** (délai légal non atteint) ;
+  - commande `pending_payment` purgée puis `pay` → `NotEnabledTransitionException` (garde) ;
   - déjà anonymisées non retouchées (date inchangée) ;
-  - `--dry-run` n'écrit rien et affiche le nombre ;
-  - `--batch-size=2` avec 5 commandes → toutes traitées ;
-  - le paramètre `app.gdpr.order_retention_years` est respecté (test à 1 an via un appel direct au service).
+  - `--dry-run` n'écrit rien et affiche les deux nombres ;
+  - `--batch-size=2` avec 5 commandes de chaque catégorie → toutes traitées ;
+  - les paramètres `app.gdpr.order_retention_years` et `app.gdpr.unpaid_order_retention_months` sont respectés (appel direct au service avec 1 an et 1 mois) ;
+  - le test de matrice ci-dessus garantit que `cancel` reste impossible après `pay`, hypothèse sur laquelle repose le critère « jamais payée ».
 
 ### 7.3 Fonctionnels (`tests/Functional`, `WebTestCase`)
 
@@ -421,6 +464,15 @@ Les commandes traitées sortent du critère d'elles-mêmes. La méthode n'utilis
   - UUID inexistant → 404 ;
   - admin → 200 sur la commande d'un client ;
   - le détail affiche le nom snapshot même si le produit a été renommé ou supprimé.
+- `AnnulationCommandeFonctionnelTest` :
+  - le propriétaire annule sa commande `pending_payment` depuis le détail (jeton lu dans la page) → 302 vers le détail, flash de succès, statut `cancelled` en base, bouton absent ensuite ;
+  - bouton présent aussi sur la ligne de la liste « Mes commandes » ;
+  - un autre client POSTe sur l'URL d'annulation → **404**, statut inchangé ;
+  - un admin POSTe sur l'URL → 404 (`ORDER_CANCEL` réservé au propriétaire) ;
+  - commande `paid` (posée par `placerDansLEtat` puis flush) : bouton absent ; POST forcé avec un jeton valide → flash « ne peut plus être annulée », statut inchangé ;
+  - jeton CSRF absent ou invalide → 403, statut inchangé ;
+  - **double clic** (deux POST successifs avec le même jeton) → le premier annule, le second donne le flash « déjà annulée » ; une seule transition (statut `cancelled`, `updatedAt` cohérent), aucune erreur 500 ;
+  - anonyme → redirection vers `/connexion`.
 - `CarnetAdressesFonctionnelTest` :
   - création, modification, suppression (jeton CSRF) ;
   - 11ᵉ adresse refusée avec message ;
@@ -430,7 +482,7 @@ Les commandes traitées sortent du critère d'elles-mêmes. La méthode n'utilis
   - mauvais mot de passe → erreur, compte intact ;
   - succès → déconnecté, page de confirmation, compte anonymisé, commande `pending_payment` annulée ;
   - nouvelle connexion avec l'ancien email et l'ancien mot de passe → « Identifiants invalides. » ;
-  - admin → refus.
+  - admin → refus (décision confirmée), compte intact.
 - `CartFonctionnelTest` (complément) : lien « Passer commande » présent si le panier n'est pas vide, absent sinon.
 
 ---
@@ -460,15 +512,19 @@ Contrôles de revue :
 
 - Persister la commande au statut `cart` pendant la navigation : doublon de la session, commandes fantômes.
 - `SELECT … FOR UPDATE` sur les produits au checkout : sans réservation, aucune garantie au paiement.
-- Réservation de stock au checkout : contraire à CLAUDE.md §4.4, nécessite une expiration ; **question ouverte**.
+- Réservation de stock au checkout : contraire à CLAUDE.md §4.4, nécessite une expiration ; **écartée par l'humain** (2026-12-05).
+- Colonne `paid_at` pour reconnaître une commande jamais payée : inutile tant que `cancel` est impossible après `pay`. Le statut suffit, sans migration.
+- Purger les commandes `pending_payment` sans les annuler : on obtiendrait une commande payable dont les adresses sont anonymisées.
 - Gardes en *expression language* : non typées, hors de portée de PHPStan.
 - Formulaire Symfony pour la confirmation : il n'y a rien à saisir. Des champs cachés avec `MapRequestPayload` et un DTO `readonly` respectent CLAUDE.md §5.
 - Refus d'accès en 403 : révélerait l'existence d'une commande ou d'une adresse.
 - `toIterable()` + `clear()` pour la purge : fragile avec ORM 3 ; on le remplace par des lots relus jusqu'à épuisement.
 
-## Questions ouvertes pour l'humain
+## Réponses de l'humain (2026-12-05)
 
-1. **Réservation de stock** au checkout (et expiration des commandes `pending_payment` au bout de N minutes), au lieu de la décrémentation à `pay` imposée par CLAUDE.md §4.4. Pour des instruments rares en un exemplaire, deux clients peuvent arriver au paiement pour la même pièce ; le second sera refusé au paiement (étape 10).
-2. **Annulation par le client** d'une commande `pending_payment` depuis « mes commandes » : non prévue à l'étape 9.
-3. **Durée de conservation** des adresses des commandes **jamais payées** (`cancelled`) d'un compte actif : même délai que les commandes payées (choix par défaut), ou purge plus courte ?
-4. Suppression de compte **refusée aux administrateurs** (choix technique par défaut) : à confirmer.
+1. **Stock** : contrôle au paiement, sans réservation au checkout. À l'étape 10, `UPDATE … WHERE stock >= q` dans la transaction de `pay` ; le second client est refusé au paiement, avec un message. Rien ne change à l'étape 9.
+2. **Annulation par le client** : oui, pour une commande `pending_payment`, depuis le détail et la liste « Mes commandes » (lot 4).
+3. **Conservation des commandes jamais payées** : délai court paramétrable `app.gdpr.unpaid_order_retention_months` (12 par défaut). Critère : statut `pending_payment` ou `cancelled`, sans changement de schéma (lot 5).
+4. **Suppression de compte refusée aux `ROLE_ADMIN`** : confirmé.
+
+Il ne reste aucune question ouverte propre à l'étape 9. Le délai de 12 mois, comme celui de 10 ans, reste à faire valider par un juriste (point ouvert RGPD existant).
