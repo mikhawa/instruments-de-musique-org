@@ -627,7 +627,7 @@ Vérifié dans `vendor/` (DBAL 4.6.0, symfony/doctrine-bridge 7.4) :
 
 Service `App\Gdpr\AccountAnonymizer::anonymize(User $user): void`, dans une transaction :
 
-1. commandes **non payées** (`cart`, `pending_payment`) : transition d'annulation via le workflow (jamais `setStatus()`), puis `anonymizeAddresses()` immédiat (aucune obligation comptable sans paiement) ; commandes déjà `cancelled` sans paiement : `anonymizeAddresses()` immédiat. *Hypothèse à confirmer à l'étape 9 : `cancelled` n'est atteignable qu'avant paiement (un remboursement passe par `refunded`).*
+1. commandes **non payées** (`cart`, `pending_payment`) : transition d'annulation via le workflow (jamais `setStatus()`), puis `anonymizeAddresses()` immédiat (aucune obligation comptable sans paiement) ; commandes déjà `cancelled` sans paiement : `anonymizeAddresses()` immédiat. *Confirmé le 2026-12-05 (ADR 0003) : `cancelled` n'est atteignable qu'avant paiement ; un remboursement passe par `refunded` (depuis `paid` ou `shipped`).*
 2. commandes **payées** (`paid`, `shipped`, `refunded`) : **conservées intactes** (obligation comptable), y compris leurs snapshots d'adresses jusqu'au délai légal (§7.2) ;
 3. `User::anonymize()` :
    - `email` = `anonyme-<uuid en hexadécimal>@anonyme.invalid` (unique, domaine réservé `.invalid` de la RFC 2606 : aucun email ne peut partir) ;

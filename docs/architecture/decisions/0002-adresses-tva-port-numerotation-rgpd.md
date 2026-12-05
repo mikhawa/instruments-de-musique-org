@@ -79,7 +79,7 @@ Le modèle de l'ADR 0001 est déjà implémenté et migré (`Version202612040952
 - Le TTC d'une ligne de quantité *n* peut différer de *n* × TTC unitaire affiché d'au plus ⌊*n*/2⌋ centimes : effet assumé de l'arrondi par ligne.
 - Les checkouts d'une même année sont sérialisés sur une ligne de `order_sequence` : négligeable au volume visé, mais la transaction doit rester courte (aucun appel à une passerelle de paiement à l'intérieur).
 - Le modèle applique toujours la TVA belge du produit : vente à distance UE au-delà du seuil OSS et autoliquidation B2B non couvertes.
-- L'hypothèse « `cancelled` uniquement avant paiement » doit être confirmée par la définition du workflow à l'étape 9.
+- L'hypothèse « `cancelled` uniquement avant paiement » est **confirmée** par l'humain (2026-12-05) : `cancel` depuis `cart` ou `pending_payment` seulement, `refund` depuis `paid` ou `shipped`. Le workflow est défini dans l'[ADR 0003](0003-commande-workflow-checkout-rgpd.md).
 - Restent ouverts :
   - devise (EUR implicite) ;
   - `paymentReference` (étape 10) ;
