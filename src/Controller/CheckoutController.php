@@ -16,13 +16,13 @@ use App\Shipping\ShippingCostCalculator;
 use App\Shipping\UndeliverableCountryException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -32,6 +32,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/commande')]
 final class CheckoutController extends AbstractController
 {
+    use CsrfProtectedTrait;
+
     public function __construct(
         private readonly CheckoutHandler $checkout,
         private readonly CartService $cart,
@@ -90,9 +92,10 @@ final class CheckoutController extends AbstractController
     }
 
     #[Route('/confirmer', name: 'app_checkout_place', methods: ['POST'])]
-    #[IsCsrfTokenValid('commande-confirmer', tokenKey: '_token')]
-    public function place(#[CurrentUser] User $user, #[MapRequestPayload] PlaceOrderPayload $payload): Response
+    public function place(Request $request, #[CurrentUser] User $user, #[MapRequestPayload] PlaceOrderPayload $payload): Response
     {
+        $this->denyUnlessCsrfValid($request, 'commande-confirmer');
+
         try {
             $order = $this->checkout->placeOrder($user, $payload);
         } catch (PriceChangedException $e) {

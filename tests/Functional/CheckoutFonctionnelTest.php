@@ -90,8 +90,7 @@ final class CheckoutFonctionnelTest extends CommandeWebTestCase
     }
 
     /**
-     * BUG CONNU (en échec volontaire) : CheckoutController::place() utilise #[IsCsrfTokenValid], qui redirige vers
-     * /connexion (302) au lieu de répondre 403 ; il faut CsrfProtectedTrait::denyUnlessCsrfValid().
+     * Vraie 403 (CsrfProtectedTrait), et non une redirection vers /connexion comme avec #[IsCsrfTokenValid].
      */
     public function testPostSansJetonCsrfEstRefuseEn403(): void
     {
@@ -104,8 +103,7 @@ final class CheckoutFonctionnelTest extends CommandeWebTestCase
     }
 
     /**
-     * BUG CONNU (en échec volontaire) : CheckoutController::place() utilise #[IsCsrfTokenValid], qui redirige vers
-     * /connexion (302) au lieu de répondre 403 ; il faut CsrfProtectedTrait::denyUnlessCsrfValid().
+     * Vraie 403 (CsrfProtectedTrait), et non une redirection vers /connexion comme avec #[IsCsrfTokenValid].
      */
     public function testPostAvecJetonCsrfInvalideEstRefuseEn403(): void
     {

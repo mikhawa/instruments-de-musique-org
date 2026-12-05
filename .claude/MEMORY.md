@@ -4,15 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 13:13, branche `feature/09-commande-and-workflow` (non commités : `tests/Integration/DemoStoryTest.php`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_13-13_*`). **Étape 9 en cours : lots 1 à 6 sur 8 faits** — lot 6 : `DemoStory::creerCommandes()` (client de démo : 2 adresses BE / FR, `CMD-2026-000001` `pending_payment`, `CMD-2026-000002` `cancelled`), `verificateur` OK (259 tests, 3615 assertions). Détail des lots 1 à 5 selon `docs/architecture/plans/etape-09-commande.md` (ADR 0003) :
-- Lot 1 : workflow `order_process` (`config/packages/workflow.yaml`), `OrderWorkflow`, `OrderTransition`, gardes (`checkout` : commande prête ; `pay` : adresses non anonymisées), `OrderReferenceSubscriber`.
-- Lot 2 : carnet d'adresses `/compte/adresses…`, `AddressBook` (10 adresses max), `AddressVoter`, `ShippingCostCalculator::isDeliverable()`.
-- Lot 3 : checkout `/commande`, `/commande/recapitulatif`, `/commande/confirmer` (`OrderBuilder`, `CheckoutHandler`, exceptions métier dans `src/Order/Exception/`).
-- Lot 4 : « Mes commandes » `/compte/commandes…`, `OrderVoter`, annulation client (`CustomerOrderCanceller`) ; correctif CSRF → `CsrfProtectedTrait` (vraie 403).
-- Lot 5 : RGPD `src/Gdpr/` (`AccountAnonymizer`, `RetentionPolicy`, `OrderAddressPurger`), commande `app:rgpd:anonymiser-adresses-commandes`, page `/compte/supprimer`.
-Chaque lot : PHPStan 0 erreur, 259 tests existants verts, parcours vérifié par un test temporaire supprimé. **Aucun test définitif écrit pour l'étape 9, `verificateur` pas encore passé sur l'ensemble.**
+2026-12-05 13:34, branche `feature/09-commande-and-workflow` (non commités : `src/Controller/CheckoutController.php`, `tests/Functional/CheckoutFonctionnelTest.php`, `PLAN.md`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_13-34_*`). **Étape 9 terminée** (lots 1 à 8, plan `docs/architecture/plans/etape-09-commande.md`, ADR 0003) : workflow `order_process`, carnet d'adresses, checkout, « Mes commandes », annulation client, RGPD, commandes de démo, 378 tests (4017 assertions) ; `verificateur` OK. Correctif de fin d'étape : `CheckoutController::place()` passé à `CsrfProtectedTrait` (plus aucun `#[IsCsrfTokenValid]` dans `src/`). Aide de test `passerCommande()` (trait `tests/Support/CreeDesCommandes.php`) et base fonctionnelle `tests/Support/CommandeWebTestCase.php` réutilisables à l'étape 10.
 
-**Prochaine action : lot 7** (`testeur`, liste détaillée dans le plan §7, y compris : CSRF invalide → 403, tiers → 404 même avec jeton valide, purge avec horloge simulée et commande payée antidatée), puis lot 8 (`verificateur`), puis fiche de fin d'étape et mise à jour de `PLAN.md` (cases de l'étape 9).
+**Prochaine action : étape 10 — paiement factice** (`PLAN.md` : `PaymentGatewayInterface`, `FakePaymentController` 3 boutons, subscriber `completed.pay` avec décrémentation du stock par `UPDATE … WHERE stock >= q` dans la transaction de `pay` et email Mailpit, `paymentReference`, commandes de démo payées / expédiées). Commencer par `architecte` (plan d'étape), la branche de l'étape 9 étant à fusionner par l'humain.
 
 
 ## À faire
@@ -20,7 +14,8 @@ Chaque lot : PHPStan 0 erreur, 259 tests existants verts, parcours vérifié par
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
-- [ ] Étape 9 (plan `docs/architecture/plans/etape-09-commande.md`) : lots 1 à 6 faits ; reste lot 7 (tests), lot 8 (vérification)
+- [x] Étape 9 (plan `docs/architecture/plans/etape-09-commande.md`) : lots 1 à 8 faits, `verificateur` OK
+- [ ] Étape 10 — paiement factice
 - [x] Story de commandes de démo (= lot 6 de l'étape 9) ; commandes payées / expédiées à ajouter à l'étape 10
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [x] CI GitHub Actions « Qualité » (PHPStan + php-cs-fixer) — non encore exécutée sur GitHub
