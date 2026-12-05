@@ -21,9 +21,11 @@ final class SuppressionsEtContraintesTest extends IntegrationTestCase
     public function testSupprimerUneFamilleAvecInstrumentsEstRefuse(): void
     {
         $instrument = InstrumentFactory::createOne();
+        $famille = $instrument->getFamily();
+        self::assertNotNull($famille, 'L\'instrument doit avoir une famille.');
 
         $this->expectException(ForeignKeyConstraintViolationException::class);
-        $this->connection()->executeStatement('DELETE FROM instrument_family WHERE slug = ?', [$instrument->getFamily()->getSlug()]);
+        $this->connection()->executeStatement('DELETE FROM instrument_family WHERE slug = ?', [$famille->getSlug()]);
     }
 
     public function testSupprimerUneFamilleSansInstrumentEstAccepte(): void
@@ -51,7 +53,11 @@ final class SuppressionsEtContraintesTest extends IntegrationTestCase
     public function testSupprimerUnProduitCommandeMetLaLigneANullEtGardeLeSnapshot(): void
     {
         $order = $this->persistOrder();
-        $slug = $order->getItems()->first()->getProduct()->getSlug();
+        $ligne = $order->getItems()->first();
+        self::assertNotFalse($ligne, 'La commande doit contenir une ligne.');
+        $produitLigne = $ligne->getProduct();
+        self::assertNotNull($produitLigne, 'La ligne doit référencer son produit.');
+        $slug = $produitLigne->getSlug();
 
         $this->connection()->executeStatement('DELETE FROM product WHERE slug = ?', [$slug]);
 
@@ -77,6 +83,7 @@ final class SuppressionsEtContraintesTest extends IntegrationTestCase
         $famille = InstrumentFamilyFactory::createOne();
         $em = $this->em();
         $managed = $em->find(Menu::class, $menu->getSlug());
+        self::assertNotNull($managed, 'Le menu doit être retrouvé.');
         $managed->addItem((new MenuItem())->setLabel('Cordes')->setTargetFamily($famille));
         $managed->addItem((new MenuItem())->setLabel('Panier')->setUrl('/panier'));
         $em->flush();
@@ -91,11 +98,13 @@ final class SuppressionsEtContraintesTest extends IntegrationTestCase
     {
         $menu = MenuFactory::createOne();
         $instrument = InstrumentFactory::createOne();
+        $famille = $instrument->getFamily();
+        self::assertNotNull($famille, 'L\'instrument doit avoir une famille.');
 
         try {
             $this->connection()->executeStatement(
                 'INSERT INTO menu_item (label, position, is_published, menu_slug, family_slug, instrument_slug) VALUES (?, 0, 1, ?, ?, ?)',
-                ['Double', $menu->getSlug(), $instrument->getFamily()->getSlug(), $instrument->getSlug()],
+                ['Double', $menu->getSlug(), $famille->getSlug(), $instrument->getSlug()],
             );
             self::fail('Le CHECK chk_menu_item_single_target aurait dû rejeter l\'insertion.');
         } catch (DriverException $e) {

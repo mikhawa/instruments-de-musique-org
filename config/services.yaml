@@ -10,6 +10,11 @@ parameters:
     # Durée de conservation légale des commandes avant purge des adresses (années, depuis la fin de l'année de la commande).
     # À faire valider par un comptable ou un juriste.
     app.gdpr.order_retention_years: 10
+    # Délai avant anonymisation des adresses des commandes jamais payées (pending_payment, cancelled), en mois depuis
+    # leur création ; les commandes pending_payment concernées sont d'abord annulées.
+    app.gdpr.unpaid_order_retention_months: 12
+    # Expéditeur des emails (variable d'environnement MAILER_SENDER).
+    app.mailer.sender: '%env(MAILER_SENDER)%'
 
 services:
     # default configuration for services in *this* file

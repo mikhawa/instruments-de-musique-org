@@ -1,0 +1,103 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande {{ order.reference }}{% endblock %}
+
+{% block body %}
+    <h1>Commande {{ order.reference }}</h1>
+
+    {% for type in ['success', 'info', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
+    <p>
+        Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : <strong>{{ order.status.label }}</strong>
+        {% if order.paidAt %}<br>Payée le {{ order.paidAt|date('d/m/Y à H:i') }}{% if order.paymentReference %} (réf. {{ order.paymentReference }}){% endif %}{% endif %}
+    </p>
+
+    <div class="checkout-addresses">
+        {% for titre, address in {'Adresse de livraison': order.shippingAddress, 'Adresse de facturation': order.billingAddress} %}
+            <section>
+                <h2>{{ titre }}</h2>
+                {% if order.addressesAnonymizedAt %}
+                    <p>Adresses anonymisées.</p>
+                {% else %}
+                    <address>
+                        {{ address.firstName }} {{ address.lastName }}<br>
+                        {% if address.company %}{{ address.company }}<br>{% endif %}
+                        {{ address.line1 }}<br>
+                        {% if address.line2 %}{{ address.line2 }}<br>{% endif %}
+                        {{ address.postalCode }} {{ address.city }}<br>
+                        {{ countries[address.countryCode] ?? address.countryCode }}
+                        {% if address.phone %}<br>{{ address.phone }}{% endif %}
+                    </address>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th scope="col">Article</th>
+                <th scope="col">Prix unitaire HT</th>
+                <th scope="col">TVA</th>
+                <th scope="col">Quantité</th>
+                <th scope="col">Total TTC</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td>
+                        {% if item.productImage %}
+                            <img src="{{ ('/uploads/products/' ~ item.productImage)|imagine_filter('thumb_small') }}" alt="" loading="lazy">
+                        {% endif %}
+                        {{ item.productName }}
+                    </td>
+                    <td>{{ item.unitPriceExclVatInCents|money }}</td>
+                    <td>{{ item.vatRateBasisPoints // 100 }}{% if item.vatRateBasisPoints % 100 != 0 %},{{ '%02d'|format(item.vatRateBasisPoints % 100) }}{% endif %}&nbsp;%</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.lineTotalInclVatInCents|money }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <dl class="cart-totals">
+        <dt>Frais de port HT</dt><dd>{{ order.shippingExclVatInCents|money }}</dd>
+        <dt>TVA sur le port</dt><dd>{{ order.shippingVatInCents|money }}</dd>
+        <dt>Total HT</dt><dd>{{ order.totalExclVatInCents|money }}</dd>
+        <dt>TVA</dt><dd>{{ order.totalVatInCents|money }}</dd>
+        <dt>Total TTC</dt><dd><strong>{{ order.totalInclVatInCents|money }}</strong></dd>
+    </dl>
+
+    <h2>Récapitulatif de la TVA</h2>
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th scope="col">Taux</th>
+                <th scope="col">Base HT</th>
+                <th scope="col">TVA</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for rate, amounts in order.vatSummary %}
+                <tr>
+                    <td>{{ rate // 100 }}{% if rate % 100 != 0 %},{{ '%02d'|format(rate % 100) }}{% endif %}&nbsp;%</td>
+                    <td>{{ amounts.base|money }}</td>
+                    <td>{{ amounts.vat|money }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p>
+        {% if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) %}
+            <a href="{{ path('app_checkout_payment', {id: order.id}) }}">Payer</a>
+        {% endif %}
+        {{ include('account/orders/_cancel_form.html.twig') }}
+        <a href="{{ path('app_account_orders') }}">Retour à mes commandes</a>
+    </p>
+{% endblock %}

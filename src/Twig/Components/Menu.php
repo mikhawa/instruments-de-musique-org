@@ -34,8 +34,8 @@ final class Menu
         return array_values(array_filter(
             $menu->getItems()->toArray(),
             static fn (MenuItem $item): bool => $item->isPublished() && match ($item->getTargetType()) {
-                'family' => $item->getTargetFamily()->isPublished(),
-                'instrument' => $item->getTargetInstrument()->isPublished()
+                'family' => true === $item->getTargetFamily()?->isPublished(),
+                'instrument' => true === $item->getTargetInstrument()?->isPublished()
                     && true === $item->getTargetInstrument()->getFamily()?->isPublished(),
                 default => true,
             },

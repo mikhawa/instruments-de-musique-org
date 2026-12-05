@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Confirmation de votre commande {{ reference }}</title></head>
+<body style="font-family: sans-serif; color: #222;">
+    <h1>Merci pour votre commande, {{ firstName }}</h1>
+    <p>Votre paiement a bien été reçu pour la commande <strong>{{ reference }}</strong>.</p>
+    {% if paymentGateway == 'fake' %}
+    <p><em>Paiement simulé (environnement de démonstration) — aucun débit réel.</em></p>
+    {% endif %}
+
+    <table style="border-collapse: collapse; width: 100%;">
+        <thead>
+            <tr>
+                <th align="left">Article</th>
+                <th align="right">Qté</th>
+                <th align="right">Prix HT</th>
+                <th align="right">Total TTC</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>{{ item.name }}</td>
+                    <td align="right">{{ item.quantity }}</td>
+                    <td align="right">{{ item.unitPriceExclVatInCents|money }}</td>
+                    <td align="right">{{ item.lineTotalInclVatInCents|money }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <p>
+        Livraison TTC : {{ shippingInclVatInCents|money }}<br>
+        Total HT : {{ totalExclVatInCents|money }}<br>
+        TVA : {{ totalVatInCents|money }}<br>
+        <strong>Total TTC : {{ totalInclVatInCents|money }}</strong>
+    </p>
+
+    <h2>Adresse de livraison</h2>
+    <address>
+        {% for line in shippingAddress %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+    </address>
+
+    <p><a href="{{ orderUrl }}">Consulter ma commande</a></p>
+</body>
+</html>

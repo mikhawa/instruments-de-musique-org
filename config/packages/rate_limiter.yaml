@@ -5,11 +5,29 @@ framework:
             policy: 'sliding_window'
             limit: 5
             interval: '1 hour'
+        # 10 validations de commande par heure et par utilisateur.
+        commande:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
+        # 10 soumissions de la passerelle factice par heure et par utilisateur.
+        paiement_factice:
+            policy: 'sliding_window'
+            limit: 10
+            interval: '1 hour'
 
 when@test:
     framework:
         rate_limiter:
             inscription:
+                policy: 'sliding_window'
+                limit: 1000
+                interval: '1 hour'
+            commande:
+                policy: 'sliding_window'
+                limit: 1000
+                interval: '1 hour'
+            paiement_factice:
                 policy: 'sliding_window'
                 limit: 1000
                 interval: '1 hour'

@@ -4,6 +4,13 @@
 
 {% block body %}
     <h1>Les instruments de musique</h1>
+
+    {% for type in ['success', 'warning', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
     <p class="lead">Parcourez les familles d'instruments, découvrez leur histoire, et retrouvez nos <a href="{{ path('app_product_index') }}">instruments en vente</a>.</p>
 
     <ul class="cards">

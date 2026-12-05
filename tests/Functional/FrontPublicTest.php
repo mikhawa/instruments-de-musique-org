@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\InstrumentFamily;
+use App\Entity\Menu;
 use App\Factory\InstrumentFactory;
 use App\Factory\InstrumentFamilyFactory;
 use App\Factory\MenuFactory;
 use App\Factory\MenuItemFactory;
 use App\Factory\ProductFactory;
 use App\Story\DemoStory;
-use App\Entity\InstrumentFamily;
-use App\Entity\Menu;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Zenstruck\Foundry\Test\Factories;
@@ -53,7 +53,7 @@ final class FrontPublicTest extends WebTestCase
 
         self::assertResponseIsSuccessful('L\'accueil doit répondre 200.');
         self::assertSelectorTextContains('body', 'Cordes visibles');
-        self::assertStringNotContainsString('Famille cachée', $client->getResponse()->getContent(), 'Une famille non publiée ne doit pas apparaître.');
+        self::assertStringNotContainsString('Famille cachée', (string) $client->getResponse()->getContent(), 'Une famille non publiée ne doit pas apparaître.');
     }
 
     public function testPageFamilleAfficheSesInstrumentsPubliesSeulement(): void
@@ -70,7 +70,7 @@ final class FrontPublicTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Souffle et anches');
         self::assertSelectorExists('a[href="/instruments/flute"]', 'Le lien vers l\'instrument publié est attendu.');
         self::assertSelectorNotExists('a[href="/instruments/cache"]', 'L\'instrument non publié ne doit pas être listé.');
-        self::assertStringNotContainsString('Instrument masqué', $client->getResponse()->getContent());
+        self::assertStringNotContainsString('Instrument masqué', (string) $client->getResponse()->getContent());
     }
 
     public function testPageInstrumentAfficheHistoireEtProduitsPublies(): void
@@ -108,14 +108,14 @@ final class FrontPublicTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('a[href="/produits/harpe"]');
         self::assertSelectorNotExists('a[href="/produits/invisible"]', 'Le produit non publié ne doit pas être listé.');
-        self::assertStringContainsString("121,00\u{00A0}€", $client->getResponse()->getContent(), 'Prix TTC attendu : 100 HT + 21 % = 121,00 €.');
+        self::assertStringContainsString("121,00\u{00A0}€", (string) $client->getResponse()->getContent(), 'Prix TTC attendu : 100 HT + 21 % = 121,00 €.');
 
         $this->get('/produits/harpe');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Harpe celtique');
         self::assertSelectorTextContains('body', 'Belle harpe');
         self::assertSelectorTextContains('body', 'En stock');
-        self::assertStringContainsString("100,00\u{00A0}€", $client->getResponse()->getContent());
+        self::assertStringContainsString("100,00\u{00A0}€", (string) $client->getResponse()->getContent());
     }
 
     public function testProduitEpuiseAfficheEpuise(): void
@@ -145,7 +145,7 @@ final class FrontPublicTest extends WebTestCase
         foreach (['/familles/piege', '/instruments/piege-i', '/produits/piege-p'] as $url) {
             $this->get($url);
             self::assertResponseIsSuccessful();
-            $html = $client->getResponse()->getContent();
+            $html = (string) $client->getResponse()->getContent();
             self::assertStringNotContainsString('alert("xss', $html, "Le script injecté ne doit pas apparaître sur $url.");
             self::assertStringNotContainsString('onerror', $html, "Les attributs d'événements doivent être retirés sur $url.");
         }
@@ -167,8 +167,6 @@ final class FrontPublicTest extends WebTestCase
         yield 'produit non publié' => ['/produits/produit-off'];
     }
 
-    /**
-     */
     #[\PHPUnit\Framework\Attributes\DataProvider('urlsIntrouvables')]
     public function testContenuIntrouvableOuNonPublieRenvoie404(string $url): void
     {
@@ -226,7 +224,7 @@ final class FrontPublicTest extends WebTestCase
 
         $this->get('/produits');
         self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('Ne doit pas sortir', $client->getResponse()->getContent());
+        self::assertStringNotContainsString('Ne doit pas sortir', (string) $client->getResponse()->getContent());
     }
 
     public function testMenuDeLaFamilleAfficheSurPagesFamilleEtInstrument(): void

@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes commandes{% endblock %}
+
+{% block body %}
+    <h1>Mes commandes</h1>
+
+    {% for type in ['success', 'info', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
+    {% if orders is empty %}
+        <p>Vous n'avez passé aucune commande.</p>
+    {% else %}
+        <table class="cart-table">
+            <thead>
+                <tr>
+                    <th scope="col">Référence</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col">Total TTC</th>
+                    <th scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td><a href="{{ path('app_account_order_show', {id: order.id}) }}">{{ order.reference }}</a></td>
+                        <td>{{ order.createdAt|date('d/m/Y H:i') }}</td>
+                        <td>{{ order.status.label }}</td>
+                        <td>{{ order.totalInclVatInCents|money }}</td>
+                        <td>
+                            {% if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) %}
+                                <a href="{{ path('app_checkout_payment', {id: order.id}) }}">Payer</a>
+                            {% endif %}
+                            {{ include('account/orders/_cancel_form.html.twig') }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+    <p><a href="{{ path('app_account') }}">Retour à mon compte</a></p>
+{% endblock %}

@@ -19,6 +19,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
  */
 abstract class IntegrationTestCase extends KernelTestCase
 {
+    use CreeDesCommandes;
     use ResetDatabase;
 
     protected function em(): EntityManagerInterface

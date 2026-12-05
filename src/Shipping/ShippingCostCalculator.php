@@ -36,4 +36,18 @@ final class ShippingCostCalculator
 
         return (int) $rate->getPriceExclVatInCents();
     }
+
+    /**
+     * Le pays est-il livrable : zone existante et tarif applicable dès un total HT de 0 ?
+     */
+    public function isDeliverable(string $countryCode): bool
+    {
+        try {
+            $this->priceExclVatFor($countryCode, 0);
+        } catch (UndeliverableCountryException) {
+            return false;
+        }
+
+        return true;
+    }
 }

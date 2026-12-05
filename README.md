@@ -6,10 +6,78 @@ Création d'un site de présentation et ecommerce sur les instruments de musique
 
 Tous les instruments de musique du monde, présentations, histoire, vente en ligne d'instruments rares
 
+## URL de dev
+
   - Site Symfony (via Nginx) : http://localhost:8000
   - phpMyAdmin : http://localhost:8080
   - Mailpit (Emails) : http://localhost:8025
 
+## Utilisateurs de dev
+
+| Rôle | Email | Mot de passe |
+|------|-------|--------------|
+| Administrateur (`ROLE_ADMIN`) | `admin@example.test` | `admin-demo-2026` |
+| Client (`ROLE_USER`) | `client@example.test` | `client-demo-2026` |
+
+Comptes créés par les fixtures : `docker compose exec php php bin/console doctrine:fixtures:load -n` (alias `dfl` dans le conteneur). Le rechargement vide la base de dev.
+
+## Raccourcis
+
+Tous créés depuis la commande `nano ~/.bashrc` dans 
+
+### WSL
+
+```bash
+# Lance Docker
+alias dup='docker compose up -d --build'
+# Rentre dans l'image PHP
+alias uphp='docker compose exec php sh'
+# Arrête Docker
+alias ddo='docker compose down'
+```
+
+### GIT (Windows)
+
+```bash
+alias gs='git status'
+alias ga='git add .'
+alias gc='git commit'
+alias gps='git push'
+alias gpu='git pull'
+alias gr='git remote -v'
+alias gb='git branch'
+alias gf='git fetch --all'
+```
+
+### Image Docker PHP en dev
+
+Ces raccourcis sont intégrés à l'image PHP (`docker/php/bash_aliases`, copié dans `~/.bash_aliases`) : ils sont disponibles dans `docker compose exec php sh` comme dans `docker compose exec php bash` après un `docker compose up -d --build`.
+
+```bash
+# Dans l'image PHP 8.5-FPM, dans le bash de WSL après un uphp
+# --- Symfony ---
+alias pbc='php bin/console'
+alias cc='php bin/console cache:clear'
+# --- Doctrine ---
+alias ddc='php bin/console doctrine:database:create'
+alias mm='php bin/console make:migration'
+alias dmm='php bin/console doctrine:migrations:migrate --no-interaction'
+alias dfl='php bin/console doctrine:fixtures:load --no-interaction'
+# --- Tests ---
+alias test='php bin/phpunit --no-coverage'
+alias testv='php bin/phpunit --no-coverage --testdox'
+alias phpstan='vendor/bin/phpstan analyse --memory-limit=1G'
+alias csfix='./vendor/bin/php-cs-fixer fix'
+alias php-cs-fixer='./vendor/bin/php-cs-fixer fix'
+alias lint='php bin/console lint:twig templates/ && php bin/console lint:yaml config/ && php bin/console lint:container'
+alias asset='php bin/console cache:clear --env=dev && php bin/console importmap:install && php bin/console asset-map:compile --env=dev'
+# --- Composer ---
+alias ci='composer install'
+alias cu='composer update'
+alias cval='composer validate --strict'
+alias caudit='composer audit'
+
+```
 
 ## Liste des commandes claudes
 

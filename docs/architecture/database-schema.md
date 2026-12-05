@@ -161,6 +161,8 @@ erDiagram
     }
 ```
 
+Hors ORM : la table `messenger_messages` (transport `async`, `doctrine://default`) sert de file d'attente des emails. Elle est créée par la migration `Version20261204095210` ; les emails y sont insérés dans la transaction de `pay` (ADR 0004).
+
 ---
 
 ## 2. Conventions communes
@@ -409,6 +411,9 @@ Implémente `UserInterface` et `PasswordAuthenticatedUserInterface`.
 | `totalVatInCents` **[0002]** | `integer`, `unsigned` | `total_vat_in_cents` | non | `0` | `PositiveOrZero` |
 | `totalInclVatInCents` **[0002, renommé depuis `totalInCents`]** | `integer`, `unsigned` | `total_incl_vat_in_cents` | non | `0` | `PositiveOrZero` |
 | `addressesAnonymizedAt` **[0002]** | `datetime_immutable` | `addresses_anonymized_at` | oui | `null` | — |
+| `paymentGateway` **[0004]** | `string(20)` | `payment_gateway` | oui | `null` | — |
+| `paymentReference` **[0004]** | `string(64)` | `payment_reference` | oui | `null` | — |
+| `paidAt` **[0004]** | `datetime_immutable` | `paid_at` | oui | `null` | — |
 | `createdAt` / `updatedAt` | `datetime_immutable` | | non | constructeur | — |
 | `items` | `OneToMany` → `OrderItem` (`mappedBy: 'order'`) | — | — | `ArrayCollection` | `Valid`, `Count(min: 1)` |
 | `shippingVatShares` **[0002]** | `OneToMany` → `OrderShippingVatShare` (`mappedBy: 'order'`) | — | — | `ArrayCollection` | — |
@@ -424,11 +429,13 @@ Implémente `UserInterface` et `PasswordAuthenticatedUserInterface`.
   4. `isReadyForCheckout(): bool` = au moins une ligne **et** port appliqué ; utilisé par la garde (`guard`) de la transition vers `pending_payment` (étape 9).
 - **[0002]** `assignReference(string $reference): void` : une seule fois (sinon `\LogicException`), appelée uniquement par l'écouteur de numérotation (§6).
 - **[0002]** `anonymizeAddresses(\DateTimeImmutable $at): void` : remplace les deux snapshots par `AddressSnapshot::anonymized($countryCode)` et renseigne `addressesAnonymizedAt` ; idempotente.
+- **[0004] Paiement** : `payment_gateway` (`fake`, plus tard `stripe`), `payment_reference` (`FAKE-<ULID>` ; Stripe : `pi_…`) et `paid_at` sont renseignés ensemble, une seule fois, par `recordPayment(string $gateway, string $reference, \DateTimeImmutable $paidAt)`, réservée à `OrderPaymentRecorder` (`transition.pay`). `\LogicException` si le statut n'est pas `pending_payment` ou si `paidAt` est déjà renseigné ; aucun setter. Les données de paiement ne sont pas anonymisées par la RGPD (pièce comptable).
+- **[0004] Migration** `Version20261205192409` : `abortIf` si une commande `paid`, `shipped` ou `refunded` existe sans date de paiement (données d'avant l'étape 10) ; recharger alors les fixtures (`doctrine:fixtures:load -n`) avant de migrer.
 - **Statut / workflow** (inchangé) :
   - `getStatus(): OrderStatus` et `setStatus(OrderStatus $status, array $context = []): void` (signature exigée par le `MethodMarkingStore`, qui convertit la place via `OrderStatus::from()`).
   - `setStatus()` est **réservé au marking store** du workflow `order_process` : PHPDoc `@internal`, aucun appel ailleurs dans `src/` (contrôle par `verificateur` : `grep -rn "setStatus(" src/` ne doit renvoyer que la déclaration). Les changements d'état passent exclusivement par `WorkflowInterface::apply()`.
   - Configuration à créer dans `config/packages/workflow.yaml` (étape 9) : `type: state_machine`, `marking_store: { type: method, property: status }`, `supports: [App\Entity\Order]`, `initial_marking: cart`, places = valeurs de l'enum.
-- Index : `idx_orders_user_created (user_id, created_at)`, `idx_orders_status (status)`, **[0002]** unique `uniq_orders_reference (reference)` (plusieurs `NULL` autorisés par MariaDB), `idx_orders_addresses_anonymized (addresses_anonymized_at, created_at)` (purge RGPD).
+- Index : `idx_orders_user_created (user_id, created_at)`, `idx_orders_status (status)`, **[0002]** unique `uniq_orders_reference (reference)` (plusieurs `NULL` autorisés par MariaDB), `idx_orders_addresses_anonymized (addresses_anonymized_at, created_at)` (purge RGPD), **[0004]** unique `uniq_orders_payment (payment_gateway, payment_reference)` (une référence de passerelle ne sert qu'à une commande ; plusieurs `NULL` autorisés).
 
 ### 3.8 `App\Entity\OrderItem` — table `order_item`
 
@@ -582,6 +589,8 @@ Doctrine ne génère pas de `CHECK` : ajout manuel dans la migration, `up()` et 
 |---|---|---|
 | `menu_item` | `chk_menu_item_single_target` (§3.4) | `Version20261204095210` (existante) |
 | `orders` | **[0002]** `chk_orders_totals CHECK (total_incl_vat_in_cents = total_excl_vat_in_cents + total_vat_in_cents)` | nouvelle (§8.2) |
+| `orders` | **[0004]** `chk_orders_payment_complete CHECK ((payment_gateway IS NULL AND payment_reference IS NULL AND paid_at IS NULL) OR (payment_gateway IS NOT NULL AND payment_reference IS NOT NULL AND paid_at IS NOT NULL))` : les trois colonnes sont toutes nulles ou toutes renseignées | `Version20261205192409` |
+| `orders` | **[0004]** `chk_orders_paid_status CHECK ((status IN ('paid', 'shipped', 'refunded')) = (paid_at IS NOT NULL))` : `paid_at` renseigné si et seulement si le statut est `paid`, `shipped` ou `refunded` | `Version20261205192409` |
 | `order_item` | **[0002]** `chk_order_item_line_totals CHECK (line_total_excl_vat_in_cents = unit_price_excl_vat_in_cents * quantity AND line_total_incl_vat_in_cents = line_total_excl_vat_in_cents + line_vat_in_cents)` | nouvelle (§8.2) |
 
 Les bornes des montants, stocks et quantités sont assurées par `UNSIGNED` (introspecté par DBAL, donc sans dérive de schéma) et par la validation. Le calcul de la TVA elle-même (arrondi) n'est pas vérifié en SQL : il l'est par les tests unitaires de `Vat`.
@@ -627,7 +636,7 @@ Vérifié dans `vendor/` (DBAL 4.6.0, symfony/doctrine-bridge 7.4) :
 
 Service `App\Gdpr\AccountAnonymizer::anonymize(User $user): void`, dans une transaction :
 
-1. commandes **non payées** (`cart`, `pending_payment`) : transition d'annulation via le workflow (jamais `setStatus()`), puis `anonymizeAddresses()` immédiat (aucune obligation comptable sans paiement) ; commandes déjà `cancelled` sans paiement : `anonymizeAddresses()` immédiat. *Hypothèse à confirmer à l'étape 9 : `cancelled` n'est atteignable qu'avant paiement (un remboursement passe par `refunded`).*
+1. commandes **non payées** (`cart`, `pending_payment`) : transition d'annulation via le workflow (jamais `setStatus()`), puis `anonymizeAddresses()` immédiat (aucune obligation comptable sans paiement) ; commandes déjà `cancelled` sans paiement : `anonymizeAddresses()` immédiat. *Confirmé le 2026-12-05 (ADR 0003) : `cancelled` n'est atteignable qu'avant paiement ; un remboursement passe par `refunded` (depuis `paid` ou `shipped`).*
 2. commandes **payées** (`paid`, `shipped`, `refunded`) : **conservées intactes** (obligation comptable), y compris leurs snapshots d'adresses jusqu'au délai légal (§7.2) ;
 3. `User::anonymize()` :
    - `email` = `anonyme-<uuid en hexadécimal>@anonyme.invalid` (unique, domaine réservé `.invalid` de la RFC 2606 : aucun email ne peut partir) ;
@@ -701,7 +710,7 @@ Entités de l'ADR 0001, mappings Vich, migration `Version20261204095210` (avec `
 ## 10. Points ouverts (non tranchés)
 
 - **Devise** : EUR unique implicite ; multi-devises non prévu.
-- **Référence de paiement** (`paymentReference` sur `Order`) : à ajouter à l'étape 10 avec `PaymentGatewayInterface`.
+- **Référence de paiement** (`paymentReference` sur `Order`) : ajoutée à l'étape 10 (§3.7, [ADR 0004](decisions/0004-paiement-factice-stock-email.md)) ; entité `Payment` par tentative écartée pour le paiement factice.
 - **Traduction** (anglais, espagnol, portugais) : les slugs-clés primaires restent la forme française canonique ; des slugs traduits demanderont des entités de traduction séparées.
 - **Nettoyage des images produits orphelines** (conservées volontairement, §2.5).
 - **[0002] nouveaux, à faire trancher** :

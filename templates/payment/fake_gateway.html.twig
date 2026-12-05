@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Passerelle de paiement simulée | Instruments de musique{% endblock %}
+
+{% block body %}
+    {{ include('payment/_fake_banner.html.twig') }}
+
+    <h1>Passerelle de paiement (simulation)</h1>
+
+    {% for type in ['success', 'info', 'warning', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
+    <dl class="cart-totals">
+        <dt>Marchand</dt><dd>Instruments de musique</dd>
+        <dt>Commande</dt><dd>{{ order.reference }}</dd>
+        <dt>Montant à payer (TTC)</dt><dd><strong>{{ order.totalInclVatInCents|money }}</strong></dd>
+    </dl>
+
+    <form method="post" action="{{ path('app_fake_payment_submit', {id: order.id}) }}" data-turbo="false">
+        <input type="hidden" name="_token" value="{{ csrf_token('paiement-factice-' ~ order.id) }}">
+        {% for scenario in enum('App\\Payment\\Fake\\FakePaymentScenario').cases %}
+            <button type="submit" name="scenario" value="{{ scenario.value }}">{{ scenario.label }}</button>
+        {% endfor %}
+    </form>
+{% endblock %}

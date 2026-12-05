@@ -15,6 +15,7 @@
             <p class="price">{{ product.priceInclVatInCents|money }} <small>TTC</small></p>
             <p class="muted">{{ product.priceExclVatInCents|money }} HT, TVA {{ (product.vatRateBasisPoints / 100)|number_format(0) }} %</p>
             <p>{{ product.stock > 0 ? 'En stock' : 'Épuisé' }}</p>
+            <twig:AddToCartButton slug="{{ product.slug }}" />
             {% if product.instrument and product.instrument.published and product.instrument.family.published %}
                 <p>Instrument : <a href="{{ path('app_instrument_show', {slug: product.instrument.slug}) }}">{{ product.instrument.name }}</a></p>
             {% endif %}

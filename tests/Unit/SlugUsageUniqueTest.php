@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 final class SlugUsageUniqueTest extends TestCase
 {
     /**
-     * @return iterable<string, array{class-string}>
+     * @return iterable<string, array{class-string<InstrumentFamily|Instrument|Menu|Product>}>
      */
     public static function entitesASlug(): iterable
     {
@@ -24,6 +24,9 @@ final class SlugUsageUniqueTest extends TestCase
         yield 'produit' => [Product::class];
     }
 
+    /**
+     * @param class-string<InstrumentFamily|Instrument|Menu|Product> $class
+     */
     #[DataProvider('entitesASlug')]
     public function testPremierAppelAccepte(string $class): void
     {
@@ -33,6 +36,9 @@ final class SlugUsageUniqueTest extends TestCase
         self::assertSame('cordes', $entity->getSlug(), 'Le premier slug doit être accepté.');
     }
 
+    /**
+     * @param class-string<InstrumentFamily|Instrument|Menu|Product> $class
+     */
     #[DataProvider('entitesASlug')]
     public function testSecondAppelAvecUneAutreValeurLeveUneLogicException(string $class): void
     {
@@ -43,6 +49,9 @@ final class SlugUsageUniqueTest extends TestCase
         $entity->setSlug('vents');
     }
 
+    /**
+     * @param class-string<InstrumentFamily|Instrument|Menu|Product> $class
+     */
     #[DataProvider('entitesASlug')]
     public function testSecondAppelAvecLaMemeValeurEstAccepte(string $class): void
     {
@@ -53,6 +62,9 @@ final class SlugUsageUniqueTest extends TestCase
         self::assertSame('cordes', $entity->getSlug(), 'Réécrire la même valeur est toléré.');
     }
 
+    /**
+     * @param class-string<InstrumentFamily|Instrument|Menu|Product> $class
+     */
     #[DataProvider('entitesASlug')]
     public function testLeSlugInitialEstConserveApresUneTentativeRefusee(string $class): void
     {

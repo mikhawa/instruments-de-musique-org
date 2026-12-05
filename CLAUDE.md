@@ -11,7 +11,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
-**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`. Les §2.1, §3, §4 et §5 décrivent la stack et l'architecture **cibles** (le squelette Symfony et `compose.yaml` ne sont pas encore créés) : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. La stack Docker, le squelette Symfony, le modèle de données, le front public, l'authentification, le panier (`CartService`, composants Live), le workflow `order_process`, le passage de commande, « mes commandes », le RGPD et le paiement factice (`PaymentGatewayInterface`, `FakePaymentController`, subscriber `completed.pay`, worker Messenger) existent. Une partie de §4 décrit encore l'architecture **cible** : le dashboard EasyAdmin n'est pas encore créé. Vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
 ---
 
@@ -19,7 +19,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 En mode développement, **toutes les briques importantes tournent dans des conteneurs Docker isolés** orchestrés via `compose.yaml` (`docker compose`), avec une séparation stricte entre le serveur HTTP et le runtime PHP :
 
 ### 2.1 Services Docker (`compose.yaml`)
-Cinq services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
+Six services : `nginx`, `php` (8.5-fpm), `worker` (même image que `php`, `messenger:consume async` : remet les emails à Mailpit ; `docker compose restart worker` après une modification du code ou des gabarits d'email), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md`.
 
 ### 2.2 Stack Applicative
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
@@ -43,11 +43,18 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Surcharger les variables Docker :** copier `.env.docker.dist` en `.env.docker` (non versionné) puis `docker compose --env-file .env.docker up -d`. Le `.env` racine est réservé à Symfony.
 - **Installer une dépendance Composer :** `docker compose exec php composer require <package>`
 - **Linter le conteneur, Twig et YAML :** `docker compose exec php php bin/console lint:container && docker compose exec php php bin/console lint:twig templates/ && docker compose exec php php bin/console lint:yaml config/`
+- **Analyse statique (PHPStan niveau 8, sans baseline) :** `docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G` (alias `phpstan` dans le conteneur ; vérifié en CI)
+- **Style de code (php-cs-fixer, règles `@Symfony`) :** vérifier avec `docker compose exec php vendor/bin/php-cs-fixer fix --dry-run --diff`, corriger avec `docker compose exec php vendor/bin/php-cs-fixer fix` (alias `csfix` ; vérifié en CI)
 - **Migrations :** `docker compose exec php php bin/console make:migration` puis `docker compose exec php php bin/console doctrine:migrations:migrate -n`
 - **Recharger la base de démo (Fixtures Foundry) :** `docker compose exec php php bin/console doctrine:fixtures:load -n`
-- **Vérifier le Workflow de commande :** `docker compose exec php php bin/console workflow:dump order_process` (graphe au format DOT ; `debug:config framework workflows` pour la configuration)
-- **Lancer les tests :** `docker compose exec php php bin/phpunit`
+- **Vérifier le Workflow de commande** (une fois configuré) : `docker compose exec php php bin/console workflow:dump order_process` (graphe au format DOT ; `debug:config framework workflows` pour la configuration)
+- **Lancer les tests :** `docker compose exec php php bin/phpunit` (une suite : `bin/phpunit tests/Unit`)
 - **Lancer un seul test :** `docker compose exec php php bin/phpunit tests/Chemin/VersTest.php` ou `docker compose exec php php bin/phpunit --filter nomDeLaMethode`
+
+**Organisation des tests** (`phpunit.dist.xml` échoue sur toute dépréciation, notice ou warning) :
+- `tests/Unit` (sans base), `tests/Validation` (contraintes du validateur), `tests/Integration` (étendent `tests/Support/IntegrationTestCase`), `tests/Functional` (`WebTestCase`).
+- La base `app_test` est reconstruite par les **migrations** (Foundry `ResetDatabase`, `reset.mode: migrate`), et non à partir du mapping : les `CHECK` SQL écrits à la main dans les migrations sont donc testés. Une nouvelle contrainte SQL doit figurer dans une migration pour exister en test.
+- Données : factories dans `src/Factory`, jeu de démo dans `src/Story/DemoStory.php` (chargé par `AppFixtures`) ; images sources dans `fixtures/images/`, copiées dans `public/uploads/` au chargement.
 
 ---
 
@@ -69,6 +76,19 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Montants financiers :** **INTERDICTION ABSOLUE d'utiliser le type `float`** pour les prix, taxes ou totaux. Stocker tous les montants en **centimes sous forme d'entiers (`int`)** (ex. : `1999` pour 19,99 €).
 - **Images Produits :** Stocker uniquement le **nom du fichier ou le chemin relatif** en base de données (`imageFilename` en `VARCHAR(255)`), jamais de `BLOB` binaire dans MariaDB. Les fichiers physiques résident dans `public/uploads/products/` et sont servis directement par le conteneur `nginx`.
 - **Isolation Historique (Snapshot) :** L'entité `OrderItem` (ligne de commande) doit figurer comme une archive immuable. Elle doit copier le nom du produit (`productName`), son image (`productImage`) et son prix unitaire HT (`unitPriceExclVatInCents`), son taux de TVA et les montants HT / TVA / TTC de la ligne au moment précis de l'achat ; `Order` fige de même ses adresses (snapshot) et ses totaux (ADR 0002).
+
+### 4.2 bis Où se trouve la logique métier déjà écrite
+- **TVA :** `App\Pricing\Vat` (arrondi par ligne au demi supérieur, taux en points de base). Ne jamais recalculer la TVA ailleurs.
+- **Frais de port :** `App\Shipping\ShippingCostCalculator` (zones, tranches de tarif, ventilation de la TVA du port par taux).
+- **Numéro de commande :** `App\Order\OrderReferenceGenerator` (table `order_sequence` lue en `SELECT … FOR UPDATE`, à appeler dans la transaction de la transition).
+- **Affichage :** filtre Twig `money` (`App\Twig\MoneyExtension`, centimes → €) ; composant `Menu` (`App\Twig\Components\Menu`).
+- **Comptes :** `App\Service\UserRegistrar` (inscription), `App\Security\UserChecker` (comptes anonymisés refusés).
+- **Commande (workflow) :** `App\Order\OrderWorkflow` — seul point d'entrée des transitions (`apply()` dans une transaction en cours, `transition()` l'ouvre) ; `App\Order\OrderTransition` (enum) ; gardes dans `App\EventSubscriber\OrderWorkflowGuardSubscriber` ; numéro attribué par `OrderReferenceSubscriber` (`enter.pending_payment`).
+- **Passage de commande :** `App\Order\OrderBuilder` (commande construite en mémoire depuis le panier), `App\Order\CheckoutHandler` (erreurs métier levées **avant** la transaction : Doctrine ORM 3 ferme l'EntityManager sur exception), `App\Order\CustomerOrderCanceller` (annulation par le client).
+- **Paiement :** `App\Payment\PaymentResultHandler::handle()` — seul point d'entrée d'un résultat de paiement (issue `PaymentOutcome`, sans exception ; verrou de la commande, pré-contrôle du stock `FOR UPDATE`, **annulation d'office sur rupture**) ; `pay` exige un `PaymentResult` réussi (montant TTC + `EUR`) vérifié par `OrderPaymentRecorder` ; stock décrémenté par `App\Inventory\StockKeeper` et email par `App\Mailer\OrderConfirmationMailer` dans `OrderPaidSubscriber` (`completed.pay`, email via Messenger `async`) ; passerelle factice refusée en `prod` sauf `APP_ALLOW_FAKE_PAYMENT=1` ; limiteurs `commande` / `paiement_factice`.
+- **Accès :** voters `OrderVoter` / `AddressVoter`, refus en **404** (jamais 403) pour la ressource d'un autre ; CSRF des POST via `App\Controller\CsrfProtectedTrait::denyUnlessCsrfValid()` (vraie 403) — pas `#[IsCsrfTokenValid]`, qui redirige vers la connexion.
+- **RGPD :** `App\Gdpr\AccountAnonymizer` (compte anonymisé, jamais supprimé), `App\Gdpr\RetentionPolicy` (dates limites), `App\Gdpr\OrderAddressPurger` + commande `app:rgpd:anonymiser-adresses-commandes` (délais `app.gdpr.order_retention_years` et `app.gdpr.unpaid_order_retention_months`).
+- Le détail des règles (TVA, port, adresses snapshot, RGPD) se trouve dans les ADR `docs/architecture/decisions/0001-*`, `0002-*` et `0003-*` (workflow, checkout, RGPD) ; le schéma dans `docs/architecture/database-schema.md`.
 
 ### 4.3 Panier & Réactivité UI (Symfony UX)
 - **Stockage :** Le panier actif est géré par un service dédié `App\Service\CartService` qui manipule la session via `RequestStack::getSession()`. Il ne stocke que les paires `[productSlug => quantity]` pour rester léger.
@@ -126,10 +146,11 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 
 ## 9. Documentation de référence
 
-À lire seulement quand la tâche le demande. **Ces fichiers ne sont pas encore rédigés** : les créer (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`) au fur et à mesure que les éléments correspondants existent.
-- Architecture : `docs/architecture/overview.md`
+À lire seulement quand la tâche le demande. Les fichiers marqués « à créer » ne sont pas encore rédigés : les créer (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`) au fur et à mesure que les éléments correspondants existent.
 - Schéma BDD : `docs/architecture/database-schema.md`
-- Décisions : `docs/architecture/decisions/`
+- Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD, ADR 0003 workflow / checkout / annulation / RGPD, ADR 0004 paiement factice / stock / email)
+- Plans d'implémentation : `docs/architecture/plans/` (étape 9 : `etape-09-commande.md` ; étape 10 : `etape-10-paiement.md`)
+- Architecture : `docs/architecture/overview.md` (à créer)
 - Docker : `docs/devops/docker-setup.md`
-- GitHub Actions : `docs/devops/github-actions.md`
-- Déploiement VPS : `docs/devops/vps-preprod.md`
+- GitHub Actions : `docs/devops/github-actions.md` (workflow « Qualité » : PHPStan + php-cs-fixer)
+- Déploiement VPS : `docs/devops/vps-preprod.md` (à créer)

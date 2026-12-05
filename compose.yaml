@@ -18,6 +18,7 @@ services:
       - php
 
   php:
+    image: instruments-php:dev
     build:
       context: ./docker/php
       args:
@@ -30,6 +31,29 @@ services:
     depends_on:
       database:
         condition: service_healthy
+
+  # Consommateur Messenger (transport `async` : emails envoyés hors requête HTTP).
+  # Même image, mêmes volumes et même environnement que `php`. Aucun entrypoint
+  # ni healthcheck côté php : le worker ne lance ni composer install ni migrations.
+  # Il charge le code au démarrage : le redémarrer après une modification du code
+  # ou des gabarits d'email (`docker compose restart worker`).
+  worker:
+    image: instruments-php:dev
+    build:
+      context: ./docker/php
+      args:
+        UID: "${DEV_UID:-1000}"
+        GID: "${DEV_GID:-1000}"
+    working_dir: /var/www/html
+    command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=128M -vv
+    restart: unless-stopped
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      database:
+        condition: service_healthy
+      mailer:
+        condition: service_started
 
   database:
     image: mariadb:11.4

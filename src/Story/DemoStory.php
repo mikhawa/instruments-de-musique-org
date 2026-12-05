@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\Cart\CartLine;
+use App\Entity\Address;
+use App\Entity\Product;
 use App\Factory\AddressFactory;
 use App\Factory\InstrumentFactory;
 use App\Factory\InstrumentFamilyFactory;
@@ -14,6 +17,14 @@ use App\Factory\ShippingRateFactory;
 use App\Factory\ShippingZoneCountryFactory;
 use App\Factory\ShippingZoneFactory;
 use App\Factory\UserFactory;
+use App\Order\OrderBuilder;
+use App\Order\OrderTransition;
+use App\Order\OrderWorkflow;
+use App\Payment\Fake\FakePaymentGateway;
+use App\Payment\Fake\FakePaymentScenario;
+use App\Payment\PaymentOutcome;
+use App\Payment\PaymentResultHandler;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Zenstruck\Foundry\Attribute\AsFixture;
@@ -21,7 +32,9 @@ use Zenstruck\Foundry\Story;
 
 /**
  * Données de démo (`doctrine:fixtures:load -n`) : familles, instruments, menus, produits, utilisateurs, zones de port.
- * Pas de commandes tant que le workflow `order_process` n'est pas configuré.
+ * Commandes `pending_payment`, `cancelled`, `paid` et `shipped` créées par le chemin réel (OrderBuilder + OrderWorkflow) ;
+ * les commandes payées passent par PaymentResultHandler avec la passerelle factice, donc le stock est décrémenté
+ * et un email de confirmation est mis en file (transport `async`, à consommer par le worker) à chaque chargement.
  *
  * Comptes de démo (mot de passe de dev uniquement) :
  *  - admin@example.test / admin-demo-2026 (ROLE_ADMIN)
@@ -37,6 +50,11 @@ final class DemoStory extends Story
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
         private readonly Filesystem $filesystem,
+        private readonly OrderBuilder $orderBuilder,
+        private readonly OrderWorkflow $orderWorkflow,
+        private readonly EntityManagerInterface $entityManager,
+        private readonly PaymentResultHandler $paymentResultHandler,
+        private readonly FakePaymentGateway $paymentGateway,
     ) {
     }
 
@@ -47,6 +65,7 @@ final class DemoStory extends Story
         $this->creerProduits();
         $this->creerUtilisateurs();
         $this->creerZonesDePort();
+        $this->creerCommandes();
     }
 
     private function creerCatalogue(): void
@@ -166,6 +185,73 @@ final class DemoStory extends Story
             'countryCode' => 'BE',
             'phone' => '+32 2 123 45 67',
         ]);
+    }
+
+    /**
+     * Commandes du client de démo, construites hors requête HTTP : les lignes sont fournies directement à OrderBuilder
+     * (sans session), puis le statut change uniquement par le workflow.
+     */
+    private function creerCommandes(): void
+    {
+        $client = UserFactory::find(['email' => 'client@example.test']);
+
+        $adresseBe = $this->entityManager->getRepository(Address::class)->findOneBy(['user' => $client, 'countryCode' => 'BE']);
+        $adresseFr = AddressFactory::createOne([
+            'user' => $client,
+            'label' => 'Résidence secondaire',
+            'firstName' => 'Camille',
+            'lastName' => 'Dupont',
+            'line1' => '5 avenue des Arts',
+            'postalCode' => '75002',
+            'city' => 'Paris',
+            'countryCode' => 'FR',
+        ]);
+        \assert($adresseBe instanceof Address);
+
+        $produit = static fn (string $slug): Product => ProductFactory::find(['slug' => $slug]);
+
+        $enAttente = $this->orderBuilder->build($client, $adresseBe, $adresseBe, [
+            new CartLine($produit('guitare-classique-cedre'), 1),
+        ]);
+        $this->entityManager->persist($enAttente);
+        $this->orderWorkflow->transition($enAttente, OrderTransition::Checkout);
+
+        $annulee = $this->orderBuilder->build($client, $adresseFr, $adresseBe, [
+            new CartLine($produit('flute-traversiere-argentee'), 2),
+        ]);
+        $this->entityManager->persist($annulee);
+        $this->orderWorkflow->transition($annulee, OrderTransition::Checkout);
+        $this->orderWorkflow->transition($annulee, OrderTransition::Cancel);
+
+        $payee = $this->orderBuilder->build($client, $adresseBe, $adresseBe, [
+            new CartLine($produit('cajon-flamenco'), 1),
+            new CartLine($produit('partition-suites-violoncelle-bach'), 2),
+        ]);
+        $this->entityManager->persist($payee);
+        $this->orderWorkflow->transition($payee, OrderTransition::Checkout);
+        $this->payer($payee);
+
+        $expediee = $this->orderBuilder->build($client, $adresseFr, $adresseFr, [
+            new CartLine($produit('trompette-si-bemol-etude'), 1),
+        ]);
+        $this->entityManager->persist($expediee);
+        $this->orderWorkflow->transition($expediee, OrderTransition::Checkout);
+        $this->payer($expediee);
+        $this->orderWorkflow->transition($expediee, OrderTransition::Ship);
+    }
+
+    /**
+     * Paiement par le chemin réel (succès simulé) : stock décrémenté et email mis en file par l'abonné à `pay`.
+     */
+    private function payer(\App\Entity\Order $commande): void
+    {
+        $traitement = $this->paymentResultHandler->handle(
+            $this->paymentGateway->simulate($commande, FakePaymentScenario::Success),
+        );
+
+        if (PaymentOutcome::Paid !== $traitement->outcome) {
+            throw new \LogicException(sprintf('Le paiement de la commande de démo a échoué (%s).', $traitement->outcome->name));
+        }
     }
 
     /**

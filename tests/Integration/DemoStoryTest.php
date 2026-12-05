@@ -96,7 +96,7 @@ final class DemoStoryTest extends IntegrationTestCase
         self::assertNotNull($client);
         self::assertNotContains('ROLE_ADMIN', $client->getRoles());
         self::assertTrue($hasher->isPasswordValid($client, DemoStory::MOT_DE_PASSE_CLIENT), 'Le mot de passe client doit être haché et valide.');
-        self::assertCount(1, $client->getAddresses(), 'Le client de démo a une adresse.');
+        self::assertCount(2, $client->getAddresses(), 'Le client de démo a deux adresses (BE et FR).');
     }
 
     public function testLesZonesDePortCouvrentLaBelgiqueEtOffrentLePortAuDessusDUnSeuil(): void

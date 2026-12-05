@@ -1,0 +1,49 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes adresses{% endblock %}
+
+{% block body %}
+    <h1>Mes adresses</h1>
+
+    {% for type in ['success', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
+    {% if addresses is empty %}
+        <p>Vous n'avez enregistré aucune adresse.</p>
+    {% else %}
+        <ul class="address-list">
+            {% for address in addresses %}
+                <li>
+                    <strong>{{ address.label ?: 'Adresse' }}</strong>
+                    <address>
+                        {{ address.firstName }} {{ address.lastName }}<br>
+                        {% if address.company %}{{ address.company }}<br>{% endif %}
+                        {{ address.line1 }}<br>
+                        {% if address.line2 %}{{ address.line2 }}<br>{% endif %}
+                        {{ address.postalCode }} {{ address.city }}<br>
+                        {{ countries[address.countryCode] ?? address.countryCode }}
+                        {% if address.phone %}<br>{{ address.phone }}{% endif %}
+                    </address>
+                    {% if address.id.toRfc4122 in undeliverable %}
+                        <p class="alert alert-warning">Hors zone de livraison : cette adresse ne peut pas être utilisée pour une livraison.</p>
+                    {% endif %}
+                    <a href="{{ path('app_account_address_edit', {id: address.id}) }}">Modifier</a>
+                    <form method="post" action="{{ path('app_account_address_delete', {id: address.id}) }}" data-turbo-confirm="Supprimer cette adresse ?" style="display:inline">
+                        <input type="hidden" name="_token" value="{{ csrf_token('adresse-supprimer-' ~ address.id) }}">
+                        <button type="submit">Supprimer</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if addresses|length < max %}
+        <p><a href="{{ path('app_account_address_new') }}">Ajouter une adresse</a></p>
+    {% else %}
+        <p>Vous avez atteint la limite de {{ max }} adresses.</p>
+    {% endif %}
+    <p><a href="{{ path('app_account') }}">Retour à mon compte</a></p>
+{% endblock %}
