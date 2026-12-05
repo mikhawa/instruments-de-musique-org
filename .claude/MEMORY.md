@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 09:29, branche `feature/09-commande-and-workflow` (tout est commité sauf `CLAUDE.md`, `.claude/MEMORY.md` et la fiche `documentation-dev/2026-12-05_09-29_*`). **Étape 9 en cours : lots 1 à 5 sur 8 faits** selon `docs/architecture/plans/etape-09-commande.md` (ADR 0003) :
+2026-12-05 13:13, branche `feature/09-commande-and-workflow` (non commités : `tests/Integration/DemoStoryTest.php`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_13-13_*`). **Étape 9 en cours : lots 1 à 6 sur 8 faits** — lot 6 : `DemoStory::creerCommandes()` (client de démo : 2 adresses BE / FR, `CMD-2026-000001` `pending_payment`, `CMD-2026-000002` `cancelled`), `verificateur` OK (259 tests, 3615 assertions). Détail des lots 1 à 5 selon `docs/architecture/plans/etape-09-commande.md` (ADR 0003) :
 - Lot 1 : workflow `order_process` (`config/packages/workflow.yaml`), `OrderWorkflow`, `OrderTransition`, gardes (`checkout` : commande prête ; `pay` : adresses non anonymisées), `OrderReferenceSubscriber`.
 - Lot 2 : carnet d'adresses `/compte/adresses…`, `AddressBook` (10 adresses max), `AddressVoter`, `ShippingCostCalculator::isDeliverable()`.
 - Lot 3 : checkout `/commande`, `/commande/recapitulatif`, `/commande/confirmer` (`OrderBuilder`, `CheckoutHandler`, exceptions métier dans `src/Order/Exception/`).
@@ -12,7 +12,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Lot 5 : RGPD `src/Gdpr/` (`AccountAnonymizer`, `RetentionPolicy`, `OrderAddressPurger`), commande `app:rgpd:anonymiser-adresses-commandes`, page `/compte/supprimer`.
 Chaque lot : PHPStan 0 erreur, 259 tests existants verts, parcours vérifié par un test temporaire supprimé. **Aucun test définitif écrit pour l'étape 9, `verificateur` pas encore passé sur l'ensemble.**
 
-**Prochaine action : lot 6 (`dev-symfony`) — commandes de démo dans `DemoStory` (`pending_payment`, `cancelled`)**, puis lot 7 (`testeur`, liste détaillée dans le plan §7, y compris : CSRF invalide → 403, tiers → 404 même avec jeton valide, purge avec horloge simulée et commande payée antidatée), puis lot 8 (`verificateur`), puis fiche de fin d'étape et mise à jour de `PLAN.md` (cases de l'étape 9).
+**Prochaine action : lot 7** (`testeur`, liste détaillée dans le plan §7, y compris : CSRF invalide → 403, tiers → 404 même avec jeton valide, purge avec horloge simulée et commande payée antidatée), puis lot 8 (`verificateur`), puis fiche de fin d'étape et mise à jour de `PLAN.md` (cases de l'étape 9).
 
 
 ## À faire
@@ -20,8 +20,8 @@ Chaque lot : PHPStan 0 erreur, 259 tests existants verts, parcours vérifié par
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
-- [ ] Étape 9 (plan `docs/architecture/plans/etape-09-commande.md`) : lots 1 à 5 faits ; reste lot 6 (démo), lot 7 (tests), lot 8 (vérification)
-- [ ] Story de commandes de démo (= lot 6 de l'étape 9)
+- [ ] Étape 9 (plan `docs/architecture/plans/etape-09-commande.md`) : lots 1 à 6 faits ; reste lot 7 (tests), lot 8 (vérification)
+- [x] Story de commandes de démo (= lot 6 de l'étape 9) ; commandes payées / expédiées à ajouter à l'étape 10
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [x] CI GitHub Actions « Qualité » (PHPStan + php-cs-fixer) — non encore exécutée sur GitHub
 - [ ] Compléter la CI : PHPUnit + MariaDB + migrations, puis préproduction
@@ -68,5 +68,5 @@ Chaque lot : PHPStan 0 erreur, 259 tests existants verts, parcours vérifié par
 - Modèle — non tranchés : devise (EUR implicite), `paymentReference` (étape 10), slugs traduits, nettoyage des images produits orphelines.
 - ADR 0002 — à trancher : TVA OSS (pays de destination) et autoliquidation B2B ; numérotation des factures ; port au poids / volume ; adresse par défaut.
 - Délais de conservation RGPD des commandes (`app.gdpr.order_retention_years`, 10 ans par défaut ; `app.gdpr.unpaid_order_retention_months`, 12 mois par défaut pour les commandes jamais payées) : à faire valider par un comptable / juriste.
-- Base de test `app_test` : construite par les migrations (Foundry `reset.mode: migrate`) ; droits via `docker/mariadb/initdb/01-grant-test.sh` sur volume neuf (script **sourcé** par l'entrypoint : jamais de `set -eu` dedans, il faisait planter l'init — corrigé le 2026-12-04), GRANT appliqué à la main sur les volumes créés avant ce correctif.
+- Base de test `app_test` : construite par les migrations (Foundry `reset.mode: migrate`) ; droits via `docker/mariadb/initdb/01-grant-test.sh` sur volume neuf (script **sourcé** par l'entrypoint : jamais de `set -eu` dedans, il faisait planter l'init — corrigé le 2026-12-04), GRANT appliqué à la main sur les volumes créés avant ce correctif (à refaire sur chaque poste dont le volume est ancien : refait par l'humain le 2026-12-05 sur un autre poste). **Jamais deux `bin/phpunit` en même temps** (agents, session, humain) : Foundry supprime et recrée `app_test` au démarrage, les exécutions simultanées échouent (`Unknown database`, `doctrine:database:drop` en échec) ; en cas de doute, `docker compose restart php` puis une seule exécution.
 - Repositories du front : les collections (instruments d'une famille, entrées d'un menu) sont filtrées par fetch join + `WHERE` ; si l'entité est déjà dans l'identity map, Doctrine renvoie la collection complète (les tests font `EntityManager::clear()`). Sans effet en production (une requête HTTP = un EntityManager neuf), mais à revoir si ces méthodes sont réutilisées ailleurs (préférer des requêtes séparées ou un filtrage `Criteria`).
