@@ -5,6 +5,9 @@
 {% block body %}
     <h1>Mon compte</h1>
 
+    {% for message in app.flashes('error') %}
+        <p class="alert alert-danger" role="alert">{{ message }}</p>
+    {% endfor %}
     {% for message in app.flashes('success') %}
         <p class="alert alert-success" role="status">{{ message }}</p>
     {% endfor %}
@@ -19,5 +22,6 @@
     <ul>
         <li><a href="{{ path('app_account_orders') }}">Mes commandes</a></li>
         <li><a href="{{ path('app_account_addresses') }}">Mes adresses</a></li>
+        <li><a href="{{ path('app_account_delete') }}">Supprimer mon compte</a></li>
     </ul>
 {% endblock %}

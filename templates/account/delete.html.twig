@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Supprimer mon compte{% endblock %}
+
+{% block body %}
+    <h1>Supprimer mon compte</h1>
+
+    <p>Cette action est <strong>définitive</strong> : votre compte et votre carnet d'adresses seront anonymisés et vous ne pourrez plus vous connecter.</p>
+    <ul>
+        <li>Les commandes non payées en cours sont annulées.</li>
+        <li>Les commandes payées sont conservées, sans données personnelles directes, pour répondre à nos obligations légales (comptabilité) ; leurs adresses sont anonymisées à l'issue du délai légal de conservation.</li>
+    </ul>
+
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        <input type="hidden" name="_token" value="{{ csrf_token('compte-supprimer') }}">
+        {{ form_widget(form) }}
+        <p><button type="submit">Supprimer définitivement mon compte</button></p>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_account') }}">Annuler</a></p>
+{% endblock %}

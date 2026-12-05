@@ -83,6 +83,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Numéro de commande :** `App\Order\OrderReferenceGenerator` (table `order_sequence` lue en `SELECT … FOR UPDATE`, à appeler dans la transaction de la transition).
 - **Affichage :** filtre Twig `money` (`App\Twig\MoneyExtension`, centimes → €) ; composant `Menu` (`App\Twig\Components\Menu`).
 - **Comptes :** `App\Service\UserRegistrar` (inscription), `App\Security\UserChecker` (comptes anonymisés refusés).
+- **RGPD :** `App\Gdpr\AccountAnonymizer` (compte anonymisé, jamais supprimé), `App\Gdpr\RetentionPolicy` (dates limites), `App\Gdpr\OrderAddressPurger` + commande `app:rgpd:anonymiser-adresses-commandes` (délais `app.gdpr.order_retention_years` et `app.gdpr.unpaid_order_retention_months`).
 - Le détail des règles (TVA, port, adresses snapshot, RGPD) se trouve dans les ADR `docs/architecture/decisions/0001-*` et `0002-*` ; le schéma dans `docs/architecture/database-schema.md`.
 
 ### 4.3 Panier & Réactivité UI (Symfony UX)
