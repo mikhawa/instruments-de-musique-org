@@ -24,6 +24,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(name: 'idx_orders_user_created', columns: ['user_id', 'created_at'])]
 #[ORM\Index(name: 'idx_orders_status', columns: ['status'])]
 #[ORM\Index(name: 'idx_orders_addresses_anonymized', columns: ['addresses_anonymized_at', 'created_at'])]
+#[ORM\UniqueConstraint(name: 'uniq_orders_payment', columns: ['payment_gateway', 'payment_reference'])]
 #[ORM\HasLifecycleCallbacks]
 class Order
 {
@@ -61,6 +62,17 @@ class Order
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $addressesAnonymizedAt = null;
+
+    /** Passerelle ayant encaissé le paiement (ex. « fake ») ; null tant que la commande n'est pas payée. */
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $paymentGateway = null;
+
+    /** Référence de transaction de la passerelle ; unique avec la passerelle. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $paymentReference = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $paidAt = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
@@ -171,6 +183,44 @@ class Order
     public function setStatus(OrderStatus $status, array $context = []): void
     {
         $this->status = $status;
+    }
+
+    /**
+     * Enregistre les traces du paiement : réservée à `OrderPaymentRecorder` (`transition.pay`).
+     * Ne change pas le statut (c'est le workflow qui le fait).
+     */
+    public function recordPayment(string $gateway, string $reference, \DateTimeImmutable $paidAt): void
+    {
+        if (OrderStatus::PendingPayment !== $this->status) {
+            throw new \LogicException('Le paiement ne peut être enregistré que sur une commande « pending_payment ».');
+        }
+        if (null !== $this->paidAt) {
+            throw new \LogicException('Le paiement de cette commande est déjà enregistré.');
+        }
+        if ('' === $gateway || \strlen($gateway) > 20) {
+            throw new \InvalidArgumentException('La passerelle de paiement doit compter de 1 à 20 caractères.');
+        }
+        if ('' === $reference || \strlen($reference) > 64) {
+            throw new \InvalidArgumentException('La référence de paiement doit compter de 1 à 64 caractères.');
+        }
+        $this->paymentGateway = $gateway;
+        $this->paymentReference = $reference;
+        $this->paidAt = $paidAt;
+    }
+
+    public function getPaymentGateway(): ?string
+    {
+        return $this->paymentGateway;
+    }
+
+    public function getPaymentReference(): ?string
+    {
+        return $this->paymentReference;
+    }
+
+    public function getPaidAt(): ?\DateTimeImmutable
+    {
+        return $this->paidAt;
     }
 
     public function getShippingExclVatInCents(): ?int
