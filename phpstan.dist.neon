@@ -3,8 +3,6 @@
 # Lancer : vendor/bin/phpstan analyse (alias « phpstan » dans le conteneur php)
 parameters:
     level: 8
-    # Version cible du projet (composer.json déclare encore « php >=8.2 »)
-    phpVersion: 80500
     paths:
         - src
         - tests
