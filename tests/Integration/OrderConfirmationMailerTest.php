@@ -12,6 +12,7 @@ use App\Mailer\OrderConfirmationMailer;
 use App\Tests\Support\IntegrationTestCase;
 use App\Tests\Support\LitLesEmailsEnFile;
 use App\Twig\MoneyExtension;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Twig\Mime\BodyRenderer;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 
@@ -166,5 +167,47 @@ final class OrderConfirmationMailerTest extends IntegrationTestCase
 
         $this->expectException(\LogicException::class);
         $this->mailer()->send($order);
+    }
+
+    public function testLeContexteIndiqueLaPasserelleDePaiement(): void
+    {
+        $contexte = $this->mailer()->context($this->commandePayee());
+
+        self::assertSame('fake', $contexte['paymentGateway']);
+    }
+
+    public function testLOrderUrlPartDeDefaultUriEtNonDeLaRequeteCourante(): void
+    {
+        $order = $this->commandePayee();
+
+        $contexte = $this->mailer()->context($order);
+
+        self::assertIsString($contexte['orderUrl']);
+        self::assertStringStartsWith('http://localhost:8000/compte/commandes/', $contexte['orderUrl']);
+        self::assertStringEndsWith($order->getId()->toRfc4122(), $contexte['orderUrl']);
+    }
+
+    /**
+     * @return iterable<string, array{?string, bool}>
+     */
+    public static function passerellesEtMention(): iterable
+    {
+        yield 'fake' => ['fake', true];
+        yield 'autre passerelle' => ['stripe', false];
+        yield 'aucune passerelle' => [null, false];
+    }
+
+    #[DataProvider('passerellesEtMention')]
+    public function testLaMentionAucunDebitReelNApparaitQuePourLaPasserelleFactice(?string $passerelle, bool $mentionAttendue): void
+    {
+        $contexte = $this->mailer()->context($this->commandePayee());
+        $contexte['paymentGateway'] = $passerelle;
+        $twig = self::getContainer()->get('twig');
+
+        $html = $twig->render('emails/order_confirmation.html.twig', $contexte + ['email' => null]);
+        $texte = $twig->render('emails/order_confirmation.txt.twig', $contexte + ['email' => null]);
+
+        self::assertSame($mentionAttendue, str_contains($html, 'aucun débit réel'), 'Corps HTML.');
+        self::assertSame($mentionAttendue, str_contains($texte, 'aucun débit réel'), 'Corps texte.');
     }
 }

@@ -4,7 +4,9 @@
 <body style="font-family: sans-serif; color: #222;">
     <h1>Merci pour votre commande, {{ firstName }}</h1>
     <p>Votre paiement a bien été reçu pour la commande <strong>{{ reference }}</strong>.</p>
+    {% if paymentGateway == 'fake' %}
     <p><em>Paiement simulé (environnement de démonstration) — aucun débit réel.</em></p>
+    {% endif %}
 
     <table style="border-collapse: collapse; width: 100%;">
         <thead>

@@ -10,7 +10,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
+use Symfony\Component\Routing\Generator\UrlGenerator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Routing\RequestContext;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * Construit et met en file l'email de confirmation de paiement (ADR 0004 §5).
@@ -21,7 +24,9 @@ final class OrderConfirmationMailer
 {
     public function __construct(
         private readonly MailerInterface $mailer,
-        private readonly UrlGeneratorInterface $urls,
+        private readonly RouterInterface $router,
+        #[Autowire('%env(DEFAULT_URI)%')]
+        private readonly string $defaultUri,
         #[Autowire(param: 'app.mailer.sender')]
         private readonly string $sender,
     ) {
@@ -79,6 +84,7 @@ final class OrderConfirmationMailer
 
         return [
             'reference' => $order->getReference(),
+            'paymentGateway' => $order->getPaymentGateway(),
             'firstName' => $order->getBillingAddress()->getFirstName(),
             'paidAt' => $order->getPaidAt()?->format(\DATE_ATOM),
             'items' => $items,
@@ -88,7 +94,16 @@ final class OrderConfirmationMailer
             'totalInclVatInCents' => $order->getTotalInclVatInCents(),
             'vatSummary' => $order->vatSummary(),
             'shippingAddress' => $shippingLines,
-            'orderUrl' => $this->urls->generate('app_account_order_show', ['id' => $order->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL),
+            'orderUrl' => $this->absoluteUrls()->generate('app_account_order_show', ['id' => $order->getId()->toRfc4122()], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
+    }
+
+    /**
+     * Générateur d'URL absolues fondé sur DEFAULT_URI, jamais sur la requête courante : l'en-tête Host
+     * (falsifiable) ne peut pas se retrouver dans un lien envoyé par email.
+     */
+    private function absoluteUrls(): UrlGeneratorInterface
+    {
+        return new UrlGenerator($this->router->getRouteCollection(), RequestContext::fromUri($this->defaultUri));
     }
 }

@@ -3,6 +3,10 @@
 {% block title %}Paiement de la commande {{ order.reference }} | Instruments de musique{% endblock %}
 
 {% block body %}
+    {% if gatewayName == 'fake' %}
+        {{ include('payment/_fake_banner.html.twig') }}
+    {% endif %}
+
     <h1>Paiement de la commande {{ order.reference }}</h1>
 
     {% for type in ['success', 'info', 'warning', 'error'] %}

@@ -15,12 +15,14 @@ use App\Service\CartService;
 use App\Shipping\ShippingCostCalculator;
 use App\Shipping\UndeliverableCountryException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Intl\Countries;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -33,11 +35,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class CheckoutController extends AbstractController
 {
     use CsrfProtectedTrait;
+    use RateLimitedTrait;
 
     public function __construct(
         private readonly CheckoutHandler $checkout,
         private readonly CartService $cart,
         private readonly ShippingCostCalculator $shipping,
+        #[Autowire(service: 'limiter.commande')]
+        private readonly RateLimiterFactoryInterface $commandeLimiter,
     ) {
     }
 
@@ -95,6 +100,7 @@ final class CheckoutController extends AbstractController
     public function place(Request $request, #[CurrentUser] User $user, #[MapRequestPayload] PlaceOrderPayload $payload): Response
     {
         $this->denyUnlessCsrfValid($request, 'commande-confirmer');
+        $this->denyUnlessWithinRateLimit($this->commandeLimiter, (string) $user->getId());
 
         try {
             $order = $this->checkout->placeOrder($user, $payload);

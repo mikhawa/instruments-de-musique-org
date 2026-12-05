@@ -118,7 +118,7 @@ final class OrderWorkflowTest extends IntegrationTestCase
 
         foreach ([OrderTransition::Checkout, OrderTransition::Pay, OrderTransition::Ship, OrderTransition::Refund] as $transition) {
             $contexte = OrderTransition::Pay === $transition
-                ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]
+                ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]
                 : [];
             $this->workflow()->transition($order, $transition, $contexte);
         }

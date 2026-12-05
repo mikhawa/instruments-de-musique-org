@@ -44,6 +44,7 @@ final class PaymentController extends AbstractController
         return $this->render('payment/show.html.twig', [
             'order' => $order,
             'shortages' => $this->stock->previewShortages($order),
+            'gatewayName' => $this->gateway->getName(),
         ]);
     }
 

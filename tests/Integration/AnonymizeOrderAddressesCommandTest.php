@@ -115,7 +115,7 @@ final class AnonymizeOrderAddressesCommandTest extends IntegrationTestCase
         // Une commande non payée purgée est annulée : « pay » est de toute façon impossible, la garde couvre le cas.
         $order = $this->relire($id);
         $this->expectException(NotEnabledTransitionException::class);
-        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]);
+        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]);
     }
 
     public function testLaGardePayBloqueUneCommandeEnAttenteAuxAdressesAnonymisees(): void
@@ -125,7 +125,7 @@ final class AnonymizeOrderAddressesCommandTest extends IntegrationTestCase
         $this->em()->flush();
 
         $this->expectException(NotEnabledTransitionException::class);
-        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]);
+        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]);
     }
 
     public function testCommandesDejaAnonymiseesNeSontPasRetouchees(): void

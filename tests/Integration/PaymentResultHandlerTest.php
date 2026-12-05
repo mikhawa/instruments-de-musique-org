@@ -184,7 +184,7 @@ final class PaymentResultHandlerTest extends IntegrationTestCase
 
     public function testCommandeInconnueRenvoieUnknownOrderSansException(): void
     {
-        $traitement = $this->handler()->handle(PaymentResult::succeeded('fake', 'FAKE-X', Uuid::v7()));
+        $traitement = $this->handler()->handle(PaymentResult::succeeded('fake', 'FAKE-X', Uuid::v7(), 100, 'EUR'));
 
         self::assertSame(PaymentOutcome::UnknownOrder, $traitement->outcome);
         self::assertNull($traitement->order);
@@ -382,7 +382,7 @@ final class PaymentResultHandlerTest extends IntegrationTestCase
         $workflow = self::getContainer()->get(OrderWorkflow::class);
 
         try {
-            $workflow->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-FILET', $order->getId())]);
+            $workflow->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-FILET', $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]);
             self::fail('Le filet doit lever InsufficientStockException.');
         } catch (\App\Inventory\InsufficientStockException) {
             // attendu : rollback complet
@@ -400,7 +400,7 @@ final class PaymentResultHandlerTest extends IntegrationTestCase
         $order = $this->passerCommande(null, OrderStatus::PendingPayment, $produit, 3);
         $this->connection()->executeStatement('UPDATE product SET stock = 0 WHERE slug = :s', ['s' => $produit->getSlug()]);
         try {
-            self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-FILET-2', $order->getId())]);
+            self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-FILET-2', $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]);
             self::fail('Le filet doit lever InsufficientStockException.');
         } catch (\App\Inventory\InsufficientStockException) {
             // rollback : l'EntityManager est fermé, on repart d'un noyau neuf (comme une nouvelle requête).
@@ -409,7 +409,7 @@ final class PaymentResultHandlerTest extends IntegrationTestCase
         self::ensureKernelShutdown();
         self::bootKernel();
 
-        $traitement = $this->handler()->handle(PaymentResult::succeeded('fake', 'FAKE-RETRY', $order->getId()));
+        $traitement = $this->handler()->handle(PaymentResult::succeeded('fake', 'FAKE-RETRY', $order->getId(), $order->getTotalInclVatInCents(), 'EUR'));
 
         self::assertSame(PaymentOutcome::OutOfStock, $traitement->outcome);
         self::assertSame('cancelled', (string) $this->connection()->fetchOne('SELECT status FROM orders WHERE id = :id', ['id' => $order->getId()->toBinary()]));

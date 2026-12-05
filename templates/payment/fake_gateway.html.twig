@@ -3,9 +3,7 @@
 {% block title %}Passerelle de paiement simulée | Instruments de musique{% endblock %}
 
 {% block body %}
-    <p class="alert alert-warning" role="alert" style="text-align:center;font-weight:bold">
-        Paiement simulé — aucun débit réel
-    </p>
+    {{ include('payment/_fake_banner.html.twig') }}
 
     <h1>Passerelle de paiement (simulation)</h1>
 

@@ -43,6 +43,10 @@ final class OrderPaymentRecorder implements EventSubscriberInterface
             throw new \LogicException('La transition « pay » exige un paiement réussi pour cette commande.');
         }
 
+        if ($result->amountInCents !== $order->getTotalInclVatInCents() || 'EUR' !== $result->currency) {
+            throw new \LogicException('Le montant ou la devise du paiement ne correspond pas à la commande.');
+        }
+
         $order->recordPayment($result->gateway, $result->transactionReference, $this->clock->now());
     }
 }

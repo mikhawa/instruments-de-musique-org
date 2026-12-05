@@ -82,7 +82,7 @@ trait CreeDesCommandes
         }
         foreach ($chemin as $transition) {
             $contexte = OrderTransition::Pay === $transition
-                ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]
+                ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]
                 : [];
             $workflow->transition($order, $transition, $contexte);
         }

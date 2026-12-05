@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Dto\FakePaymentPayload;
 use App\Entity\Order;
+use App\Entity\User;
 use App\Enum\OrderStatus;
 use App\Payment\Fake\FakePaymentGateway;
 use App\Payment\PaymentGatewayInterface;
@@ -15,12 +16,15 @@ use App\Payment\PaymentResultHandler;
 use App\Security\Voter\OrderVoter;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -31,11 +35,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class FakePaymentController extends AbstractController
 {
     use CsrfProtectedTrait;
+    use RateLimitedTrait;
 
     public function __construct(
         private readonly PaymentGatewayInterface $gateway,
         private readonly FakePaymentGateway $fake,
         private readonly PaymentResultHandler $handler,
+        #[Autowire(service: 'limiter.paiement_factice')]
+        private readonly RateLimiterFactoryInterface $fakePaymentLimiter,
     ) {
     }
 
@@ -54,10 +61,11 @@ final class FakePaymentController extends AbstractController
 
     #[Route('', name: 'app_fake_payment_submit', methods: ['POST'])]
     #[IsGranted(OrderVoter::PAY, 'order', statusCode: Response::HTTP_NOT_FOUND)]
-    public function submit(Request $request, #[MapEntity] Order $order, #[MapRequestPayload] FakePaymentPayload $payload): Response
+    public function submit(Request $request, #[CurrentUser] User $user, #[MapEntity] Order $order, #[MapRequestPayload] FakePaymentPayload $payload): Response
     {
         $this->denyUnlessFakeGateway();
         $this->denyUnlessCsrfValid($request, 'paiement-factice-'.$order->getId());
+        $this->denyUnlessWithinRateLimit($this->fakePaymentLimiter, (string) $user->getId());
 
         $scenario = $payload->scenario ?? throw new \LogicException('Scénario absent malgré la validation.');
         $handling = $this->handler->handle($this->fake->simulate($order, $scenario));
@@ -111,6 +119,8 @@ final class FakePaymentController extends AbstractController
         if (!$this->gateway instanceof FakePaymentGateway) {
             throw $this->createNotFoundException();
         }
+
+        $this->fake->assertAllowed();
     }
 
     private function redirectNotPayable(Order $order): RedirectResponse
