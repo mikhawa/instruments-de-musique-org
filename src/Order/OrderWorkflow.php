@@ -42,6 +42,12 @@ final class OrderWorkflow
             throw new \LogicException('Une transition de commande doit s\'exécuter dans une transaction active.');
         }
 
+        foreach (array_keys($context) as $key) {
+            if (str_starts_with((string) $key, 'workflow_disable_')) {
+                throw new \LogicException(\sprintf('La clé de contexte « %s » est interdite : elle sauterait des écouteurs (stock, email).', $key));
+            }
+        }
+
         $this->orderProcess->apply($order, $transition->value, $context);
     }
 

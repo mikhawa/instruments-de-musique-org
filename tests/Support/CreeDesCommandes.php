@@ -18,6 +18,8 @@ use App\Factory\UserFactory;
 use App\Order\OrderBuilder;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
+use App\Payment\PaymentResult;
+use Symfony\Component\Uid\Ulid;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -53,7 +55,7 @@ trait CreeDesCommandes
      * puis la conduit à l'état voulu uniquement par les transitions du workflow.
      * Un état « cart » n'est pas atteignable par transition : la commande est alors simplement persistée.
      */
-    protected function passerCommande(?User $user = null, OrderStatus $etat = OrderStatus::PendingPayment, ?Product $produit = null): Order
+    protected function passerCommande(?User $user = null, OrderStatus $etat = OrderStatus::PendingPayment, ?Product $produit = null, int $quantite = 2): Order
     {
         $container = self::getContainer();
         $em = $container->get(EntityManagerInterface::class);
@@ -64,7 +66,7 @@ trait CreeDesCommandes
         $adresse = AddressFactory::createOne(['user' => $user]);
         $produit ??= ProductFactory::createOne(['priceExclVatInCents' => 1999, 'stock' => 10]);
 
-        $order = $container->get(OrderBuilder::class)->build($user, $adresse, $adresse, [new CartLine($produit, 2)]);
+        $order = $container->get(OrderBuilder::class)->build($user, $adresse, $adresse, [new CartLine($produit, $quantite)]);
         $em->persist($order);
 
         $chemin = match ($etat) {
@@ -79,7 +81,10 @@ trait CreeDesCommandes
             $em->flush();
         }
         foreach ($chemin as $transition) {
-            $workflow->transition($order, $transition);
+            $contexte = OrderTransition::Pay === $transition
+                ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]
+                : [];
+            $workflow->transition($order, $transition, $contexte);
         }
 
         return $order;

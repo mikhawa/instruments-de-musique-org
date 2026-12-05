@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Product;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -61,5 +62,72 @@ class ProductRepository extends ServiceEntityRepository
             ->setParameter('slugs', $slugs)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Niveaux de stock par slug, lus SANS verrou (SQL natif).
+     *
+     * @param list<string> $slugs
+     *
+     * @return array<string, int>
+     */
+    public function findStockLevels(array $slugs): array
+    {
+        return $this->readStockLevels($slugs, false);
+    }
+
+    /**
+     * Niveaux de stock par slug, avec verrou de ligne (FOR UPDATE, slugs triés).
+     *
+     * @param list<string> $slugs
+     *
+     * @return array<string, int>
+     *
+     * @throws \LogicException hors transaction
+     */
+    public function lockStockLevels(array $slugs): array
+    {
+        if (!$this->getEntityManager()->getConnection()->isTransactionActive()) {
+            throw new \LogicException('Le verrouillage du stock exige une transaction active.');
+        }
+
+        return $this->readStockLevels($slugs, true);
+    }
+
+    /**
+     * Décrémente le stock si la quantité est disponible (UPDATE conditionnel) ; false si aucune ligne n'est modifiée.
+     */
+    public function decrementStock(string $slug, int $quantity): bool
+    {
+        if ($quantity < 1) {
+            throw new \InvalidArgumentException('La quantité à retirer doit être positive.');
+        }
+
+        $modifiees = $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE product SET stock = stock - :q WHERE slug = :s AND stock >= :q',
+            ['q' => $quantity, 's' => $slug],
+        );
+
+        return 1 === $modifiees;
+    }
+
+    /**
+     * @param list<string> $slugs
+     *
+     * @return array<string, int>
+     */
+    private function readStockLevels(array $slugs, bool $lock): array
+    {
+        if ([] === $slugs) {
+            return [];
+        }
+
+        $sql = 'SELECT slug, stock FROM product WHERE slug IN (:slugs) ORDER BY slug'.($lock ? ' FOR UPDATE' : '');
+        $levels = [];
+        foreach ($this->getEntityManager()->getConnection()->fetchAllKeyValue($sql, ['slugs' => $slugs], ['slugs' => ArrayParameterType::STRING]) as $slug => $stock) {
+            $levels[(string) $slug] = (int) $stock;
+        }
+
+        return $levels;
     }
 }
