@@ -12,6 +12,43 @@ Tous les instruments de musique du monde, présentations, histoire, vente en lig
   - phpMyAdmin : http://localhost:8080
   - Mailpit (Emails) : http://localhost:8025
 
+## Raccourcis
+
+Tous créés depuis la commande `nano ~/.bashrc` dans 
+
+### WSL
+
+```bash
+alias uphp='docker compose exec php sh'
+alias dphp='docker compose exec -it php bash'
+alias dup='docker compose up -d --build'
+alias ddo='docker compose down'
+```
+
+### Image Docker PHP en dev
+
+Attention doit être ajouté à l'image PHP via `docker`, demandé à l'IA.
+
+```bash
+alias pbc='php bin/console'
+alias pbcc='php bin/console cache:clear'
+alias fl='php bin/console doctrine:fixtures:load --group=app --no-interaction'
+alias asset='php bin/console cache:clear --env=dev && php bin/console importmap:install && php bin/console asset-map:compile --env=dev'
+alias lint='php bin/console lint:twig templates/ && php bin/console lint:yaml config/ && php bin/console lint:container'
+```
+
+### GIT (Windows)
+
+```bash
+alias gs='git status'
+alias ga='git add .'
+alias gc='git commit'
+alias gps='git push'
+alias gpu='git pull'
+alias gr='git remote -v'
+alias gb='git branch'
+alias gf='git fetch --all'
+```
 
 ## Liste des commandes claudes
 
