@@ -4,9 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 21:08, branche `feature/10-paiement-factice` (code commité jusqu'à `a8c7a2d` ; non commités : `src/Story/DemoStory.php`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_21-08_*`). **Étape 10 : lots 1 à 6 faits**, `verificateur` OK (378 tests) ; parcours de bout en bout vérifié en dev. Démo : `CMD-2026-000003` payée (BE), `CMD-2026-000004` expédiée (FR), via `PaymentResultHandler`. Rappels : toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL) ; chaque `pay` décrémente le stock ; emails comptés dans `messenger_messages` en test (pas `assertEmailCount`) ; `docker compose restart worker` après modification du code ou des gabarits d'email.
+2026-12-05 21:32, branche `feature/10-paiement-factice` (code et tests commités jusqu'à `da9553c` ; non commités : `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_21-32_*`). **Étape 10 : lots 1 à 7 faits** ; 500 tests / 4470 assertions verts (suite ≈ 9 min) ; parcours de bout en bout vérifié en dev. Démo : `CMD-2026-000003` payée (BE), `CMD-2026-000004` expédiée (FR). Rappels : toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL) ; chaque `pay` décrémente le stock ; emails comptés dans `messenger_messages` en test (trait `tests/Support/LitLesEmailsEnFile.php`) ; `docker compose restart worker` après modification du code ou des gabarits d'email.
 
-**Prochaine action :** lot 7 (`testeur` : §7.1 à §7.3 du plan — unitaires, intégration dont concurrence sur le dernier exemplaire, fonctionnels des 3 scénarios, rendu des gabarits d'email, commandes de démo payée / expédiée), puis 8 (`auditeur-securite`), 9 (`verificateur`), 10 (`redacteur-docs`).
+**Prochaine action :** lot 8 en cours (`auditeur-securite`), puis correctifs éventuels, lot 9 (`verificateur`, pas encore passé sur le lot 7), lot 10 (`redacteur-docs` : `database-schema.md`), puis cocher l'étape 10 dans `PLAN.md`.
 
 ## À faire
 
@@ -61,6 +61,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - Panier : le compteur d'en-tête (`CartService::count()`) lit la session sans base, il peut compter un produit dépublié jusqu'au prochain affichage du panier ; les entrées de session invalides sont ignorées mais pas effacées tant qu'aucune écriture n'a lieu. Sans gravité.
 
 - nginx résout `php:9000` une seule fois au démarrage : si le conteneur `php` est recréé (nouvelle IP), nginx renvoie 502 (vu le 2026-12-05, IP reprise par `worker`) → `docker compose restart nginx` ; correctif durable à faire par `devops` (`resolver 127.0.0.11` + variable dans `fastcgi_pass`).
+- Tests : suite complète ≈ 9 min depuis l'étape 10 ; `PaiementConcurrenceTest` (groupe `concurrence`, deux processus, attente de 3 s) à surveiller en CI.
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
 - Dashboard EasyAdmin à créer (`make:admin:dashboard`) avec les premiers CRUD.
