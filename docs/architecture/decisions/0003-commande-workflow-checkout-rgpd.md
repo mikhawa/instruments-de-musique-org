@@ -1,7 +1,7 @@
 # 0003 — Commande : workflow `order_process`, passage de commande, stock, RGPD
 
 - **Date :** 2026-12-05
-- **Statut :** accepté — complète l'[ADR 0002](0002-adresses-tva-port-numerotation-rgpd.md)
+- **Statut :** accepté — complète l'[ADR 0002](0002-adresses-tva-port-numerotation-rgpd.md) ; **§6 modifié par l'[ADR 0004](0004-paiement-factice-stock-email.md)** : une rupture au paiement annule la commande d'office, au lieu de la laisser en `pending_payment`
 - **Plan d'implémentation :** [`docs/architecture/plans/etape-09-commande.md`](../plans/etape-09-commande.md)
 
 ## Contexte

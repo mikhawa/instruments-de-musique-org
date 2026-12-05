@@ -1,7 +1,7 @@
 # 0004 — Paiement : passerelle abstraite, paiement factice, stock au paiement, email de confirmation
 
 - **Date :** 2026-12-05
-- **Statut :** proposé — complète l'[ADR 0003](0003-commande-workflow-checkout-rgpd.md) ; les points marqués « à trancher » sont listés en fin de document
+- **Statut :** accepté (réponses de l'humain du 2026-12-05, en fin de document) — complète l'[ADR 0003](0003-commande-workflow-checkout-rgpd.md) et en **modifie le §6** : une rupture au paiement annule la commande d'office, elle ne la laisse plus en `pending_payment`
 - **Plan d'implémentation :** [`docs/architecture/plans/etape-10-paiement.md`](../plans/etape-10-paiement.md)
 
 ## Contexte
@@ -47,9 +47,18 @@ Contraintes déjà établies :
   1. `refresh($order, PESSIMISTIC_WRITE)`. Cela sérialise le paiement avec l'annulation (`CustomerOrderCanceller`), l'anonymisation de compte (`AccountAnonymizer`) et un double clic ;
   2. statut `paid`, `shipped` ou `refunded` → `AlreadyPaid`, sans écriture. C'est l'idempotence : double clic, ou webhook rejoué. Si la référence de transaction diffère, un avertissement est journalisé (double encaissement à rembourser, cas réel avec Stripe) ;
   3. `!OrderWorkflow::can($order, Pay)` → `NotPayable`. Cela couvre une commande annulée ou dont les adresses sont anonymisées (garde `guard.pay` existante, inchangée) ;
-  4. **pré-contrôle du stock sous verrou** : `SELECT slug, stock FROM product WHERE slug IN (…) ORDER BY slug FOR UPDATE`. Les quantités sont regroupées par produit. On verrouille par slug croissant, pour éviter les interblocages entre deux paiements qui partagent des produits. Une ligne dont le produit a été supprimé (`OrderItem.product` à `NULL`) compte comme une rupture. En cas de rupture, l'issue est `OutOfStock` avec la liste des ruptures. La commande **reste `pending_payment`**, conformément à l'ADR 0003 §6. Aucune exception : la transaction se valide sans aucune écriture, et les verrous sont relâchés ;
+  4. **pré-contrôle du stock sous verrou** : `SELECT slug, stock FROM product WHERE slug IN (…) ORDER BY slug FOR UPDATE`. Les quantités sont regroupées par produit. On verrouille par slug croissant, pour éviter les interblocages entre deux paiements qui partagent des produits. Une ligne dont le produit a été supprimé (`OrderItem.product` à `NULL`) compte comme une rupture. Un produit **dépublié** mais en stock n'en est pas une : la vente est honorée.
+
+     En cas de rupture, la commande est **annulée d'office, dans la même transaction**, par `OrderWorkflow::apply($order, Cancel, ['cancel_reason' => 'out_of_stock'])` (décision de l'humain, 2026-12-05). Pourquoi dans la même transaction :
+     - la commande est déjà verrouillée et son statut vient d'être relu : aucun paiement ni aucune annulation concurrents ne peuvent s'intercaler entre le constat et l'annulation ;
+     - `cancel` est toujours possible depuis `pending_payment` (aucune garde sur `cancel`) ;
+     - aucune exception : l'EntityManager reste ouvert et le `flush()` de `wrapInTransaction()` valide l'annulation ;
+     - une transaction séparée (comme `CustomerOrderCanceller`) relâcherait le verrou entre les deux étapes et obligerait à tout revérifier.
+
+     L'issue est `OutOfStock`, qui signifie : « rupture constatée, commande annulée ». Elle porte la liste des ruptures. Le stock n'est pas touché, et aucun email de confirmation n'est mis en file ;
   5. `OrderWorkflow::apply($order, Pay, ['payment' => $result])` → `Paid`.
-- Le pré-contrôle ne remplace pas l'`UPDATE` conditionnel, il le rend infaillible dans le chemin nominal. Les lignes `product` restent verrouillées jusqu'au commit, donc l'`UPDATE … WHERE stock >= q` du subscriber réussit forcément. Si un autre code appelle `OrderWorkflow::transition($order, Pay, …)` sans passer par le handler, l'`UPDATE` reste le dernier filet. Il lève alors `InsufficientStockException` : rollback complet, EntityManager fermé, erreur 500. C'est acceptable, car ce chemin n'est pas nominal.
+- Le pré-contrôle ne remplace pas l'`UPDATE` conditionnel : il le rend infaillible dans le chemin nominal. Les lignes `product` restent verrouillées jusqu'au commit, donc l'`UPDATE … WHERE stock >= q` du subscriber réussit forcément. Si un autre code appelle `OrderWorkflow::transition($order, Pay, …)` sans passer par le handler, l'`UPDATE` reste le dernier filet. Il lève alors `InsufficientStockException` : rollback complet, EntityManager fermé, erreur 500. C'est acceptable, car ce chemin n'est pas nominal. **Le filet n'annule pas la commande** : après le rollback, l'EntityManager est fermé, et il faudrait `resetManager()` puis une nouvelle transaction dans la même requête. La commande reste `pending_payment`. Le prochain passage par le handler (nouvelle tentative du client, ou webhook rejoué) constatera la rupture au pré-contrôle et l'annulera.
+- *Écarté par l'humain — laisser la commande en `pending_payment` sur rupture* (recommandation initiale, conforme à l'ADR 0003 §6) : l'annulation d'office est plus nette pour le client, et évite des commandes impayables en attente jusqu'à la purge RGPD.
 - *Écarté — laisser l'`UPDATE` échouer et attraper l'exception (ADR 0003, « Conséquences »)* : l'EntityManager serait fermé au milieu de la requête. Il faudrait `resetManager()` pour afficher ou journaliser quoi que ce soit, et un `Order` resterait en mémoire au statut `paid` sans l'être en base.
 - *Écarté — contrôle du stock dans une garde `guard.pay`* : les gardes sont aussi évaluées par `can()` et `enabledTransitions()` (affichage, futur back-office). Un `SELECT … FOR UPDATE` dans une garde poserait des verrous en lecture de page. Et un refus de garde ne transporte pas proprement la liste des ruptures.
 
@@ -104,17 +113,20 @@ C'est un *outbox* transactionnel sans code supplémentaire. Si `pay` est annulé
 ## Conséquences
 
 - Une commande `paid` porte toujours `payment_gateway`, `payment_reference` et `paid_at` (garanti par l'écouteur `transition.pay` et par les `CHECK`). Les aides de test et `DemoStory` qui appliquent `pay` doivent fournir un `PaymentResult`.
-- Le stock d'un produit ne baisse qu'au paiement. Deux commandes `pending_payment` peuvent viser le même dernier exemplaire. La première payée l'obtient, la seconde reçoit `OutOfStock` et reste `pending_payment` : le client peut l'annuler, ou la payer après réassort.
+- Le stock d'un produit ne baisse qu'au paiement. Deux commandes `pending_payment` peuvent viser le même dernier exemplaire : la première payée l'obtient, la seconde reçoit `OutOfStock` et passe en **`cancelled`**. Le client le voit immédiatement par un message, et le numéro de commande est conservé. Un réassort ultérieur ne la rouvre pas : le client repasse commande. La purge RGPD des commandes jamais payées (statut `cancelled`) s'applique ensuite normalement.
+- **Pas d'email d'annulation à l'étape 10.** Le client voit le résultat immédiatement à l'écran (passerelle factice synchrone), et les autres annulations (client, abandon, RGPD) n'envoient pas d'email non plus. Il deviendra nécessaire avec Stripe, où le résultat arrive par webhook, hors de la présence du client. On l'ajoutera alors par un écouteur `completed.cancel` qui lit `cancel_reason` dans le contexte (déjà transmis), sans toucher au handler.
 - Les paiements qui partagent un produit sont sérialisés sur les lignes `product` le temps de leur transaction. Le verrouillage par slug croissant évite les interblocages.
 - Avec une vraie passerelle qui encaisse avant notre transaction, `OutOfStock`, `NotPayable` (commande annulée entre-temps) ou un double encaissement imposent un remboursement. Ces cas sont journalisés en avertissement. Leur traitement (remboursement automatique, ou capture différée : autoriser, puis capturer seulement après `Paid`) sera décidé au passage à Stripe.
 - Les emails exigent un worker Messenger : service `worker` dans `compose.yaml` en dev, et supervision à prévoir en préproduction.
 - `refund` ne restitue pas le stock (retour physique à constater d'abord) : hors périmètre.
 - Une migration, avec deux `CHECK` écrits à la main ; `database-schema.md` est à mettre à jour.
 
-## À trancher par l'humain
+## Réponses de l'humain (2026-12-05)
 
-1. Rupture au paiement : la commande reste `pending_payment` (recommandé, conforme à l'ADR 0003), ou elle est annulée automatiquement ?
-2. Produit dépublié entre la commande et le paiement : honorer la vente si le stock suffit (recommandé), ou refuser ?
-3. Paiement factice autorisé hors dev (préproduction de démonstration), avec bandeau : oui (recommandé, c'est le but de la sandbox) ?
-4. Worker Messenger en service Docker `worker` (recommandé), ou transport `sync` en dev ?
-5. Adresse d'expédition des emails (`MAILER_SENDER`, valeur par défaut proposée : `Instruments de musique <boutique@example.test>`).
+1. **Rupture au paiement : annulation d'office** (contraire à la recommandation initiale). La commande passe en `cancelled` par `cancel`, dans la transaction du pré-contrôle, et l'issue `OutOfStock` est accompagnée d'un message au client. Le filet `completed.pay` n'annule pas, comme expliqué au §2.
+2. **Produit dépublié mais stock suffisant : la vente est honorée.**
+3. **Paiement factice autorisé hors dev** (préproduction de démonstration), avec le bandeau permanent « Paiement simulé — aucun débit réel ».
+4. **Emails en dev** : service Docker `worker`, Messenger `async`.
+5. **Expéditeur** : paramètre `app.mailer.sender` (variable `MAILER_SENDER`), valeur par défaut `Instruments de musique <boutique@example.test>`.
+
+L'email d'annulation n'est pas exigé. Recommandation : ne pas l'envoyer à l'étape 10 (voir « Conséquences »).

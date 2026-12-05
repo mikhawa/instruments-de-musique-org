@@ -15,7 +15,7 @@
   - CRUD EasyAdmin des commandes, avec `ship` et `refund` depuis l'admin (étape 11) ;
   - expiration automatique des commandes impayées (déjà couverte par la purge RGPD) ;
   - facture PDF (numérotation des factures non tranchée).
-- **Prérequis :** les points 1 à 5 de la section « À trancher » ont une recommandation par défaut, que le plan applique. Une réponse différente de l'humain ne touche que les lots 2, 4 et 5.
+- **Prérequis :** aucun. Les cinq questions ont été tranchées par l'humain le 2026-12-05 (voir « Réponses de l'humain » en fin de plan) et le plan les intègre. En particulier, une rupture au paiement **annule la commande d'office**.
 
 ## 0. Invariants et règles transverses
 
@@ -41,6 +41,7 @@
 | *(setMarking : statut `paid`)* | | | |
 | `workflow.order_process.completed.pay` | `OrderPaidSubscriber::withdrawStock` (priorité 10) | `UPDATE … WHERE stock >= q` par produit ; 0 ligne → `InsufficientStockException` (filet) | **10** |
 | `workflow.order_process.completed.pay` | `OrderPaidSubscriber::sendConfirmation` (priorité 0) | `TemplatedEmail` → transport `async` Doctrine, inséré dans la transaction | **10** |
+| `workflow.order_process.completed.cancel` | — (aucun email à l'étape 10) | le contexte `cancel_reason = 'out_of_stock'` est transmis lors d'une annulation sur rupture, pour un futur email | — |
 
 ### 0.3 Schéma
 
@@ -107,7 +108,7 @@ ALTER TABLE orders ADD CONSTRAINT chk_orders_paid_status CHECK (
 | `src/Payment/PaymentGatewayInterface.php` | créé | `getName(): string` ; `start(Order $order): string` (URL ; aucune écriture en base) |
 | `src/Payment/PaymentStatus.php` | créé | `enum PaymentStatus: string` : `Succeeded = 'succeeded'`, `Declined = 'declined'`, `Abandoned = 'abandoned'` |
 | `src/Payment/PaymentResult.php` | créé | `final readonly class` : `string $gateway`, `Uuid $orderId`, `PaymentStatus $status`, `string $transactionReference`, `?string $message = null` ; `const CONTEXT_KEY = 'payment'` ; fabriques `succeeded()`, `declined()`, `abandoned()` ; le constructeur refuse une référence vide |
-| `src/Payment/PaymentOutcome.php` | créé | `enum` sans valeur : `Paid`, `AlreadyPaid`, `Declined`, `OutOfStock`, `NotPayable`, `Cancelled`, `AlreadyCancelled`, `NotCancellable`, `UnknownOrder` |
+| `src/Payment/PaymentOutcome.php` | créé | `enum` sans valeur : `Paid`, `AlreadyPaid`, `Declined`, `OutOfStock` (docblock : « rupture constatée, commande **annulée d'office** »), `NotPayable`, `Cancelled`, `AlreadyCancelled`, `NotCancellable`, `UnknownOrder` |
 | `src/Payment/PaymentHandling.php` | créé | `final readonly class` : `PaymentOutcome $outcome`, `?Order $order`, `list<StockShortage> $shortages = []` |
 | `src/Payment/PaymentResultHandler.php` | créé | point d'entrée unique du résultat (2.2) |
 | `src/Payment/Fake/FakePaymentGateway.php` | créé | `#[AsAlias(PaymentGatewayInterface::class)]` ; `getName()` = `'fake'` ; `start()` = URL absolue de `app_fake_payment` ; `simulate(Order, FakePaymentScenario): PaymentResult` (référence `FAKE-` + `Ulid` : 31 caractères, nouvelle à chaque appel) |
@@ -151,9 +152,14 @@ final class PaymentResultHandler
    1. `refresh($order, LockMode::PESSIMISTIC_WRITE)` ;
    2. statut `Paid`, `Shipped` ou `Refunded` → `AlreadyPaid`. Si la référence diffère de `getPaymentReference()`, journal `warning` « double encaissement à rembourser » ;
    3. `!$this->workflow->can($order, OrderTransition::Pay)` → `NotPayable`. Si le statut est `Cancelled`, journal `warning` « paiement reçu pour une commande annulée » ;
-   4. `$shortages = $this->stock->lockAndFindShortages($order)`. Si non vide → `OutOfStock` avec les ruptures (journal `notice`). La commande reste `pending_payment` (voir « À trancher », point 1) ;
+   4. `$shortages = $this->stock->lockAndFindShortages($order)`. Si la liste n'est pas vide, **annulation d'office dans la même transaction** (décision de l'humain) :
+      - `$this->workflow->apply($order, OrderTransition::Cancel, [self::CANCEL_REASON_KEY => 'out_of_stock'])`, avec `CANCEL_REASON_KEY = 'cancel_reason'`. La commande est déjà verrouillée et vient d'être relue `pending_payment`, et `cancel` n'a pas de garde : la transition est toujours possible (sinon, `\LogicException` : invariant violé) ;
+      - renvoyer `OutOfStock` avec les ruptures, sans exception. Le `flush()` de `wrapInTransaction()` valide l'annulation, et l'EntityManager reste ouvert ;
+      - journal `notice` (UUID, référence, slugs en rupture) ;
+      - stock intact, aucun email en file ;
    5. `$this->workflow->apply($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => $result])` → `Paid` (journal `info`).
 5. Les exceptions inattendues (SQL, `InsufficientStockException`, `LogicException`) remontent : rollback, puis 500.
+6. **Rupture détectée par le filet** (`InsufficientStockException` levée par `completed.pay`, seulement si `pay` a été appliquée sans passer par le handler) : rollback de `pay`, EntityManager fermé, **pas d'annulation** dans la même requête (il faudrait `resetManager()`). La commande reste `pending_payment`. Le prochain passage par le handler constatera la rupture et l'annulera. Voir ADR 0004 §2.
 
 ### 2.3 `App\Inventory\StockKeeper`
 
@@ -181,7 +187,7 @@ final class StockKeeper
 }
 ```
 
-- Un produit **dépublié** mais en stock reste vendable : la vente est honorée (« À trancher », point 2). Pour changer cela, il suffirait d'ajouter `is_published` à la lecture et de compter le produit comme « plus en vente ».
+- Un produit **dépublié** mais en stock reste vendable : la vente est honorée (décision de l'humain, 2026-12-05). `StockKeeper` ne lit donc pas `is_published`.
 - Un produit **supprimé** (`OrderItem::getProduct() === null`) est toujours une rupture (`available = 0`, « n'est plus en vente »).
 - L'`UPDATE` passe par DBAL : il ne touche pas `product.updated_at`, car un mouvement de stock n'est pas une modification éditoriale. Les entités `Product` déjà chargées gardent l'ancien stock en mémoire. C'est sans risque, puisque l'ORM n'écrit que les champs modifiés. Les tests doivent faire `clear()` ou relire en SQL.
 
@@ -287,7 +293,7 @@ Ordre des contrôles dans `submit` : passerelle (404), voter (404), CSRF (403), 
 | `Paid` | `success` « Paiement accepté : commande %s payée. Un email de confirmation vous a été envoyé. » | `app_account_order_show` |
 | `AlreadyPaid` | `info` « Cette commande est déjà payée. » | `app_account_order_show` |
 | `Declined` | `error` « Paiement refusé : fonds insuffisants. Aucun montant n'a été débité. » | `app_checkout_payment` (« retour au checkout », CLAUDE.md §4.5) |
-| `OutOfStock` | `error` « Paiement impossible : un article n'est plus disponible en quantité suffisante. » puis un flash par `StockShortage::message()`, puis `info` « Votre commande reste en attente : vous pouvez l'annuler. » | `app_checkout_payment` |
+| `OutOfStock` | `error` « Paiement impossible : un article n'est plus disponible en quantité suffisante. », puis un flash `error` par `StockShortage::message()`, puis `info` « Votre commande %s a été annulée. Aucun montant n'a été débité. » | `app_account_order_show` (commande désormais `cancelled` : la page de paiement redirigerait de toute façon) |
 | `NotPayable` | `error` « Cette commande ne peut plus être payée. » | `app_account_order_show` |
 | `Cancelled` | `info` « Paiement abandonné : la commande %s est annulée. » | `app_account_order_show` |
 | `AlreadyCancelled` | `info` « Cette commande est déjà annulée. » | `app_account_order_show` |
@@ -374,10 +380,14 @@ Règles : une seule exécution de `bin/phpunit` à la fois (voir les points ouve
   - **abandon** → `Cancelled` ; puis `AlreadyCancelled` ; abandon sur une commande payée → `NotCancellable` ;
   - **rupture** :
     - produit à stock 1, commande de 2 → `OutOfStock` avec une `StockShortage` (demandé 2, disponible 1) ;
-    - commande restée `pending_payment`, stock intact, 0 email ;
+    - commande **`cancelled`** relue en base, référence conservée, `paid_at` et colonnes de paiement NULL ;
+    - stock intact, 0 email (`messenger_messages` inchangé) ;
     - **`EntityManager::isOpen()` reste vrai** ;
-  - **produit supprimé** après la commande (`OrderItem.product` NULL) → `OutOfStock` (« n'est plus en vente ») ;
-  - **produit dépublié** avec stock suffisant → `Paid` (recommandation, point 2) ;
+    - un second `handle()` succès sur cette commande → `NotPayable`, rien n'est écrit ;
+    - un abandon sur cette commande → `AlreadyCancelled` ;
+  - **rupture partielle** (deux lignes, une seule en rupture) → `OutOfStock` avec une seule `StockShortage`, commande annulée, **aucun** stock décrémenté (pas de paiement partiel) ;
+  - **produit supprimé** après la commande (`OrderItem.product` NULL) → `OutOfStock` (« n'est plus en vente »), commande annulée ;
+  - **produit dépublié** avec stock suffisant → `Paid` (décision de l'humain) ;
   - commande `cancelled`, ou adresses anonymisées → `NotPayable`, rien n'est écrit ;
   - UUID inconnu → `UnknownOrder`.
 - `OrderPaymentRecorderTest` :
@@ -390,7 +400,10 @@ Règles : une seule exécution de `bin/phpunit` à la fois (voir les points ouve
   - regroupement des quantités ;
   - `withdraw()` sur stock insuffisant (appel direct, sans pré-contrôle) → `InsufficientStockException` ;
   - `previewShortages()` sans transaction.
-- `PaiementStockFiletTest` : `OrderWorkflow::transition($order, Pay, contexte valide)` sur un produit dont le stock a été mis à 0 en SQL → `InsufficientStockException`, rollback (statut `pending_payment`, `paid_at` NULL et 0 email après réouverture de l'EM ou relecture par une connexion neuve).
+- `PaiementStockFiletTest` :
+  - `OrderWorkflow::transition($order, Pay, contexte valide)` sur un produit dont le stock a été mis à 0 en SQL → `InsufficientStockException` ;
+  - rollback : statut **`pending_payment`** (le filet n'annule pas), `paid_at` NULL et 0 email, relus après réouverture de l'EM ou par une connexion neuve ;
+  - puis `handle()` succès (kernel ou EM neuf) → `OutOfStock`, commande annulée.
 - `SuppressionsEtContraintesTest` (complément, `CHECK` et index) : par SQL direct,
   - `paid_at` renseigné sur une commande `pending_payment` → violation `chk_orders_paid_status` ;
   - statut `paid` sans `paid_at` → violation ;
@@ -408,7 +421,7 @@ Règles : une seule exécution de `bin/phpunit` à la fois (voir les points ouve
   3. l'enfant appelle `handle()` sur la seconde et doit **attendre** (verrou `FOR UPDATE` sur `product`) ;
   4. le parent valide ; l'enfant affiche `OutOfStock`.
 
-  Attendu en base : stock 0, première commande `paid`, seconde `pending_payment` sans `paid_at`, exactement 1 ligne `messenger_messages`.
+  Attendu en base : stock 0, première commande `paid`, seconde **`cancelled`** sans `paid_at`, exactement 1 ligne `messenger_messages`.
 - `DemoStoryTest` (complément) :
   - statuts des 4 commandes de démo (`pending_payment`, `cancelled`, `paid`, `shipped`) ;
   - payée et expédiée avec `payment_gateway = 'fake'` ;
@@ -430,8 +443,11 @@ Règles : une seule exécution de `bin/phpunit` à la fois (voir les points ouve
   - **dernier exemplaire** :
     1. deux clients ont une commande `pending_payment` sur un produit à stock 1 ;
     2. le premier paie → `paid` ;
-    3. le second paie → redirection vers `/commande/{uuid}/paiement`, flash de rupture avec le nom du produit, statut `pending_payment` ;
-    4. sa page de paiement affiche l'alerte de stock ;
+    3. le second paie → redirection vers `/compte/commandes/{uuid}`, flash de rupture avec le nom du produit et flash « Votre commande … a été annulée » ;
+    4. statut `cancelled`, stock 0, `assertQueuedEmailCount(0)` pour cette requête ;
+    5. le détail n'affiche plus ni « Payer » ni « Annuler » ;
+    6. un GET de `/commande/{uuid}/paiement` et de `/commande/{uuid}/paiement-factice` redirige vers le détail avec un flash ;
+  - **alerte non bloquante** : une commande `pending_payment` dont le stock est tombé à 0 (mis en SQL) affiche l'alerte sur sa page de paiement. Le POST « succès » produit ensuite l'annulation d'office ;
   - **tiers** :
     - GET de la page factice ou de la page de paiement → **404** ;
     - POST avec un jeton valide de sa session (`jetonCsrfDeLaSession()`) → **404**, statut inchangé ;
@@ -459,7 +475,8 @@ Points à examiner en priorité :
 - `start()` ne renvoie qu'une URL générée par le routeur : pas de redirection ouverte ;
 - `scenario` validé par l'enum ;
 - contexte d'email sans donnée superflue, journaux sans données personnelles (UUID et référence seulement) ;
-- conséquence de la passerelle factice active hors dev (« À trancher », point 3) : n'importe quel client peut « payer » ses propres commandes. C'est acceptable seulement pour un démonstrateur, sans valeur réelle.
+- conséquence de la passerelle factice active hors dev (accepté par l'humain pour la préproduction de démonstration) : n'importe quel client peut « payer » ses propres commandes. Vérifier la présence permanente du bandeau « Paiement simulé — aucun débit réel » ;
+- annulation d'office sur rupture : un client ne peut pas faire annuler la commande d'un tiers (voter `PAY` avant tout traitement).
 
 ## Lot 9 — Vérification (`verificateur`)
 
@@ -498,6 +515,9 @@ Contrôles de revue :
 
 - Laisser l'`UPDATE` conditionnel échouer et attraper l'exception : l'EntityManager serait fermé et l'`Order` serait `paid` en mémoire seulement. On préfère un pré-contrôle sous `FOR UPDATE`, l'`UPDATE` restant le filet.
 - Contrôle du stock dans une garde `guard.pay` : verrous posés à chaque `can()` ou `enabledTransitions()`, et ruptures non transportables.
+- Rupture au paiement : commande laissée en `pending_payment` (recommandation initiale) : **écartée par l'humain** au profit de l'annulation d'office.
+- Annulation sur rupture dans une transaction séparée (`CustomerOrderCanceller`) : le verrou serait relâché entre le constat et l'annulation, et il faudrait tout revérifier.
+- Annulation après déclenchement du filet `completed.pay` : l'EntityManager est fermé, et `resetManager()` en cours de requête est fragile.
 - `recordPayment()` appelé par le handler hors transition : une commande pourrait devenir `paid` sans trace.
 - Entité `Payment` / `PaymentAttempt` : superflue pour le factice, à reconsidérer avec Stripe.
 - Email synchrone dans `completed.pay` : un rollback ultérieur laisserait partir l'email, et une panne SMTP bloquerait le paiement. Email envoyé par le handler après commit : contraire à CLAUDE.md §4.4, et l'email peut être perdu.
@@ -507,16 +527,23 @@ Contrôles de revue :
 - `GET` qui démarre le paiement : avec Stripe, un `GET` créerait une session externe (préchargement, robots). On passe par un `POST` + CSRF.
 - Paramètre `PAYMENT_GATEWAY` et fabrique dès maintenant : une seule implémentation, donc un simple alias suffit.
 
-## À trancher par l'humain (recommandation appliquée par défaut dans ce plan)
+## Réponses de l'humain (2026-12-05)
 
-1. **Rupture au paiement.** Recommandé : la commande **reste `pending_payment`** (ADR 0003 §6), avec un message proposant de l'annuler. Le client peut repayer après réassort ; la purge RGPD l'annule au bout de 12 mois. Alternative : annulation automatique dans la même transaction (issue `OutOfStock` + `cancel`), plus nette pour le client, mais un réassort ne servirait plus à rien.
-2. **Produit dépublié entre commande et paiement.** Recommandé : **honorer** la vente si le stock suffit. Le prix est figé, la dépublication est un acte éditorial ; pour retirer un produit défectueux, l'admin met son stock à 0. Alternative : le traiter comme « plus en vente » (une condition dans `StockKeeper`).
-3. **Paiement factice hors dev** (préproduction de démonstration). Recommandé : **oui**, avec le bandeau permanent « Paiement simulé — aucun débit réel » ; c'est l'objet de la sandbox. À revoir avant toute mise en production réelle.
-4. **Remise des emails en dev.** Recommandé : **service Docker `worker`** (lot 5), car le chemin transactionnel est identique à la préproduction. Alternative : `MESSENGER_TRANSPORT_DSN=sync://` en dev. C'est plus simple, mais l'envoi devient synchrone dans la transaction (un rollback n'annule plus l'email) et le comportement diffère de la préproduction.
-5. **Expéditeur des emails** (`MAILER_SENDER`). Valeur proposée : `Instruments de musique <boutique@example.test>`. Un vrai domaine sera à fixer avant la préproduction (SPF / DKIM).
+1. **Rupture au paiement : annulation d'office** (contraire à la recommandation initiale, qui gardait `pending_payment`) :
+   - `cancel` est appliquée dans la transaction du pré-contrôle, sous le verrou de la commande, sans exception (lot 2.2, étape 4) ;
+   - l'issue est `OutOfStock`, au sens « commande annulée » ;
+   - un flash d'erreur par rupture s'affiche, puis « Votre commande … a été annulée. Aucun montant n'a été débité. », avec redirection vers le détail de la commande ;
+   - aucune garde n'est modifiée ;
+   - le filet `completed.pay` n'annule pas (rollback seulement) : la prochaine tentative passe par le handler, qui annule.
+   - **Email d'annulation : non à l'étape 10** (recommandation, l'email n'étant pas exigé). Le client voit le résultat immédiatement, et aucune autre annulation n'envoie d'email. À ajouter avec Stripe (résultat par webhook, hors présence du client) par un écouteur `completed.cancel` lisant `cancel_reason`, déjà transmis.
+2. **Produit dépublié mais stock suffisant : vente honorée.**
+3. **Paiement factice hors dev** (préproduction de démonstration) : **oui**, avec le bandeau permanent « Paiement simulé — aucun débit réel ».
+4. **Emails en dev** : service Docker `worker` (lot 5), Messenger `async`.
+5. **Expéditeur** : paramètre configurable `app.mailer.sender` (variable `MAILER_SENDER`), défaut `Instruments de musique <boutique@example.test>`. Un vrai domaine (SPF / DKIM) sera à fixer avant une préproduction publique.
 
 Les autres points restent ouverts, hors étape :
 
 - remboursement (`refund`) et restitution de stock ;
-- traitement des encaissements orphelins avec Stripe (remboursement automatique ou capture différée) ;
+- traitement des encaissements orphelins avec Stripe (remboursement automatique ou capture différée), qui inclut désormais les annulations d'office après encaissement ;
+- email d'annulation (avec Stripe) ;
 - facture PDF et numérotation des factures (ADR 0002).
