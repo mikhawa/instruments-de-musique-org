@@ -1,0 +1,17 @@
+# Analyse statique (PHPStan) — extensions Symfony et Doctrine chargées
+# automatiquement par phpstan/extension-installer.
+# Lancer : vendor/bin/phpstan analyse (alias « phpstan » dans le conteneur php)
+parameters:
+    level: 8
+    paths:
+        - src
+        - tests
+    tmpDir: var/cache/phpstan
+
+    symfony:
+        # Conteneur compilé en dev : générer avec « php bin/console cache:warmup » si absent
+        containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+        consoleApplicationLoader: tools/phpstan/console-application.php
+
+    doctrine:
+        objectManagerLoader: tools/phpstan/object-manager.php

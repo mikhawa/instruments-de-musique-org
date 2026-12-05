@@ -19,8 +19,11 @@ Tous créés depuis la commande `nano ~/.bashrc` dans
 ### WSL
 
 ```bash
-alias uphp='docker compose exec php sh'
+# Lance Docker
 alias dup='docker compose up -d --build'
+# Rentre dans l'image PHP
+alias uphp='docker compose exec php sh'
+# Arrête Docker
 alias ddo='docker compose down'
 ```
 
@@ -54,7 +57,7 @@ alias dfl='php bin/console doctrine:fixtures:load --no-interaction'
 # --- Tests ---
 alias test='php bin/phpunit --no-coverage'
 alias testv='php bin/phpunit --no-coverage --testdox'
-alias phpstan='vendor/bin/phpstan analyse src --level=8'
+alias phpstan='vendor/bin/phpstan analyse --memory-limit=1G'
 alias csfix='./vendor/bin/php-cs-fixer fix'
 alias php-cs-fixer='./vendor/bin/php-cs-fixer fix'
 alias lint='php bin/console lint:twig templates/ && php bin/console lint:yaml config/ && php bin/console lint:container'
