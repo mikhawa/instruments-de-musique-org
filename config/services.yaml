@@ -13,6 +13,8 @@ parameters:
     # Délai avant anonymisation des adresses des commandes jamais payées (pending_payment, cancelled), en mois depuis
     # leur création ; les commandes pending_payment concernées sont d'abord annulées.
     app.gdpr.unpaid_order_retention_months: 12
+    # Expéditeur des emails (variable d'environnement MAILER_SENDER).
+    app.mailer.sender: '%env(MAILER_SENDER)%'
 
 services:
     # default configuration for services in *this* file

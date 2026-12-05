@@ -1,0 +1,20 @@
+Merci pour votre commande, {{ firstName }}
+
+Votre paiement a bien été reçu pour la commande {{ reference }}.
+Paiement simulé (environnement de démonstration) — aucun débit réel.
+
+{% for item in items %}
+- {{ item.name }} x {{ item.quantity }} : {{ item.lineTotalInclVatInCents|money }} TTC
+{% endfor %}
+
+Livraison TTC : {{ shippingInclVatInCents|money }}
+Total HT : {{ totalExclVatInCents|money }}
+TVA : {{ totalVatInCents|money }}
+Total TTC : {{ totalInclVatInCents|money }}
+
+Adresse de livraison :
+{% for line in shippingAddress %}
+{{ line }}
+{% endfor %}
+
+Consulter ma commande : {{ orderUrl }}
