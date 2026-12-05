@@ -33,7 +33,8 @@ Contraintes déjà établies :
   - un consommateur `#[AsRemoteEventConsumer]` du composant `Webhook` pour Stripe, plus tard.
 
   Chaque canal le convertit en un objet neutre, `App\Payment\PaymentResult` (`final readonly` : passerelle, UUID de la commande, statut `PaymentStatus` `Succeeded` / `Declined` / `Abandoned`, référence de transaction, message). Il le remet ensuite à **un seul service**, `App\Payment\PaymentResultHandler::handle()`.
-- Les contrôleurs du tunnel (`CheckoutController`, `PaymentController`) ne connaissent que l'interface. La passerelle active est choisie par alias de service, piloté par le paramètre `app.payment.gateway` (variable d'environnement `PAYMENT_GATEWAY`, `fake` par défaut). Passer à Stripe ne modifie aucun contrôleur existant.
+- Les contrôleurs du tunnel (`CheckoutController`, `PaymentController`) ne connaissent que l'interface. La passerelle active est fixée par **un alias de service** (`#[AsAlias(PaymentGatewayInterface::class)]` sur `FakePaymentGateway`). Passer à Stripe revient à déplacer cet alias, ou à le faire choisir par variable d'environnement quand il y aura deux implémentations. Aucun contrôleur existant n'est modifié.
+  - *Écarté pour l'instant — paramètre `PAYMENT_GATEWAY` et fabrique* : avec une seule implémentation, ce serait de la configuration morte.
 - Le `FakePaymentController` *est* l'interface utilisateur de la passerelle factice. Il répond **404** si la passerelle active n'est pas `FakePaymentGateway`.
 
 ### 2. Traitement du résultat : verrou, pré-contrôle du stock, résultat sans exception
