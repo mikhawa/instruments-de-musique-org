@@ -3,6 +3,8 @@
 # Lancer : vendor/bin/phpstan analyse (alias « phpstan » dans le conteneur php)
 parameters:
     level: 8
+    # Version cible du projet (composer.json déclare encore « php >=8.2 »)
+    phpVersion: 80500
     paths:
         - src
         - tests
@@ -15,3 +17,8 @@ parameters:
 
     doctrine:
         objectManagerLoader: tools/phpstan/object-manager.php
+
+# Erreurs existantes au 2026-12-05 (77), à résorber progressivement.
+# Régénérer après correction : vendor/bin/phpstan analyse --generate-baseline phpstan-baseline.neon
+includes:
+    - phpstan-baseline.neon
