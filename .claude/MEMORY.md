@@ -4,7 +4,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-04 22:03, branche `feature/08-panier` (arbre propre, tout est commité ; fusion dans `main` à faire par l'humain) : étape 8 terminée (panier en session, composants Live `AddToCartButton` / `CartLive` / `CartCounter`, page `/panier`), 259 tests verts (vérifié par `verificateur`). Une installation sur poste neuf fonctionne désormais sans étape manuelle (`APP_SECRET` de dev dans `.env.dev`, script initdb MariaDB corrigé).
+2026-12-05 08:19, branche `feature/09-commande-and-workflow` : outillage qualité en place (alias bash du conteneur, PHPStan niveau 8 sans baseline, php-cs-fixer, CI « Qualité »), 259 tests verts (vérifié par `verificateur`). Reste à commiter : `CLAUDE.md`, `docs/devops/github-actions.md`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_08-19_*`.
 
 **Prochaine étape : étape 9 de PLAN.md (commande et workflow `order_process`)**, enchaînement `architecte` (Opus) → `dev-symfony` → `migrations` si le schéma change → `testeur` → `verificateur`. Points de départ :
 - `config/packages/workflow.yaml` vaut encore `workflows: null` ; `Order.status` (`enumType` `OrderStatus`) et `setStatus()` `@internal` existent déjà pour le `MethodMarkingStore`.
@@ -21,7 +21,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [ ] Étape 9 : `OrderReferenceSubscriber` (`enter.pending_payment`), `AccountAnonymizer`, `AddressVoter`, commande `app:rgpd:anonymiser-adresses-commandes` (ADR 0002)
 - [ ] Story de commandes de démo, une fois le workflow `order_process` configuré
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
-- [ ] Mettre en place la CI GitHub Actions (préproduction)
+- [x] CI GitHub Actions « Qualité » (PHPStan + php-cs-fixer) — non encore exécutée sur GitHub
+- [ ] Compléter la CI : PHPUnit + MariaDB + migrations, puis préproduction
 
 ## Décisions
 
@@ -46,7 +47,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : authentification — `form_login` + `logout` avec CSRF, `login_throttling` 5 / 15 min, limiteur `inscription` 5 POST / heure / IP (1000 en test) ; locale par défaut `fr` ; `UserChecker` refuse les comptes anonymisés avec la clé `Invalid credentials.` (message identique à un mauvais mot de passe) ; inscription = `ROLE_USER` imposé, domaine `anonyme.invalid` interdit ; `User::__serialize()` remplace le hash par un `crc32c` en session.
 - 2026-12-04 : panier — utilisable sans compte (compte exigé au checkout) ; quantité bornée à `[1, stock]` ; à la lecture, lignes disparues / dépubliées / épuisées retirées et quantités ramenées au stock, avec message ; `CartLine` calcule HT / TVA / TTC comme `OrderItem` (base de l'étape 9) ; pas de frais de port dans le panier (pays inconnu).
 
-- 2026-12-05 : qualité — PHPStan niveau 8 (`src` + `tests`, extensions Symfony et Doctrine via `extension-installer`, chargeurs dans `tools/phpstan/`) avec `phpstan-baseline.neon` (77 erreurs existantes, à résorber puis régénérer) ; php-cs-fixer règles `@Symfony` ; `composer.json` en `php >=8.5`. Alias bash du conteneur php dans `docker/php/bash_aliases`.
+- 2026-12-05 : qualité — PHPStan niveau 8 (`src` + `tests`, extensions Symfony et Doctrine via `extension-installer`, chargeurs dans `tools/phpstan/`), **sans baseline** ; seule exclusion : `doctrine.columnType` / `doctrine.associationType` dans `src/Entity/*` (entités nullables avant persistance, ADR 0001) ; php-cs-fixer règles `@Symfony` ; CI GitHub Actions « Qualité » (`.github/workflows/qualite.yml`, push `main` + PR) ; `composer.json` en `php >=8.5`. Alias bash du conteneur php dans `docker/php/bash_aliases`.
 
 ## Points ouverts
 

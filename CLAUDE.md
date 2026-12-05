@@ -43,6 +43,8 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Surcharger les variables Docker :** copier `.env.docker.dist` en `.env.docker` (non versionné) puis `docker compose --env-file .env.docker up -d`. Le `.env` racine est réservé à Symfony.
 - **Installer une dépendance Composer :** `docker compose exec php composer require <package>`
 - **Linter le conteneur, Twig et YAML :** `docker compose exec php php bin/console lint:container && docker compose exec php php bin/console lint:twig templates/ && docker compose exec php php bin/console lint:yaml config/`
+- **Analyse statique (PHPStan niveau 8, sans baseline) :** `docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G` (alias `phpstan` dans le conteneur ; vérifié en CI)
+- **Style de code (php-cs-fixer, règles `@Symfony`) :** vérifier avec `docker compose exec php vendor/bin/php-cs-fixer fix --dry-run --diff`, corriger avec `docker compose exec php vendor/bin/php-cs-fixer fix` (alias `csfix` ; vérifié en CI)
 - **Migrations :** `docker compose exec php php bin/console make:migration` puis `docker compose exec php php bin/console doctrine:migrations:migrate -n`
 - **Recharger la base de démo (Fixtures Foundry) :** `docker compose exec php php bin/console doctrine:fixtures:load -n`
 - **Vérifier le Workflow de commande** (une fois configuré) : `docker compose exec php php bin/console workflow:dump order_process` (graphe au format DOT ; `debug:config framework workflows` pour la configuration)
@@ -144,5 +146,5 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 - Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD)
 - Architecture : `docs/architecture/overview.md` (à créer)
 - Docker : `docs/devops/docker-setup.md` (à créer)
-- GitHub Actions : `docs/devops/github-actions.md` (à créer)
+- GitHub Actions : `docs/devops/github-actions.md` (workflow « Qualité » : PHPStan + php-cs-fixer)
 - Déploiement VPS : `docs/devops/vps-preprod.md` (à créer)
