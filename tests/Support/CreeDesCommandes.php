@@ -19,8 +19,8 @@ use App\Order\OrderBuilder;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
 use App\Payment\PaymentResult;
-use Symfony\Component\Uid\Ulid;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Uid\Ulid;
 
 /**
  * Création de commandes par le chemin réel (OrderBuilder puis OrderWorkflow), sans HTTP ni session.

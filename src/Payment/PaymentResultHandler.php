@@ -7,6 +7,7 @@ namespace App\Payment;
 use App\Entity\Order;
 use App\Enum\OrderStatus;
 use App\Inventory\StockKeeper;
+use App\Inventory\StockShortage;
 use App\Order\CancellationResult;
 use App\Order\CustomerOrderCanceller;
 use App\Order\OrderTransition;
@@ -111,7 +112,7 @@ final class PaymentResultHandler
                 // Annulation d'office dans la même transaction : la commande est verrouillée, « cancel » n'a pas de garde.
                 $this->workflow->apply($order, OrderTransition::Cancel, [self::CANCEL_REASON_KEY => 'out_of_stock']);
                 $this->logger->notice('Rupture de stock au paiement : commande annulée.', $this->logContext($order, $result) + [
-                    'slugs' => array_values(array_filter(array_map(static fn ($shortage): ?string => $shortage->productSlug, $shortages))),
+                    'slugs' => array_values(array_filter(array_map(static fn (StockShortage $shortage): ?string => $shortage->productSlug, $shortages))),
                 ]);
 
                 return new PaymentHandling(PaymentOutcome::OutOfStock, $order, $shortages);

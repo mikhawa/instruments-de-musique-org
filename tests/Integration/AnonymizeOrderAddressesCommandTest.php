@@ -10,11 +10,13 @@ use App\Gdpr\OrderAddressPurger;
 use App\Gdpr\RetentionPolicy;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
+use App\Payment\PaymentResult;
 use App\Tests\Support\IntegrationTestCase;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Workflow\Exception\NotEnabledTransitionException;
 
@@ -113,7 +115,7 @@ final class AnonymizeOrderAddressesCommandTest extends IntegrationTestCase
         // Une commande non payée purgée est annulée : « pay » est de toute façon impossible, la garde couvre le cas.
         $order = $this->relire($id);
         $this->expectException(NotEnabledTransitionException::class);
-        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay);
+        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]);
     }
 
     public function testLaGardePayBloqueUneCommandeEnAttenteAuxAdressesAnonymisees(): void
@@ -123,7 +125,7 @@ final class AnonymizeOrderAddressesCommandTest extends IntegrationTestCase
         $this->em()->flush();
 
         $this->expectException(NotEnabledTransitionException::class);
-        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay);
+        self::getContainer()->get(OrderWorkflow::class)->transition($order, OrderTransition::Pay, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]);
     }
 
     public function testCommandesDejaAnonymiseesNeSontPasRetouchees(): void

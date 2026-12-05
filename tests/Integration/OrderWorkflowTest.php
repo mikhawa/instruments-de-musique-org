@@ -11,8 +11,10 @@ use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
+use App\Payment\PaymentResult;
 use App\Tests\Support\Construction;
 use App\Tests\Support\IntegrationTestCase;
+use Symfony\Component\Uid\Ulid;
 use Symfony\Component\Workflow\Exception\NotEnabledTransitionException;
 
 /**
@@ -115,7 +117,10 @@ final class OrderWorkflowTest extends IntegrationTestCase
         $order = $this->persistOrder();
 
         foreach ([OrderTransition::Checkout, OrderTransition::Pay, OrderTransition::Ship, OrderTransition::Refund] as $transition) {
-            $this->workflow()->transition($order, $transition);
+            $contexte = OrderTransition::Pay === $transition
+                ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId())]
+                : [];
+            $this->workflow()->transition($order, $transition, $contexte);
         }
 
         self::assertSame(OrderStatus::Refunded, $this->relire($order)->getStatus());
