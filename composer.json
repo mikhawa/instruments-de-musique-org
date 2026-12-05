@@ -1,4 +1,6 @@
 {
+    "name": "cf2m/instruments-de-musique",
+    "description": "Présentation des instruments de musique par familles et boutique en ligne de démonstration (Symfony 7.4 LTS)",
     "type": "project",
     "license": "proprietary",
     "minimum-stability": "stable",

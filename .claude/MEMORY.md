@@ -46,6 +46,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : authentification — `form_login` + `logout` avec CSRF, `login_throttling` 5 / 15 min, limiteur `inscription` 5 POST / heure / IP (1000 en test) ; locale par défaut `fr` ; `UserChecker` refuse les comptes anonymisés avec la clé `Invalid credentials.` (message identique à un mauvais mot de passe) ; inscription = `ROLE_USER` imposé, domaine `anonyme.invalid` interdit ; `User::__serialize()` remplace le hash par un `crc32c` en session.
 - 2026-12-04 : panier — utilisable sans compte (compte exigé au checkout) ; quantité bornée à `[1, stock]` ; à la lecture, lignes disparues / dépubliées / épuisées retirées et quantités ramenées au stock, avec message ; `CartLine` calcule HT / TVA / TTC comme `OrderItem` (base de l'étape 9) ; pas de frais de port dans le panier (pays inconnu).
 
+- 2026-12-05 : qualité — PHPStan niveau 8 (`src` + `tests`, extensions Symfony et Doctrine via `extension-installer`, chargeurs dans `tools/phpstan/`) avec `phpstan-baseline.neon` (77 erreurs existantes, à résorber puis régénérer) ; php-cs-fixer règles `@Symfony` ; `composer.json` en `php >=8.5`. Alias bash du conteneur php dans `docker/php/bash_aliases`.
+
 ## Points ouverts
 
 - Authentification (audit étape 7) : vérification de l'email à l'inscription et parcours neutre (pas d'énumération par « email déjà utilisé ») ; égalisation du temps de réponse à la connexion (hash factice) ; `trusted_proxies` / `trusted_hosts` avant la préproduction ; « mot de passe oublié », changement de mot de passe, `remember_me` ; vrai test 403 sur `/admin` une fois le dashboard EasyAdmin créé ; pas de fixtures en préproduction.
