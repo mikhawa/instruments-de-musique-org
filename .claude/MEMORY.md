@@ -4,9 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 20:56, branche `feature/10-paiement-factice` (code commité jusqu'à `a7f3478` ; non commités : `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_20-56_*`). **Étape 10 : lots 1 à 5 faits**, `verificateur` OK (378 tests) ; parcours de bout en bout vérifié en dev (paiement factice → commande payée → email dans Mailpit via le `worker`). Rappels : toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL) ; chaque `pay` décrémente le stock ; emails comptés dans `messenger_messages` en test (pas `assertEmailCount`) ; `docker compose restart worker` après modification du code ou des gabarits d'email.
+2026-12-05 21:08, branche `feature/10-paiement-factice` (code commité jusqu'à `a8c7a2d` ; non commités : `src/Story/DemoStory.php`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_21-08_*`). **Étape 10 : lots 1 à 6 faits**, `verificateur` OK (378 tests) ; parcours de bout en bout vérifié en dev. Démo : `CMD-2026-000003` payée (BE), `CMD-2026-000004` expédiée (FR), via `PaymentResultHandler`. Rappels : toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL) ; chaque `pay` décrémente le stock ; emails comptés dans `messenger_messages` en test (pas `assertEmailCount`) ; `docker compose restart worker` après modification du code ou des gabarits d'email.
 
-**Prochaine action :** lot 6 (`dev-symfony` : commandes de démo payées / expédiées dans `DemoStory`, via `pay` + `PaymentResult`), puis lot 7 (`testeur` : unitaires, intégration, fonctionnels des 3 scénarios, concurrence dernier exemplaire, rendu des gabarits d'email), 8 (`auditeur-securite`), 9 (`verificateur`), 10 (`redacteur-docs`).
+**Prochaine action :** lot 7 (`testeur` : §7.1 à §7.3 du plan — unitaires, intégration dont concurrence sur le dernier exemplaire, fonctionnels des 3 scénarios, rendu des gabarits d'email, commandes de démo payée / expédiée), puis 8 (`auditeur-securite`), 9 (`verificateur`), 10 (`redacteur-docs`).
 
 ## À faire
 
@@ -15,7 +15,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
 - [x] Étape 9 (plan `docs/architecture/plans/etape-09-commande.md`) : lots 1 à 8 faits, `verificateur` OK
 - [ ] Étape 10 — paiement factice
-- [x] Story de commandes de démo (= lot 6 de l'étape 9) ; commandes payées / expédiées à ajouter à l'étape 10
+- [x] Story de commandes de démo (lot 6 de l'étape 9) ; commandes payée / expédiée ajoutées (lot 6 de l'étape 10)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [x] CI GitHub Actions « Qualité » (PHPStan + php-cs-fixer) — non encore exécutée sur GitHub
 - [ ] Compléter la CI : PHPUnit + MariaDB + migrations, puis préproduction
