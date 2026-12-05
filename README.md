@@ -20,21 +20,8 @@ Tous créés depuis la commande `nano ~/.bashrc` dans
 
 ```bash
 alias uphp='docker compose exec php sh'
-alias dphp='docker compose exec -it php bash'
 alias dup='docker compose up -d --build'
 alias ddo='docker compose down'
-```
-
-### Image Docker PHP en dev
-
-Attention doit être ajouté à l'image PHP via `docker`, demandé à l'IA.
-
-```bash
-alias pbc='php bin/console'
-alias pbcc='php bin/console cache:clear'
-alias fl='php bin/console doctrine:fixtures:load --group=app --no-interaction'
-alias asset='php bin/console cache:clear --env=dev && php bin/console importmap:install && php bin/console asset-map:compile --env=dev'
-alias lint='php bin/console lint:twig templates/ && php bin/console lint:yaml config/ && php bin/console lint:container'
 ```
 
 ### GIT (Windows)
@@ -48,6 +35,36 @@ alias gpu='git pull'
 alias gr='git remote -v'
 alias gb='git branch'
 alias gf='git fetch --all'
+```
+
+### Image Docker PHP en dev
+
+Attention doit être ajouté à l'image PHP via `docker`, demandé à l'IA.
+
+```bash
+# Dans l'image PHP 8.5-FPM, dans le bash de WSL après un uphp
+# --- Symfony ---
+alias pbc='php bin/console'
+alias cc='php bin/console cache:clear'
+# --- Doctrine ---
+alias ddc='php bin/console doctrine:database:create'
+alias mm='php bin/console make:migration'
+alias dmm='php bin/console doctrine:migrations:migrate --no-interaction'
+alias dfl='php bin/console doctrine:fixtures:load --no-interaction'
+# --- Tests ---
+alias test='php bin/phpunit --no-coverage'
+alias testv='php bin/phpunit --no-coverage --testdox'
+alias phpstan='vendor/bin/phpstan analyse src --level=8'
+alias csfix='./vendor/bin/php-cs-fixer fix'
+alias php-cs-fixer='./vendor/bin/php-cs-fixer fix'
+alias lint='php bin/console lint:twig templates/ && php bin/console lint:yaml config/ && php bin/console lint:container'
+alias asset='php bin/console cache:clear --env=dev && php bin/console importmap:install && php bin/console asset-map:compile --env=dev'
+# --- Composer ---
+alias ci='composer install'
+alias cu='composer update'
+alias cval='composer validate --strict'
+alias caudit='composer audit'
+
 ```
 
 ## Liste des commandes claudes
