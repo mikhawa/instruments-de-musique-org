@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ titre }}{% endblock %}
+
+{% block body %}
+    <h1>{{ titre }}</h1>
+
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_widget(form) }}
+        <p><button type="submit">Enregistrer</button></p>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_account_addresses') }}">Annuler</a></p>
+{% endblock %}
