@@ -12,6 +12,15 @@ Tous les instruments de musique du monde, présentations, histoire, vente en lig
   - phpMyAdmin : http://localhost:8080
   - Mailpit (Emails) : http://localhost:8025
 
+## Utilisateurs de dev
+
+| Rôle | Email | Mot de passe |
+|------|-------|--------------|
+| Administrateur (`ROLE_ADMIN`) | `admin@example.test` | `admin-demo-2026` |
+| Client (`ROLE_USER`) | `client@example.test` | `client-demo-2026` |
+
+Comptes créés par les fixtures : `docker compose exec php php bin/console doctrine:fixtures:load -n` (alias `dfl` dans le conteneur). Le rechargement vide la base de dev.
+
 ## Raccourcis
 
 Tous créés depuis la commande `nano ~/.bashrc` dans 

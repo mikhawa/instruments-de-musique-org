@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Passer commande : adresses | Instruments de musique{% endblock %}
+
+{% block body %}
+    <h1>Passer commande</h1>
+
+    {% for type in ['success', 'warning', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
+    <form method="get" action="{{ path('app_checkout_review') }}">
+        <fieldset>
+            <legend>Adresse de livraison</legend>
+            {% for address in addresses %}
+                {% set deliverableAddress = deliverable[address.id.toRfc4122] %}
+                <p>
+                    <label>
+                        <input type="radio" name="shipping" value="{{ address.id }}" required{% if not deliverableAddress %} disabled{% endif %}{% if loop.first and deliverableAddress %} checked{% endif %}>
+                        <strong>{{ address.label ?: 'Adresse' }}</strong> :
+                        {{ address.firstName }} {{ address.lastName }},
+                        {% if address.company %}{{ address.company }}, {% endif %}
+                        {{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %},
+                        {{ address.postalCode }} {{ address.city }},
+                        {{ countries[address.countryCode] ?? address.countryCode }}
+                    </label>
+                    {% if not deliverableAddress %}
+                        <span class="alert alert-warning">Hors zone de livraison</span>
+                    {% endif %}
+                </p>
+            {% endfor %}
+        </fieldset>
+
+        <fieldset>
+            <legend>Adresse de facturation</legend>
+            <p>
+                <label>
+                    <input type="radio" name="billing" value="" checked>
+                    Identique à l'adresse de livraison
+                </label>
+            </p>
+            {% for address in addresses %}
+                <p>
+                    <label>
+                        <input type="radio" name="billing" value="{{ address.id }}">
+                        <strong>{{ address.label ?: 'Adresse' }}</strong> :
+                        {{ address.line1 }}, {{ address.postalCode }} {{ address.city }},
+                        {{ countries[address.countryCode] ?? address.countryCode }}
+                    </label>
+                </p>
+            {% endfor %}
+        </fieldset>
+
+        <p><a href="{{ path('app_account_address_new', {retour: 'commande'}) }}">Ajouter une adresse</a></p>
+        <p>
+            <a href="{{ path('app_cart') }}">Retour au panier</a>
+            <button type="submit">Voir le récapitulatif</button>
+        </p>
+    </form>
+{% endblock %}

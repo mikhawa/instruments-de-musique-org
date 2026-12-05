@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Récapitulatif de la commande | Instruments de musique{% endblock %}
+
+{% block body %}
+    {% set order = preview.order %}
+    <h1>Récapitulatif de la commande</h1>
+
+    {% for type in ['success', 'warning', 'error'] %}
+        {% for message in app.flashes(type) %}
+            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
+        {% endfor %}
+    {% endfor %}
+
+    <div class="checkout-addresses">
+        {% for titre, address in {'Livraison': order.shippingAddress, 'Facturation': order.billingAddress} %}
+            <section>
+                <h2>{{ titre }}</h2>
+                <address>
+                    {{ address.firstName }} {{ address.lastName }}<br>
+                    {% if address.company %}{{ address.company }}<br>{% endif %}
+                    {{ address.line1 }}<br>
+                    {% if address.line2 %}{{ address.line2 }}<br>{% endif %}
+                    {{ address.postalCode }} {{ address.city }}<br>
+                    {{ countries[address.countryCode] ?? address.countryCode }}
+                    {% if address.phone %}<br>{{ address.phone }}{% endif %}
+                </address>
+            </section>
+        {% endfor %}
+    </div>
+    <p><a href="{{ path('app_checkout') }}">Modifier les adresses</a></p>
+
+    <table class="cart-table">
+        <thead>
+            <tr>
+                <th scope="col">Article</th>
+                <th scope="col">Prix unitaire HT</th>
+                <th scope="col">TVA</th>
+                <th scope="col">Quantité</th>
+                <th scope="col">Total TTC</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in order.items %}
+                <tr>
+                    <td>{{ item.productName }}</td>
+                    <td>{{ item.unitPriceExclVatInCents|money }}</td>
+                    <td>{{ item.vatRateBasisPoints // 100 }}{% if item.vatRateBasisPoints % 100 != 0 %},{{ '%02d'|format(item.vatRateBasisPoints % 100) }}{% endif %}&nbsp;%</td>
+                    <td>{{ item.quantity }}</td>
+                    <td>{{ item.lineTotalInclVatInCents|money }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <dl class="cart-totals">
+        <dt>Frais de port HT</dt><dd>{{ order.shippingExclVatInCents|money }}</dd>
+        <dt>TVA sur le port</dt><dd>{{ order.shippingVatInCents|money }}</dd>
+        <dt>Total HT</dt><dd>{{ order.totalExclVatInCents|money }}</dd>
+        <dt>TVA</dt><dd>{{ order.totalVatInCents|money }}</dd>
+        <dt>Total TTC</dt><dd><strong>{{ order.totalInclVatInCents|money }}</strong></dd>
+    </dl>
+
+    <form method="post" action="{{ path('app_checkout_place') }}">
+        <input type="hidden" name="shipping" value="{{ preview.shipping.id }}">
+        <input type="hidden" name="billing" value="{{ billing }}">
+        <input type="hidden" name="expectedTotalInclVatInCents" value="{{ order.totalInclVatInCents }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('commande-confirmer') }}">
+        <p>
+            <a href="{{ path('app_cart') }}">Retour au panier</a>
+            <button type="submit">Confirmer la commande</button>
+        </p>
+    </form>
+{% endblock %}
