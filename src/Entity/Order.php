@@ -162,7 +162,7 @@ class Order
 
     /**
      * Réservé au MethodMarkingStore du workflow « order_process » : ne jamais l'appeler directement,
-     * les changements d'état passent par WorkflowInterface::apply().
+     * les changements d'état passent par App\Order\OrderWorkflow.
      *
      * @internal
      *
