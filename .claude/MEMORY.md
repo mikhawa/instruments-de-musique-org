@@ -4,9 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 20:43, branche `feature/10-paiement-factice` (code commité jusqu'à `d3cd503` ; non commités : `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_20-43_*`). **Étape 10 : lots 1 à 3 faits**, `verificateur` OK (378 tests). Lot 3 : `OrderPaidSubscriber` (`completed.pay` : `StockKeeper::withdraw()` puis `OrderConfirmationMailer`), email via Messenger `async` Doctrine **y compris en test** (compter dans `messenger_messages`, pas `assertEmailCount`), `MAILER_SENDER`, `DEFAULT_URI=http://localhost:8000`. Toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL) ; chaque `pay` décrémente le stock.
+2026-12-05 20:56, branche `feature/10-paiement-factice` (code commité jusqu'à `a7f3478` ; non commités : `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_20-56_*`). **Étape 10 : lots 1 à 5 faits**, `verificateur` OK (378 tests) ; parcours de bout en bout vérifié en dev (paiement factice → commande payée → email dans Mailpit via le `worker`). Rappels : toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL) ; chaque `pay` décrémente le stock ; emails comptés dans `messenger_messages` en test (pas `assertEmailCount`) ; `docker compose restart worker` après modification du code ou des gabarits d'email.
 
-**Prochaine action :** lot 4 (`dev-symfony` : `PaymentController` / `FakePaymentController`, route `app_fake_payment` — `FakePaymentGateway::start()` lève `RouteNotFoundException` d'ici là — vues, bandeau « aucun débit réel »), puis lot 5 (`devops`, worker ; mettre à jour CLAUDE.md §2.1 « cinq services »), lot 6 (démo payées / expédiées), lot 7 (tests, dont rendu des gabarits d'email), 8 (audit), 9, 10.
+**Prochaine action :** lot 6 (`dev-symfony` : commandes de démo payées / expédiées dans `DemoStory`, via `pay` + `PaymentResult`), puis lot 7 (`testeur` : unitaires, intégration, fonctionnels des 3 scénarios, concurrence dernier exemplaire, rendu des gabarits d'email), 8 (`auditeur-securite`), 9 (`verificateur`), 10 (`redacteur-docs`).
 
 ## À faire
 
@@ -60,6 +60,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 - Panier : le compteur d'en-tête (`CartService::count()`) lit la session sans base, il peut compter un produit dépublié jusqu'au prochain affichage du panier ; les entrées de session invalides sont ignorées mais pas effacées tant qu'aucune écriture n'a lieu. Sans gravité.
 
+- nginx résout `php:9000` une seule fois au démarrage : si le conteneur `php` est recréé (nouvelle IP), nginx renvoie 502 (vu le 2026-12-05, IP reprise par `worker`) → `docker compose restart nginx` ; correctif durable à faire par `devops` (`resolver 127.0.0.11` + variable dans `fastcgi_pass`).
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
 - Dashboard EasyAdmin à créer (`make:admin:dashboard`) avec les premiers CRUD.
