@@ -25,6 +25,9 @@ ENV COMPOSER_HOME=/home/app/.composer
 
 # Raccourcis du shell interactif (pbc, mm, dmm, dfl, test, lint…)
 COPY --chown=${UID}:${GID} bash_aliases /home/app/.bash_aliases
+# bash charge ~/.bash_aliases via ~/.bashrc ; sh (dash) ne lit que le fichier désigné
+# par ENV en mode interactif : les mêmes alias sont ainsi disponibles avec « exec php sh »
+ENV ENV=/home/app/.bash_aliases
 
 USER app
 WORKDIR /var/www/html

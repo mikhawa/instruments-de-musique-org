@@ -1,6 +1,7 @@
-# Raccourcis du shell interactif du conteneur php (copiés dans ~/.bash_aliases,
-# chargé par le ~/.bashrc par défaut de Debian).
-# Usage : docker compose exec php bash
+# Raccourcis du shell interactif du conteneur php (copiés dans ~/.bash_aliases).
+# Chargés par le ~/.bashrc de Debian (bash) et via la variable ENV (sh / dash).
+# Usage : docker compose exec php sh   (ou bash)
+# Syntaxe POSIX uniquement : ce fichier est aussi lu par dash.
 
 # --- Symfony ---
 alias pbc='php bin/console'

@@ -42,7 +42,7 @@ alias gf='git fetch --all'
 
 ### Image Docker PHP en dev
 
-Ces raccourcis sont intégrés à l'image PHP (`docker/php/bash_aliases`, copié dans `~/.bash_aliases`) : ils sont disponibles dans `docker compose exec php bash` après un `docker compose up -d --build`.
+Ces raccourcis sont intégrés à l'image PHP (`docker/php/bash_aliases`, copié dans `~/.bash_aliases`) : ils sont disponibles dans `docker compose exec php sh` comme dans `docker compose exec php bash` après un `docker compose up -d --build`.
 
 ```bash
 # Dans l'image PHP 8.5-FPM, dans le bash de WSL après un uphp
