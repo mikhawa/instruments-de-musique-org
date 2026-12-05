@@ -4,9 +4,9 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 21:32, branche `feature/10-paiement-factice` (code et tests commités jusqu'à `da9553c` ; non commités : `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_21-32_*`). **Étape 10 : lots 1 à 7 faits** ; 500 tests / 4470 assertions verts (suite ≈ 9 min) ; parcours de bout en bout vérifié en dev. Démo : `CMD-2026-000003` payée (BE), `CMD-2026-000004` expédiée (FR). Rappels : toute commande payée en test ou en démo doit passer par `pay` avec un `PaymentResult` (sinon CHECK SQL) ; chaque `pay` décrémente le stock ; emails comptés dans `messenger_messages` en test (trait `tests/Support/LitLesEmailsEnFile.php`) ; `docker compose restart worker` après modification du code ou des gabarits d'email.
+2026-12-05 22:04, branche `feature/10-paiement-factice` (tout commité jusqu'à `f4f8834` ; non commités : `PLAN.md`, `.claude/MEMORY.md`, fiche `documentation-dev/2026-12-05_22-04_*`). **Étape 10 terminée** (lots 1 à 10, plan `docs/architecture/plans/etape-10-paiement.md`, ADR 0004) : paiement factice de bout en bout, audit + correctifs (H1, B1, B2, M1, M2, M3), 539 tests / 4599 assertions, `verificateur` OK. Rappels : toute commande payée en test ou en démo passe par `pay` avec un `PaymentResult` (montant TTC + `EUR`, sinon `LogicException` / CHECK SQL) ; chaque `pay` décrémente le stock ; emails comptés dans `messenger_messages` en test (`tests/Support/LitLesEmailsEnFile.php`) ; `docker compose restart worker` après modification du code ou des gabarits d'email ; limiteurs `commande` / `paiement_factice` (10/h, 1000 en test).
 
-**Prochaine action :** lot 8 en cours (`auditeur-securite`), puis correctifs éventuels, lot 9 (`verificateur`, pas encore passé sur le lot 7), lot 10 (`redacteur-docs` : `database-schema.md`), puis cocher l'étape 10 dans `PLAN.md`.
+**Prochaine action : étape 11 — back-office EasyAdmin** (`PLAN.md`), après fusion de la branche de l'étape 10 par l'humain. Tenir compte des points I4 / I6 de l'audit (CRUD `Order` sans écriture de `status` ni des champs de paiement, tout via `OrderWorkflow` ; édition de stock et `FOR UPDATE`).
 
 ## À faire
 
@@ -14,9 +14,10 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
 - [x] Étape 9 (plan `docs/architecture/plans/etape-09-commande.md`) : lots 1 à 8 faits, `verificateur` OK
-- [ ] Étape 10 — paiement factice
+- [x] Étape 10 — paiement factice (lots 1 à 10, audit et correctifs, `verificateur` OK)
 - [x] Story de commandes de démo (lot 6 de l'étape 9) ; commandes payée / expédiée ajoutées (lot 6 de l'étape 10)
-- [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
+- [x] Rédiger `docs/devops/docker-setup.md` (étape 10)
+- [ ] Rédiger `docs/architecture/overview.md` — agent `redacteur-docs`
 - [x] CI GitHub Actions « Qualité » (PHPStan + php-cs-fixer) — non encore exécutée sur GitHub
 - [ ] Compléter la CI : PHPUnit + MariaDB + migrations, puis préproduction
 
@@ -62,11 +63,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 - nginx résout `php:9000` une seule fois au démarrage : si le conteneur `php` est recréé (nouvelle IP), nginx renvoie 502 (vu le 2026-12-05, IP reprise par `worker`) → `docker compose restart nginx` ; correctif durable à faire par `devops` (`resolver 127.0.0.11` + variable dans `fastcgi_pass`).
 - Tests : suite complète ≈ 9 min depuis l'étape 10 ; `PaiementConcurrenceTest` (groupe `concurrence`, deux processus, attente de 3 s) à surveiller en CI.
-- Audit étape 10 (lot 8, 2026-12-05) — non retenus pour l'étape, à traiter plus tard : `framework.trusted_hosts` avant la préproduction (M1, complément) ; **B3** données personnelles des emails sérialisés dans `messenger_messages` (transport `failed`) sans purge RGPD → purge périodique à prévoir ; **B4** worker en `-vv` à retirer hors dev ; **B5** collision (`payment_gateway`, `payment_reference`) → 500 au flush : le futur handler de webhook Stripe doit vérifier la référence avant la transition ; **I3** test d'architecture contournable par `apply($order, 'pay')` littéral ; **I4 / I6** étape 11 : CRUD EasyAdmin `Order` sans écriture de `status` / champs de paiement (tout via `OrderWorkflow`), et une édition de stock dans l'admin contournerait le `FOR UPDATE` (filet `InsufficientStockException` → 500).
+- Audit étape 10 (lot 8, 2026-12-05) — non retenus pour l'étape, à traiter plus tard : `framework.trusted_hosts` avant la préproduction (M1, complément) ; **B3** données personnelles des emails sérialisés dans `messenger_messages` (transport `failed`) sans purge RGPD → purge périodique à prévoir ; **B4** worker en `-vv` à retirer hors dev ; **B5** collision (`payment_gateway`, `payment_reference`) → 500 au flush : le futur handler de webhook Stripe doit vérifier la référence avant la transition ; **I3** test d'architecture contournable par `apply($order, 'pay')` littéral ; **M3 complément** plafond de commandes `pending_payment` ouvertes par compte et vérification de l'email avant le premier checkout ; page `/commande/{id}/paiement` encore affichée en `prod` non autorisée (refus 503 au clic seulement) ; **I4 / I6** étape 11 : CRUD EasyAdmin `Order` sans écriture de `status` / champs de paiement (tout via `OrderWorkflow`), et une édition de stock dans l'admin contournerait le `FOR UPDATE` (filet `InsufficientStockException` → 500).
 - Images Docker `mailpit` en `latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte (le préfixe `127.0.0.1:` posait problème sous Docker Desktop) : à resserrer si nécessaire.
 - Dashboard EasyAdmin à créer (`make:admin:dashboard`) avec les premiers CRUD.
-- Modèle — non tranchés : devise (EUR implicite), `paymentReference` (étape 10), slugs traduits, nettoyage des images produits orphelines.
+- Modèle — non tranchés : devise (EUR implicite, vérifiée au paiement), slugs traduits, nettoyage des images produits orphelines.
 - ADR 0002 — à trancher : TVA OSS (pays de destination) et autoliquidation B2B ; numérotation des factures ; port au poids / volume ; adresse par défaut.
 - Délais de conservation RGPD des commandes (`app.gdpr.order_retention_years`, 10 ans par défaut ; `app.gdpr.unpaid_order_retention_months`, 12 mois par défaut pour les commandes jamais payées) : à faire valider par un comptable / juriste.
 - Base de test `app_test` : construite par les migrations (Foundry `reset.mode: migrate`) ; droits via `docker/mariadb/initdb/01-grant-test.sh` sur volume neuf (script **sourcé** par l'entrypoint : jamais de `set -eu` dedans, il faisait planter l'init — corrigé le 2026-12-04), GRANT appliqué à la main sur les volumes créés avant ce correctif (à refaire sur chaque poste dont le volume est ancien : refait par l'humain le 2026-12-05 sur un autre poste). **Jamais deux `bin/phpunit` en même temps** (agents, session, humain) : Foundry supprime et recrée `app_test` au démarrage, les exécutions simultanées échouent (`Unknown database`, `doctrine:database:drop` en échec) ; en cas de doute, `docker compose restart php` puis une seule exécution.

@@ -125,12 +125,13 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 ## Étape 10 — Paiement factice
 
-**Agents :** `dev-symfony` → `testeur` → `auditeur-securite`
+**Agents :** `architecte` → `dev-symfony` → `migrations` → `devops` → `testeur` → `auditeur-securite` → `verificateur` → `redacteur-docs` (plan `docs/architecture/plans/etape-10-paiement.md`, ADR 0004)
 
-- [ ] `PaymentGatewayInterface` + implémentation factice.
-- [ ] `FakePaymentController` avec 3 boutons : Succès (`pay`), Échec (flash + retour checkout), Abandon (`cancelled`).
-- [ ] `EventSubscriber` sur `workflow.order_process.completed.pay` : décrémentation du stock + email de confirmation (visible dans Mailpit).
-- [ ] Tests fonctionnels des 3 scénarios.
+- [x] `PaymentGatewayInterface` + implémentation factice (`FakePaymentGateway`, refusée en `prod` sauf `APP_ALLOW_FAKE_PAYMENT=1`).
+- [x] `FakePaymentController` avec 3 boutons : Succès (`pay`), Échec (flash + retour à la page de paiement), Abandon (`cancelled`).
+- [x] `EventSubscriber` sur `workflow.order_process.completed.pay` : décrémentation du stock + email de confirmation (Messenger `async`, worker Docker, visible dans Mailpit). Rupture au paiement : commande annulée d'office.
+- [x] Tests fonctionnels des 3 scénarios (et unitaires, intégration, concurrence ; 539 tests au total).
+- [x] Audit de sécurité et correctifs retenus (garde-fou prod, montant / devise vérifiés, URL d'email depuis `DEFAULT_URI`, limiteurs de débit).
 
 ## Étape 11 — Back-office EasyAdmin
 
