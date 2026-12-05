@@ -231,6 +231,32 @@ class Order
     }
 
     /**
+     * Récapitulatif de la TVA par taux (points de base), calculé par sommes des montants figés (lignes et port) :
+     * aucun recalcul de TVA.
+     *
+     * @return array<int, array{base: int, vat: int}>
+     */
+    public function vatSummary(): array
+    {
+        $summary = [];
+        foreach ($this->items as $item) {
+            $rate = $item->getVatRateBasisPoints();
+            $summary[$rate] ??= ['base' => 0, 'vat' => 0];
+            $summary[$rate]['base'] += $item->getLineTotalExclVatInCents();
+            $summary[$rate]['vat'] += $item->getLineVatInCents();
+        }
+        foreach ($this->shippingVatShares as $share) {
+            $rate = $share->getVatRateBasisPoints();
+            $summary[$rate] ??= ['base' => 0, 'vat' => 0];
+            $summary[$rate]['base'] += $share->getShippingExclVatInCents();
+            $summary[$rate]['vat'] += $share->getVatInCents();
+        }
+        ksort($summary);
+
+        return $summary;
+    }
+
+    /**
      * Ajoute une ligne (uniquement tant que la commande est un panier, et avant le port) et recalcule les totaux.
      */
     public function addItem(OrderItem $item): static
