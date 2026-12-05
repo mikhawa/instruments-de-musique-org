@@ -7,7 +7,6 @@ namespace App\Story;
 use App\Cart\CartLine;
 use App\Entity\Address;
 use App\Entity\Product;
-use App\Entity\User;
 use App\Factory\AddressFactory;
 use App\Factory\InstrumentFactory;
 use App\Factory\InstrumentFamilyFactory;

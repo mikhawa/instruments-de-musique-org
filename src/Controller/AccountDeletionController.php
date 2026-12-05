@@ -8,13 +8,12 @@ use App\Entity\User;
 use App\Form\AccountDeletionFormType;
 use App\Gdpr\AccountAnonymizer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
-use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * Suppression (anonymisation) du compte par son titulaire. Refusée aux administrateurs.
