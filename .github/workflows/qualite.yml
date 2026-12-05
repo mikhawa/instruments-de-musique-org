@@ -1,0 +1,101 @@
+# Qualité du code : analyse statique (PHPStan) et style (php-cs-fixer).
+# Périmètre volontairement limité : ni PHPUnit ni base de données (CI complète = point « À faire » séparé).
+name: Qualité
+
+on:
+  # Push sur main + toutes les pull requests : évite le double run push/PR sur les branches de travail
+  # tout en vérifiant chaque branche dès qu'une PR est ouverte.
+  push:
+    branches: [main]
+  pull_request:
+
+# Annule le run précédent de la même branche / PR quand un nouveau commit arrive
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PHP_VERSION: '8.5'
+  # Extensions de l'image Docker de dev (docker/php/Dockerfile)
+  PHP_EXTENSIONS: intl, pdo_mysql, zip, gd
+
+jobs:
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          tools: composer
+          coverage: none
+
+      - name: Chemin du cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      # PHPStan lit le conteneur compilé en dev (symfony.containerXmlPath) et démarre le kernel.
+      # Aucune base n'est jointe : serverVersion est fixé dans DATABASE_URL (.env), Doctrine ne se connecte pas.
+      - name: Générer le conteneur Symfony (env dev)
+        run: php bin/console cache:warmup --env=dev
+
+      - uses: actions/cache@v4
+        with:
+          path: var/cache/phpstan
+          key: phpstan-${{ runner.os }}-${{ github.sha }}
+          restore-keys: phpstan-${{ runner.os }}-
+
+      - name: Analyse statique
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+  php-cs-fixer:
+    name: php-cs-fixer
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          tools: composer
+          coverage: none
+
+      - name: Chemin du cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Installer les dépendances
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - uses: actions/cache@v4
+        with:
+          path: .php-cs-fixer.cache
+          key: php-cs-fixer-${{ runner.os }}-${{ github.sha }}
+          restore-keys: php-cs-fixer-${{ runner.os }}-
+
+      - name: Vérifier le style (sans modifier les fichiers)
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff --show-progress=none
