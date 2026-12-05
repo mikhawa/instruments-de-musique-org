@@ -15,13 +15,11 @@ use App\Security\Voter\AddressVoter;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Intl\Countries;
-use Symfony\Component\ExpressionLanguage\Expression;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -31,6 +29,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/compte/adresses')]
 final class AccountAddressController extends AbstractController
 {
+    use CsrfProtectedTrait;
+
     /** Seule valeur acceptée pour `?retour=` : le client revient au passage de commande. */
     private const string RETOUR_COMMANDE = 'commande';
 
@@ -106,9 +106,10 @@ final class AccountAddressController extends AbstractController
 
     #[Route('/{id}/supprimer', name: 'app_account_address_delete', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
     #[IsGranted(AddressVoter::MANAGE, 'address', statusCode: Response::HTTP_NOT_FOUND)]
-    #[IsCsrfTokenValid(new Expression('"adresse-supprimer-" ~ args["address"].getId()'), tokenKey: '_token')]
-    public function delete(#[MapEntity] Address $address): Response
+    public function delete(Request $request, #[MapEntity] Address $address): Response
     {
+        $this->denyUnlessCsrfValid($request, 'adresse-supprimer-'.$address->getId());
+
         $this->addressBook->delete($address);
         $this->addFlash('success', 'Adresse supprimée.');
 

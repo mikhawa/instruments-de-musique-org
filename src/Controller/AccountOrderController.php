@@ -12,13 +12,12 @@ use App\Repository\OrderRepository;
 use App\Security\Voter\OrderVoter;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\ExpressionLanguage\Expression;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
-use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -28,6 +27,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/compte/commandes')]
 final class AccountOrderController extends AbstractController
 {
+    use CsrfProtectedTrait;
+
     public function __construct(
         private readonly OrderRepository $orders,
         private readonly CustomerOrderCanceller $canceller,
@@ -54,9 +55,10 @@ final class AccountOrderController extends AbstractController
 
     #[Route('/{id}/annuler', name: 'app_account_order_cancel', requirements: ['id' => Requirement::UUID_V7], methods: ['POST'])]
     #[IsGranted(OrderVoter::CANCEL, 'order', statusCode: Response::HTTP_NOT_FOUND)]
-    #[IsCsrfTokenValid(new Expression('"commande-annuler-" ~ args["order"].getId()'), tokenKey: '_token')]
-    public function cancel(#[MapEntity] Order $order): Response
+    public function cancel(Request $request, #[MapEntity] Order $order): Response
     {
+        $this->denyUnlessCsrfValid($request, 'commande-annuler-'.$order->getId());
+
         match ($this->canceller->cancel($order)) {
             CancellationResult::Cancelled => $this->addFlash('success', \sprintf('Commande %s annulée.', $order->getReference())),
             CancellationResult::AlreadyCancelled => $this->addFlash('info', 'Cette commande est déjà annulée.'),
