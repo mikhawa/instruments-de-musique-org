@@ -330,7 +330,9 @@ final class CartServiceTest extends IntegrationTestCase
         $this->produit('violon', 5);
         $this->cart->add('violon', 2);
         $em = $this->em();
-        $em->remove($em->getRepository(Product::class)->find('violon'));
+        $produit = $em->getRepository(Product::class)->find('violon');
+        self::assertNotNull($produit, 'Le produit à supprimer doit exister.');
+        $em->remove($produit);
         $em->flush();
         $em->clear();
 

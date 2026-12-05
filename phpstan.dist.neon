@@ -16,7 +16,14 @@ parameters:
     doctrine:
         objectManagerLoader: tools/phpstan/object-manager.php
 
-# Erreurs existantes au 2026-12-05 (77), à résorber progressivement.
-# Régénérer après correction : vendor/bin/phpstan analyse --generate-baseline phpstan-baseline.neon
-includes:
-    - phpstan-baseline.neon
+    ignoreErrors:
+        # Choix assumé (ADR 0001) : les entités sont construites vides puis remplies par les
+        # formulaires / EasyAdmin, et le slug (clé primaire) est posé une seule fois après coup.
+        # Les propriétés sont donc nullables avant persistance ; le NOT NULL est garanti par le
+        # validateur et la base. Ne pas étendre cette exclusion hors de src/Entity.
+        -
+            identifier: doctrine.columnType
+            path: src/Entity/*
+        -
+            identifier: doctrine.associationType
+            path: src/Entity/*

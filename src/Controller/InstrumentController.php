@@ -25,9 +25,11 @@ final class InstrumentController extends AbstractController
         $instrument = $this->instruments->findPublishedWithProducts($slug)
             ?? throw $this->createNotFoundException('Instrument introuvable.');
 
+        $family = $instrument->getFamily();
+
         return $this->render('instrument/show.html.twig', [
             'instrument' => $instrument,
-            'menuSlug' => $this->menus->findPublishedSlugByFamily($instrument->getFamily()),
+            'menuSlug' => null !== $family ? $this->menus->findPublishedSlugByFamily($family) : null,
         ]);
     }
 }

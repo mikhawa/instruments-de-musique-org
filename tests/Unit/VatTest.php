@@ -37,7 +37,6 @@ final class VatTest extends TestCase
         $result = Vat::amount(2_000_000_000, 2100);
 
         self::assertSame(420_000_000, $result, 'Vingt millions d\'euros HT à 21 % : 4,2 millions de TVA exacts.');
-        self::assertIsInt($result, 'Le résultat doit rester un entier (pas de float).');
     }
 
     public function testUnSeulTauxDonneUneSeulePartEgaleAuPort(): void

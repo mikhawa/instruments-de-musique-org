@@ -94,7 +94,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getUserIdentifier(): string
     {
-        return (string) $this->email;
+        if (null === $this->email || '' === $this->email) {
+            throw new \LogicException('L\'utilisateur n\'a pas d\'adresse e-mail.');
+        }
+
+        return $this->email;
     }
 
     /**

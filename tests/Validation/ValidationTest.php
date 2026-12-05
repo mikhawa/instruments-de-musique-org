@@ -86,7 +86,7 @@ final class ValidationTest extends KernelTestCase
     }
 
     /**
-     * @return iterable<string, array{class-string, string}>
+     * @return iterable<string, array{class-string<InstrumentFamily|Instrument|Menu|Product>, string}>
      */
     public static function slugsInvalides(): iterable
     {
@@ -97,6 +97,9 @@ final class ValidationTest extends KernelTestCase
         }
     }
 
+    /**
+     * @param class-string<InstrumentFamily|Instrument|Menu|Product> $class
+     */
     #[DataProvider('slugsInvalides')]
     public function testSlugInvalideEstRefuse(string $class, string $slug): void
     {

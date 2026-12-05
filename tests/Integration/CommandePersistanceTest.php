@@ -51,15 +51,19 @@ final class CommandePersistanceTest extends IntegrationTestCase
     {
         $order = $this->persistOrder();
         $item = $order->getItems()->first();
+        self::assertNotFalse($item, 'La commande doit contenir une ligne.');
         $nom = $item->getProductName();
         $prix = $item->getUnitPriceExclVatInCents();
         $produit = $item->getProduct();
+        self::assertNotNull($produit, 'La ligne doit référencer son produit.');
         $produit->setName('Renommé')->setPriceExclVatInCents(123456);
         $this->em()->flush();
         $this->em()->clear();
 
         $relue = $this->em()->find(Order::class, $order->getId());
+        self::assertNotNull($relue, 'La commande doit être retrouvée.');
         $ligne = $relue->getItems()->first();
+        self::assertNotFalse($ligne, 'La ligne doit être retrouvée.');
 
         self::assertSame($nom, $ligne->getProductName(), 'Nom figé en base.');
         self::assertSame($prix, $ligne->getUnitPriceExclVatInCents(), 'Prix figé en base.');
@@ -75,6 +79,7 @@ final class CommandePersistanceTest extends IntegrationTestCase
 
         $relue = $this->em()->find(Order::class, $order->getId());
 
+        self::assertNotNull($relue, 'La commande doit être retrouvée.');
         self::assertSame('BE', $relue->getShippingAddress()->getCountryCode(), 'Pays de livraison conservé.');
         self::assertSame('FR', $relue->getBillingAddress()->getCountryCode(), 'Pays de facturation conservé.');
         self::assertSame('Anonyme', $relue->getShippingAddress()->getFirstName());
@@ -89,7 +94,9 @@ final class CommandePersistanceTest extends IntegrationTestCase
         $a->assignReference('CMD-2026-000001');
         $this->em()->flush();
 
-        $b = new Order($a->getUser(), Construction::snapshot(), Construction::snapshot());
+        $utilisateur = $a->getUser();
+        self::assertNotNull($utilisateur, 'La commande doit avoir un compte.');
+        $b = new Order($utilisateur, Construction::snapshot(), Construction::snapshot());
         $b->assignReference('CMD-2026-000001');
         $this->em()->persist($b);
 
@@ -100,7 +107,9 @@ final class CommandePersistanceTest extends IntegrationTestCase
     public function testDeuxCommandesSansNumeroSontAutorisees(): void
     {
         $a = $this->persistOrder();
-        $b = new Order($a->getUser(), Construction::snapshot(), Construction::snapshot());
+        $utilisateur = $a->getUser();
+        self::assertNotNull($utilisateur, 'La commande doit avoir un compte.');
+        $b = new Order($utilisateur, Construction::snapshot(), Construction::snapshot());
         $this->em()->persist($b);
         $this->em()->flush();
 
