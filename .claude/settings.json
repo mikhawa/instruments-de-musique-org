@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/php-qualite.sh",
+            "timeout": 180,
+            "statusMessage": "php-cs-fixer et PHPStan sur le fichier PHP…"
+          }
+        ]
+      }
+    ]
+  }
+}
