@@ -65,6 +65,7 @@ final class PaymentResultTest extends TestCase
         yield 'quatre lettres' => ['EURO'];
         yield 'vide' => [''];
         yield 'chiffres' => ['E1R'];
+        yield 'retour à la ligne final' => ["EUR\n"];
     }
 
     #[DataProvider('devisesInvalides')]

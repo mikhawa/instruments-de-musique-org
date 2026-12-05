@@ -10,10 +10,13 @@ use App\Entity\User;
 use App\Enum\OrderStatus;
 use App\Factory\ProductFactory;
 use App\Factory\UserFactory;
+use App\Payment\Fake\FakePaymentGateway;
 use App\Tests\Support\CommandeWebTestCase;
 use App\Tests\Support\LitLesEmailsEnFile;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Tunnel de paiement factice : page de paiement, passerelle simulée, scénarios, accès et CSRF (ADR 0004).
@@ -21,6 +24,17 @@ use PHPUnit\Framework\Attributes\DataProvider;
 final class PaiementFacticeFonctionnelTest extends CommandeWebTestCase
 {
     use LitLesEmailsEnFile;
+
+    /** Clé du limiteur utilisée par le test en cours : les compteurs vivent dans un cache sur disque et survivent au test. */
+    private ?string $cleLimiteur = null;
+
+    protected function tearDown(): void
+    {
+        if (null !== $this->cleLimiteur) {
+            $this->limiteur()->create($this->cleLimiteur)->reset();
+        }
+        parent::tearDown();
+    }
 
     private function urlPaiement(Order $order): string
     {
@@ -401,5 +415,158 @@ final class PaiementFacticeFonctionnelTest extends CommandeWebTestCase
         self::assertSelectorNotExists('a[href$="/paiement"]', 'Pas de lien « Payer » sur une commande payée.');
         self::assertSelectorTextContains('body', 'Payée le');
         self::assertSelectorTextContains('body', (string) $payee->getPaymentReference());
+    }
+
+    // --- Correctifs de l'audit : H1 (garde production), B1 (bandeau), M1 (hôte), M3 (limiteur) ---
+
+    public function testLaPageDePaiementAfficheLeBandeauDeSimulation(): void
+    {
+        [, $order] = $this->clientEtCommande();
+
+        $this->client->request('GET', $this->urlPaiement($order));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.alert-warning', 'aucun débit réel', 'Bandeau de simulation sur la page de paiement (passerelle factice).');
+    }
+
+    /**
+     * Remplace la passerelle factice par une instance qui se croit en production sans autorisation.
+     */
+    private function simulerProductionNonAutorisee(): void
+    {
+        $this->client->disableReboot();
+        $passerelle = new FakePaymentGateway(self::getContainer()->get(UrlGeneratorInterface::class), 'prod', false);
+        self::getContainer()->set(FakePaymentGateway::class, $passerelle);
+    }
+
+    public function testEnProductionNonAutoriseeLaPasserelleFactice503SansRienChanger(): void
+    {
+        [, $order, $produit] = $this->clientEtCommande();
+        $this->simulerProductionNonAutorisee();
+        $this->client->request('GET', '/compte');
+        $jeton = $this->jetonCsrfDeLaSession('paiement-factice-'.$order->getId());
+
+        $this->client->request('GET', $this->urlFactice($order));
+        self::assertResponseStatusCodeSame(503, 'GET de la passerelle factice.');
+        $this->client->request('POST', $this->urlFactice($order), ['_token' => $jeton, 'scenario' => 'succes']);
+        self::assertResponseStatusCodeSame(503, 'POST de la passerelle factice.');
+        $this->client->request('POST', $this->urlPaiement($order), ['_token' => $this->jetonCsrfDeLaSession('paiement-demarrer-'.$order->getId())]);
+        self::assertResponseStatusCodeSame(503, 'Démarrage du paiement via start().');
+
+        self::assertSame(OrderStatus::PendingPayment, $this->relireCommande($order->getId())->getStatus());
+        self::assertSame(10, $this->stock($produit));
+        self::assertSame(0, $this->nombreDEmailsEnFile());
+    }
+
+    public function testDemarrerLePaiementRedirigeVersUnCheminRelatifMemeAvecUnHoteForge(): void
+    {
+        [, $order] = $this->clientEtCommande();
+        $crawler = $this->client->request('GET', $this->urlPaiement($order));
+        $jeton = (string) $crawler->filter('form[action$="/paiement"] input[name="_token"]')->attr('value');
+        $this->client->setServerParameter('HTTP_HOST', 'pirate.example');
+
+        $this->client->request('POST', $this->urlPaiement($order), ['_token' => $jeton]);
+
+        self::assertResponseStatusCodeSame(303);
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertStringStartsWith('/commande/', $location, 'Chemin absolu sans hôte (ABSOLUTE_PATH).');
+        self::assertStringNotContainsString('pirate.example', $location);
+    }
+
+    public function testLeLienDeLEmailVientDeDefaultUriMemeAvecUnHoteForge(): void
+    {
+        [, $order] = $this->clientEtCommande();
+        $jeton = $this->jetonFactice($order);
+        $this->client->setServerParameter('HTTP_HOST', 'pirate.example');
+
+        $this->client->request('POST', $this->urlFactice($order), ['_token' => $jeton, 'scenario' => 'succes']);
+
+        self::assertSame(1, $this->nombreDEmailsEnFile(), 'Le paiement a abouti malgré l\'hôte forgé.');
+        $lien = $this->emailsEnFile()[0]->getContext()['orderUrl'];
+        self::assertIsString($lien);
+        self::assertStringStartsWith('http://localhost:8000/compte/commandes/', $lien, 'Le lien part de DEFAULT_URI.');
+        self::assertStringNotContainsString('pirate.example', $lien);
+    }
+
+    private function limiteur(): RateLimiterFactoryInterface
+    {
+        $limiteur = self::getContainer()->get('limiter.paiement_factice');
+        self::assertInstanceOf(RateLimiterFactoryInterface::class, $limiteur);
+
+        return $limiteur;
+    }
+
+    /**
+     * Épuise le quota du limiteur pour une clé (limite de test : 1000), plutôt que d'envoyer 1000 requêtes.
+     */
+    private function epuiserLimiteur(RateLimiterFactoryInterface $limiteur, string $cle): void
+    {
+        $limiteur->create($cle)->consume(1000);
+    }
+
+    private function jetonsRestants(RateLimiterFactoryInterface $limiteur, string $cle): int
+    {
+        return $limiteur->create($cle)->consume(0)->getRemainingTokens();
+    }
+
+    public function testLeQuotaEpuiseDonne429AvecRetryAfterSansRienChanger(): void
+    {
+        [$proprietaire, $order, $produit] = $this->clientEtCommande();
+        $this->cleLimiteur = (string) $proprietaire->getId();
+        $jeton = $this->jetonFactice($order);
+        $this->epuiserLimiteur($this->limiteur(), $this->cleLimiteur);
+
+        $this->client->request('POST', $this->urlFactice($order), ['_token' => $jeton, 'scenario' => 'succes']);
+
+        self::assertResponseStatusCodeSame(429);
+        $retryAfter = $this->client->getResponse()->headers->get('Retry-After');
+        self::assertNotNull($retryAfter, 'En-tête Retry-After attendu.');
+        self::assertGreaterThanOrEqual(1, (int) $retryAfter);
+        self::assertSame(OrderStatus::PendingPayment, $this->relireCommande($order->getId())->getStatus());
+        self::assertSame(10, $this->stock($produit));
+        self::assertSame(0, $this->nombreDEmailsEnFile());
+    }
+
+    public function testLeQuotaDUnUtilisateurNeBloquePasUnAutreUtilisateur(): void
+    {
+        [$bloque] = $this->clientEtCommande();
+        $this->cleLimiteur = (string) $bloque->getId();
+        $this->epuiserLimiteur($this->limiteur(), $this->cleLimiteur);
+        $autre = UserFactory::createOne();
+        $commandeAutre = $this->passerCommande($autre);
+        $this->client->request('GET', '/deconnexion');
+        $this->client->getCookieJar()->clear();
+        $this->connecter($autre);
+
+        $this->payer($commandeAutre, 'succes');
+
+        self::assertResponseRedirects($this->urlDetail($commandeAutre));
+        self::assertSame(OrderStatus::Paid, $this->relireCommande($commandeAutre->getId())->getStatus());
+        $this->limiteur()->create((string) $autre->getId())->reset();
+    }
+
+    public function testUnTiersEtUnJetonInvalideNeConsommentAucunJeton(): void
+    {
+        $order = $this->passerCommande();
+        $tiers = $this->connecter();
+        $this->cleLimiteur = (string) $tiers->getId();
+        $limiteur = $this->limiteur();
+        $this->client->request('GET', '/compte');
+        $jeton = $this->jetonCsrfDeLaSession('paiement-factice-'.$order->getId());
+        self::assertSame(1000, $this->jetonsRestants($limiteur, $this->cleLimiteur), 'Quota intact au départ.');
+
+        $this->client->request('POST', $this->urlFactice($order), ['_token' => $jeton, 'scenario' => 'succes']);
+        self::assertResponseStatusCodeSame(404, 'Un tiers reçoit la 404 du voter.');
+        self::assertSame(1000, $this->jetonsRestants($limiteur, $this->cleLimiteur), 'La 404 du tiers ne consomme aucun jeton.');
+
+        [$proprietaire, $sienne] = $this->clientEtCommande();
+        $this->cleLimiteur = (string) $proprietaire->getId();
+        $this->client->request('POST', $this->urlFactice($sienne), ['_token' => 'invalide', 'scenario' => 'succes']);
+        self::assertResponseStatusCodeSame(403, 'CSRF invalide.');
+        self::assertSame(1000, $this->jetonsRestants($limiteur, $this->cleLimiteur), 'Le 403 CSRF ne consomme aucun jeton.');
+
+        $this->payer($sienne, 'echec');
+        self::assertSame(999, $this->jetonsRestants($limiteur, $this->cleLimiteur), 'Contrôle positif : une soumission valide consomme un jeton.');
+        $limiteur->create((string) $tiers->getId())->reset();
     }
 }

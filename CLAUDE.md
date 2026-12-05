@@ -11,7 +11,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
-**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. La stack Docker, le squelette Symfony, le modèle de données, le front public, l'authentification, le panier (`CartService`, composants Live), le workflow `order_process`, le passage de commande, « mes commandes » et le RGPD existent. Une partie de §4 décrit encore l'architecture **cible** : le dashboard EasyAdmin et le paiement factice (`FakePaymentController`, `PaymentGatewayInterface`, subscriber `completed.pay`) ne sont pas encore créés. Vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. La stack Docker, le squelette Symfony, le modèle de données, le front public, l'authentification, le panier (`CartService`, composants Live), le workflow `order_process`, le passage de commande, « mes commandes », le RGPD et le paiement factice (`PaymentGatewayInterface`, `FakePaymentController`, subscriber `completed.pay`, worker Messenger) existent. Une partie de §4 décrit encore l'architecture **cible** : le dashboard EasyAdmin n'est pas encore créé. Vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
 ---
 
@@ -19,7 +19,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 En mode développement, **toutes les briques importantes tournent dans des conteneurs Docker isolés** orchestrés via `compose.yaml` (`docker compose`), avec une séparation stricte entre le serveur HTTP et le runtime PHP :
 
 ### 2.1 Services Docker (`compose.yaml`)
-Six services : `nginx`, `php` (8.5-fpm), `worker` (même image que `php`, `messenger:consume async` : remet les emails à Mailpit ; `docker compose restart worker` après une modification du code ou des gabarits d'email), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md` (à créer).
+Six services : `nginx`, `php` (8.5-fpm), `worker` (même image que `php`, `messenger:consume async` : remet les emails à Mailpit ; `docker compose restart worker` après une modification du code ou des gabarits d'email), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). Détail : `compose.yaml` et `docs/devops/docker-setup.md`.
 
 ### 2.2 Stack Applicative
 - **Langage :** PHP 8.5+ (`declare(strict_types=1);` obligatoire en haut de chaque fichier PHP).
@@ -85,6 +85,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Comptes :** `App\Service\UserRegistrar` (inscription), `App\Security\UserChecker` (comptes anonymisés refusés).
 - **Commande (workflow) :** `App\Order\OrderWorkflow` — seul point d'entrée des transitions (`apply()` dans une transaction en cours, `transition()` l'ouvre) ; `App\Order\OrderTransition` (enum) ; gardes dans `App\EventSubscriber\OrderWorkflowGuardSubscriber` ; numéro attribué par `OrderReferenceSubscriber` (`enter.pending_payment`).
 - **Passage de commande :** `App\Order\OrderBuilder` (commande construite en mémoire depuis le panier), `App\Order\CheckoutHandler` (erreurs métier levées **avant** la transaction : Doctrine ORM 3 ferme l'EntityManager sur exception), `App\Order\CustomerOrderCanceller` (annulation par le client).
+- **Paiement :** `App\Payment\PaymentResultHandler::handle()` — seul point d'entrée d'un résultat de paiement (issue `PaymentOutcome`, sans exception ; verrou de la commande, pré-contrôle du stock `FOR UPDATE`, **annulation d'office sur rupture**) ; `pay` exige un `PaymentResult` réussi (montant TTC + `EUR`) vérifié par `OrderPaymentRecorder` ; stock décrémenté par `App\Inventory\StockKeeper` et email par `App\Mailer\OrderConfirmationMailer` dans `OrderPaidSubscriber` (`completed.pay`, email via Messenger `async`) ; passerelle factice refusée en `prod` sauf `APP_ALLOW_FAKE_PAYMENT=1` ; limiteurs `commande` / `paiement_factice`.
 - **Accès :** voters `OrderVoter` / `AddressVoter`, refus en **404** (jamais 403) pour la ressource d'un autre ; CSRF des POST via `App\Controller\CsrfProtectedTrait::denyUnlessCsrfValid()` (vraie 403) — pas `#[IsCsrfTokenValid]`, qui redirige vers la connexion.
 - **RGPD :** `App\Gdpr\AccountAnonymizer` (compte anonymisé, jamais supprimé), `App\Gdpr\RetentionPolicy` (dates limites), `App\Gdpr\OrderAddressPurger` + commande `app:rgpd:anonymiser-adresses-commandes` (délais `app.gdpr.order_retention_years` et `app.gdpr.unpaid_order_retention_months`).
 - Le détail des règles (TVA, port, adresses snapshot, RGPD) se trouve dans les ADR `docs/architecture/decisions/0001-*`, `0002-*` et `0003-*` (workflow, checkout, RGPD) ; le schéma dans `docs/architecture/database-schema.md`.
@@ -147,9 +148,9 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 
 À lire seulement quand la tâche le demande. Les fichiers marqués « à créer » ne sont pas encore rédigés : les créer (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`) au fur et à mesure que les éléments correspondants existent.
 - Schéma BDD : `docs/architecture/database-schema.md`
-- Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD, ADR 0003 workflow / checkout / annulation / RGPD)
-- Plans d'implémentation : `docs/architecture/plans/` (étape 9 : `etape-09-commande.md`)
+- Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD, ADR 0003 workflow / checkout / annulation / RGPD, ADR 0004 paiement factice / stock / email)
+- Plans d'implémentation : `docs/architecture/plans/` (étape 9 : `etape-09-commande.md` ; étape 10 : `etape-10-paiement.md`)
 - Architecture : `docs/architecture/overview.md` (à créer)
-- Docker : `docs/devops/docker-setup.md` (à créer)
+- Docker : `docs/devops/docker-setup.md`
 - GitHub Actions : `docs/devops/github-actions.md` (workflow « Qualité » : PHPStan + php-cs-fixer)
 - Déploiement VPS : `docs/devops/vps-preprod.md` (à créer)

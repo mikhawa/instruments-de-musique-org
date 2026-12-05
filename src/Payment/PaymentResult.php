@@ -29,7 +29,7 @@ final readonly class PaymentResult
         if ($amountInCents < 0) {
             throw new \InvalidArgumentException('Le montant du paiement ne peut pas être négatif.');
         }
-        if (1 !== preg_match('/^[A-Z]{3}$/', $currency)) {
+        if (1 !== preg_match('/^[A-Z]{3}\z/', $currency)) {
             throw new \InvalidArgumentException('La devise doit être un code de 3 lettres majuscules.');
         }
     }
