@@ -51,8 +51,9 @@ final class OrderProcessWorkflowTest extends IntegrationTestCase
         $workflow = $this->workflow();
         $definition = $workflow->getDefinition();
 
-        self::assertTrue(self::getContainer()->has('state_machine.order_process'), 'order_process doit être déclaré en state_machine.');
-        self::assertFalse(self::getContainer()->has('workflow.order_process'), 'order_process ne doit pas être un workflow classique.');
+        foreach (['state_machine.order_process' => true, 'workflow.order_process' => false] as $id => $attendu) {
+            self::assertSame($attendu, self::getContainer()->has((string) $id), sprintf('Le service « %s » %s.', $id, $attendu ? 'doit exister (state_machine)' : 'ne doit pas exister (workflow classique)'));
+        }
         self::assertEqualsCanonicalizing(array_map(static fn (OrderStatus $c): string => $c->value, OrderStatus::cases()), array_values($definition->getPlaces()));
         self::assertEqualsCanonicalizing(
             array_map(static fn (OrderTransition $t): string => $t->value, OrderTransition::cases()),

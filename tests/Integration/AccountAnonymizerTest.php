@@ -88,7 +88,8 @@ final class AccountAnonymizerTest extends IntegrationTestCase
         $relu = $this->em()->find(User::class, $idUtilisateur);
         self::assertInstanceOf(User::class, $relu, 'La ligne user est conservée.');
         self::assertStringEndsWith('@anonyme.invalid', (string) $relu->getEmail());
-        self::assertSame([], $relu->getRoles() === ['ROLE_USER'] ? [] : $relu->getRoles(), 'Plus aucun rôle hormis le rôle implicite.');
+        self::assertSame(['ROLE_USER'], $relu->getRoles(), 'Plus aucun rôle hormis le rôle implicite.');
+        self::assertSame('[]', $this->connection()->fetchOne('SELECT roles FROM user WHERE id = :id', ['id' => $idUtilisateur->toBinary()]), 'Aucun rôle stocké.');
         self::assertNotNull($relu->getAnonymizedAt());
         self::assertSame(0, $this->em()->getRepository(Address::class)->count([]));
     }

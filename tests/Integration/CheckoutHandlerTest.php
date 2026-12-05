@@ -7,6 +7,7 @@ namespace App\Tests\Integration;
 use App\Dto\PlaceOrderPayload;
 use App\Entity\Address;
 use App\Entity\Order;
+use App\Entity\OrderItem;
 use App\Entity\Product;
 use App\Entity\User;
 use App\Enum\OrderStatus;
@@ -97,7 +98,9 @@ final class CheckoutHandlerTest extends IntegrationTestCase
         self::assertSame(OrderStatus::PendingPayment, $relue->getStatus());
         self::assertNotNull($relue->getReference());
         self::assertCount(1, $relue->getItems());
-        self::assertSame(3998, $relue->getItems()->first()->getLineTotalExclVatInCents());
+        $ligne = $relue->getItems()->first();
+        self::assertInstanceOf(OrderItem::class, $ligne);
+        self::assertSame(3998, $ligne->getLineTotalExclVatInCents());
         self::assertSame(990, $relue->getShippingExclVatInCents());
         self::assertCount(1, $relue->getShippingVatShares(), 'Une part de TVA du port par taux.');
         self::assertSame(3998 + 990, $relue->getTotalExclVatInCents());
@@ -244,7 +247,7 @@ final class CheckoutHandlerTest extends IntegrationTestCase
         $this->em()->clear();
 
         $ligne = $this->em()->find(Order::class, $id)?->getItems()->first();
-        self::assertNotFalse($ligne);
+        self::assertInstanceOf(OrderItem::class, $ligne);
         self::assertSame(1999, $ligne->getUnitPriceExclVatInCents(), 'Le snapshot garde le prix de l\'achat.');
         self::assertNotSame('Renommé', $ligne->getProductName());
     }

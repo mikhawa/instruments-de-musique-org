@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration;
 
 use App\Cart\CartLine;
+use App\Entity\OrderItem;
 use App\Entity\ShippingRate;
 use App\Entity\ShippingZone;
 use App\Entity\ShippingZoneCountry;
@@ -49,6 +50,7 @@ final class OrderBuilderTest extends IntegrationTestCase
 
         self::assertCount(1, $order->getItems());
         $ligne = $order->getItems()->first();
+        self::assertInstanceOf(OrderItem::class, $ligne);
         self::assertSame('Violon', $ligne->getProductName());
         self::assertSame('violon.png', $ligne->getProductImage());
         self::assertSame(1999, $ligne->getUnitPriceExclVatInCents());

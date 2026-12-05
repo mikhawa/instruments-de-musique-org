@@ -53,6 +53,8 @@ abstract class CommandeWebTestCase extends WebTestCase
     protected function ajouterAuPanier(string $slug, int $quantite = 1): void
     {
         $this->createLiveComponent('AddToCartButton', ['slug' => $slug, 'quantity' => $quantite], $this->client)->call('add');
+        // Le testeur de composants Live désactive la capture des exceptions : on la rétablit pour obtenir de vraies réponses 404 / 403.
+        $this->client->catchExceptions(true);
     }
 
     protected function relireCommande(Uuid $id): Order

@@ -13,6 +13,7 @@ use App\Kernel;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Container\ContainerInterface;
 use Symfony\Component\Uid\Uuid;
 
 require \dirname(__DIR__).'/bootstrap.php';
@@ -20,10 +21,19 @@ require \dirname(__DIR__).'/bootstrap.php';
 // Mode debug comme les tests : même conteneur compilé, services privés exposés par « test.service_container ».
 $kernel = new Kernel('test', true);
 $kernel->boot();
-$conteneur = $kernel->getContainer()->get('test.service_container');
-$em = $conteneur->get(EntityManagerInterface::class);
+
+// Accès par identifiant dynamique : les services privés ne sont lisibles que par « test.service_container ».
+$service = static function (ContainerInterface $conteneur, string $id): object {
+    $trouve = $conteneur->get($id);
+    \assert(\is_object($trouve));
+
+    return $trouve;
+};
+$conteneurDeTest = $service($kernel->getContainer(), 'test.service_container');
+\assert($conteneurDeTest instanceof ContainerInterface);
+$em = $service($conteneurDeTest, EntityManagerInterface::class);
 \assert($em instanceof EntityManagerInterface);
-$workflow = $conteneur->get(OrderWorkflow::class);
+$workflow = $service($conteneurDeTest, OrderWorkflow::class);
 \assert($workflow instanceof OrderWorkflow);
 
 $order = $em->find(Order::class, Uuid::fromString((string) ($argv[1] ?? '')));

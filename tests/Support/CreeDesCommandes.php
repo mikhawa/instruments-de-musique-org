@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Cart\CartLine;
-use App\Entity\Address;
 use App\Entity\Order;
 use App\Entity\Product;
 use App\Entity\ShippingRate;
@@ -63,7 +62,6 @@ trait CreeDesCommandes
         $this->assurerZoneDePort();
         $user ??= UserFactory::createOne();
         $adresse = AddressFactory::createOne(['user' => $user]);
-        \assert($adresse instanceof Address);
         $produit ??= ProductFactory::createOne(['priceExclVatInCents' => 1999, 'stock' => 10]);
 
         $order = $container->get(OrderBuilder::class)->build($user, $adresse, $adresse, [new CartLine($produit, 2)]);

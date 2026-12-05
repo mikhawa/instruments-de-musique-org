@@ -32,6 +32,9 @@ final class AnnulationCommandeFonctionnelTest extends CommandeWebTestCase
         return (string) $crawler->filter('form[action$="/annuler"] input[name="_token"]')->attr('value');
     }
 
+    /**
+     * @return array{User, Order}
+     */
     private function proprietaireEtCommande(OrderStatus $etat = OrderStatus::PendingPayment): array
     {
         $proprietaire = UserFactory::createOne();

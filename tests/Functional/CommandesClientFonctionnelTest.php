@@ -44,7 +44,8 @@ final class CommandesClientFonctionnelTest extends CommandeWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', (string) $order->getReference());
         self::assertSelectorTextContains('.cart-table', 'Violon Amati');
-        self::assertSelectorTextContains('.cart-totals', '39,98', 'Ligne : 2 x 19,99 HT = 39,98 HT.');
+        self::assertSelectorTextContains('.cart-table', '19,99', 'Prix unitaire HT figé de la ligne.');
+        self::assertSelectorTextContains('.cart-totals', '49,88', 'Total HT : 39,98 de lignes + 9,90 de port.');
         self::assertSelectorTextContains('.cart-totals', number_format($order->getTotalInclVatInCents() / 100, 2, ',', ''), 'Le total TTC figé de la commande est affiché.');
     }
 

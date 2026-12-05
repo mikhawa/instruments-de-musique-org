@@ -206,4 +206,22 @@ final class CartFonctionnelTest extends WebTestCase
         $this->client->request('GET', '/panier');
         self::assertStringNotContainsString('Produit harpe', (string) $this->client->getResponse()->getContent(), 'Le slug du composant ne doit pas pouvoir être remplacé côté client.');
     }
+
+    public function testLienPasserCommandePresentSiLePanierNEstPasVide(): void
+    {
+        $this->produit('violon', 5);
+        $this->ajouter('violon');
+
+        $this->client->request('GET', '/panier');
+
+        self::assertSelectorExists('.cart a[href="/commande"]', 'Le lien « Passer commande » est attendu.');
+        self::assertSelectorTextContains('.cart a[href="/commande"]', 'Passer commande');
+    }
+
+    public function testLienPasserCommandeAbsentSiLePanierEstVide(): void
+    {
+        $this->client->request('GET', '/panier');
+
+        self::assertSelectorNotExists('a[href="/commande"]', 'Pas de lien de commande avec un panier vide.');
+    }
 }

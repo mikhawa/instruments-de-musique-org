@@ -45,7 +45,7 @@ final class AnonymizeOrderAddressesCommandTest extends IntegrationTestCase
     private function lancer(array $entree = []): CommandTester
     {
         $this->em()->clear();
-        $commande = (new Application(self::$kernel))->find('app:rgpd:anonymiser-adresses-commandes');
+        $commande = (new Application(self::$kernel ?? self::fail('Le noyau doit être démarré.')))->find('app:rgpd:anonymiser-adresses-commandes');
         $testeur = new CommandTester($commande);
         $testeur->execute($entree);
 
