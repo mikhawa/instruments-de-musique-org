@@ -23,5 +23,8 @@ RUN (getent group "${GID}" || groupadd -g "${GID}" app) \
 
 ENV COMPOSER_HOME=/home/app/.composer
 
+# Raccourcis du shell interactif (pbc, mm, dmm, dfl, test, lint…)
+COPY --chown=${UID}:${GID} bash_aliases /home/app/.bash_aliases
+
 USER app
 WORKDIR /var/www/html
