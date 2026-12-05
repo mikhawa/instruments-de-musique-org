@@ -4,9 +4,15 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 
 ## Point de reprise
 
-2026-12-05 08:42, branche `feature/09-commande-and-workflow` : outillage qualité en place (PHPStan niveau 8 sans baseline, php-cs-fixer, CI « Qualité », hook Claude Code). Étape 9 **conçue** (pas encore de code) : plan `docs/architecture/plans/etape-09-commande.md` + ADR 0003 ; les 4 questions de l'humain sont tranchées (voir Décisions), schéma inchangé (pas de lot `migrations`).
+2026-12-05 09:29, branche `feature/09-commande-and-workflow` (tout est commité sauf `CLAUDE.md`, `.claude/MEMORY.md` et la fiche `documentation-dev/2026-12-05_09-29_*`). **Étape 9 en cours : lots 1 à 5 sur 8 faits** selon `docs/architecture/plans/etape-09-commande.md` (ADR 0003) :
+- Lot 1 : workflow `order_process` (`config/packages/workflow.yaml`), `OrderWorkflow`, `OrderTransition`, gardes (`checkout` : commande prête ; `pay` : adresses non anonymisées), `OrderReferenceSubscriber`.
+- Lot 2 : carnet d'adresses `/compte/adresses…`, `AddressBook` (10 adresses max), `AddressVoter`, `ShippingCostCalculator::isDeliverable()`.
+- Lot 3 : checkout `/commande`, `/commande/recapitulatif`, `/commande/confirmer` (`OrderBuilder`, `CheckoutHandler`, exceptions métier dans `src/Order/Exception/`).
+- Lot 4 : « Mes commandes » `/compte/commandes…`, `OrderVoter`, annulation client (`CustomerOrderCanceller`) ; correctif CSRF → `CsrfProtectedTrait` (vraie 403).
+- Lot 5 : RGPD `src/Gdpr/` (`AccountAnonymizer`, `RetentionPolicy`, `OrderAddressPurger`), commande `app:rgpd:anonymiser-adresses-commandes`, page `/compte/supprimer`.
+Chaque lot : PHPStan 0 erreur, 259 tests existants verts, parcours vérifié par un test temporaire supprimé. **Aucun test définitif écrit pour l'étape 9, `verificateur` pas encore passé sur l'ensemble.**
 
-**Prochaine action : lot 1 du plan (workflow `order_process`, `OrderWorkflow`, gardes, `OrderReferenceSubscriber`) par `dev-symfony`**, puis lots 2 à 6 (`dev-symfony`), lot 7 (`testeur`), lot 8 (`verificateur`).
+**Prochaine action : lot 6 (`dev-symfony`) — commandes de démo dans `DemoStory` (`pending_payment`, `cancelled`)**, puis lot 7 (`testeur`, liste détaillée dans le plan §7, y compris : CSRF invalide → 403, tiers → 404 même avec jeton valide, purge avec horloge simulée et commande payée antidatée), puis lot 8 (`verificateur`), puis fiche de fin d'étape et mise à jour de `PLAN.md` (cases de l'étape 9).
 
 
 ## À faire
@@ -14,8 +20,8 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - [x] Créer la stack Docker de dev (`compose.yaml` : `nginx`, `php` 8.5-fpm, `database` MariaDB 11.4, `phpmyadmin`, `mailer` Mailpit) — agent `devops`
 - [x] Générer le squelette Symfony 7.4 LTS `--webapp` — agent `dev-symfony`
 - [x] Installer les bundles de la stack (Vich, Liip, EasyAdmin 5, Symfony UX, fixtures + Foundry)
-- [ ] Étape 9 : `OrderReferenceSubscriber` (`enter.pending_payment`), `AccountAnonymizer`, `AddressVoter`, commande `app:rgpd:anonymiser-adresses-commandes` (ADR 0002)
-- [ ] Story de commandes de démo, une fois le workflow `order_process` configuré
+- [ ] Étape 9 (plan `docs/architecture/plans/etape-09-commande.md`) : lots 1 à 5 faits ; reste lot 6 (démo), lot 7 (tests), lot 8 (vérification)
+- [ ] Story de commandes de démo (= lot 6 de l'étape 9)
 - [ ] Rédiger `docs/devops/docker-setup.md` et `docs/architecture/overview.md` — agent `redacteur-docs`
 - [x] CI GitHub Actions « Qualité » (PHPStan + php-cs-fixer) — non encore exécutée sur GitHub
 - [ ] Compléter la CI : PHPUnit + MariaDB + migrations, puis préproduction
@@ -48,6 +54,7 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-04 : panier — utilisable sans compte (compte exigé au checkout) ; quantité bornée à `[1, stock]` ; à la lecture, lignes disparues / dépubliées / épuisées retirées et quantités ramenées au stock, avec message ; `CartLine` calcule HT / TVA / TTC comme `OrderItem` (base de l'étape 9) ; pas de frais de port dans le panier (pays inconnu).
 
 - 2026-12-05 : qualité — PHPStan niveau 8 (`src` + `tests`, extensions Symfony et Doctrine via `extension-installer`, chargeurs dans `tools/phpstan/`), **sans baseline** ; seule exclusion : `doctrine.columnType` / `doctrine.associationType` dans `src/Entity/*` (entités nullables avant persistance, ADR 0001) ; php-cs-fixer règles `@Symfony` ; CI GitHub Actions « Qualité » (`.github/workflows/qualite.yml`, push `main` + PR) ; `composer.json` en `php >=8.5`. Alias bash du conteneur php dans `docker/php/bash_aliases`. Hook Claude Code `PostToolUse` (`.claude/settings.json` → `.claude/hooks/php-qualite.sh`) : php-cs-fixer (correction) puis PHPStan sur chaque fichier PHP écrit ; erreur PHPStan = code 2 renvoyé à Claude.
+- 2026-12-05 : CSRF des actions POST protégées — `App\Controller\CsrfProtectedTrait::denyUnlessCsrfValid()` en première ligne du contrôleur (vraie 403) ; ne pas utiliser `#[IsCsrfTokenValid]` (Symfony 7.4 : exception d'authentification → redirection vers la connexion, et évalué avant `#[IsGranted]`, donc un tiers voyait une redirection au lieu de la 404 du voter).
 
 ## Points ouverts
 

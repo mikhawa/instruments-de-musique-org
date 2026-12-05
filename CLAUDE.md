@@ -11,7 +11,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
-**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. La stack Docker, le squelette Symfony, le modèle de données, le front public et l'authentification existent. Une partie de §4 décrit encore l'architecture **cible** : le workflow `order_process` (`config/packages/workflow.yaml` vaut `null`), le dashboard EasyAdmin, le panier (`CartService`, composants Live) et le paiement factice ne sont pas encore créés. Vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. La stack Docker, le squelette Symfony, le modèle de données, le front public, l'authentification, le panier (`CartService`, composants Live), le workflow `order_process`, le passage de commande, « mes commandes » et le RGPD existent. Une partie de §4 décrit encore l'architecture **cible** : le dashboard EasyAdmin et le paiement factice (`FakePaymentController`, `PaymentGatewayInterface`, subscriber `completed.pay`) ne sont pas encore créés. Vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
 ---
 
@@ -83,8 +83,11 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Numéro de commande :** `App\Order\OrderReferenceGenerator` (table `order_sequence` lue en `SELECT … FOR UPDATE`, à appeler dans la transaction de la transition).
 - **Affichage :** filtre Twig `money` (`App\Twig\MoneyExtension`, centimes → €) ; composant `Menu` (`App\Twig\Components\Menu`).
 - **Comptes :** `App\Service\UserRegistrar` (inscription), `App\Security\UserChecker` (comptes anonymisés refusés).
+- **Commande (workflow) :** `App\Order\OrderWorkflow` — seul point d'entrée des transitions (`apply()` dans une transaction en cours, `transition()` l'ouvre) ; `App\Order\OrderTransition` (enum) ; gardes dans `App\EventSubscriber\OrderWorkflowGuardSubscriber` ; numéro attribué par `OrderReferenceSubscriber` (`enter.pending_payment`).
+- **Passage de commande :** `App\Order\OrderBuilder` (commande construite en mémoire depuis le panier), `App\Order\CheckoutHandler` (erreurs métier levées **avant** la transaction : Doctrine ORM 3 ferme l'EntityManager sur exception), `App\Order\CustomerOrderCanceller` (annulation par le client).
+- **Accès :** voters `OrderVoter` / `AddressVoter`, refus en **404** (jamais 403) pour la ressource d'un autre ; CSRF des POST via `App\Controller\CsrfProtectedTrait::denyUnlessCsrfValid()` (vraie 403) — pas `#[IsCsrfTokenValid]`, qui redirige vers la connexion.
 - **RGPD :** `App\Gdpr\AccountAnonymizer` (compte anonymisé, jamais supprimé), `App\Gdpr\RetentionPolicy` (dates limites), `App\Gdpr\OrderAddressPurger` + commande `app:rgpd:anonymiser-adresses-commandes` (délais `app.gdpr.order_retention_years` et `app.gdpr.unpaid_order_retention_months`).
-- Le détail des règles (TVA, port, adresses snapshot, RGPD) se trouve dans les ADR `docs/architecture/decisions/0001-*` et `0002-*` ; le schéma dans `docs/architecture/database-schema.md`.
+- Le détail des règles (TVA, port, adresses snapshot, RGPD) se trouve dans les ADR `docs/architecture/decisions/0001-*`, `0002-*` et `0003-*` (workflow, checkout, RGPD) ; le schéma dans `docs/architecture/database-schema.md`.
 
 ### 4.3 Panier & Réactivité UI (Symfony UX)
 - **Stockage :** Le panier actif est géré par un service dédié `App\Service\CartService` qui manipule la session via `RequestStack::getSession()`. Il ne stocke que les paires `[productSlug => quantity]` pour rester léger.
@@ -144,7 +147,8 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 
 À lire seulement quand la tâche le demande. Les fichiers marqués « à créer » ne sont pas encore rédigés : les créer (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`) au fur et à mesure que les éléments correspondants existent.
 - Schéma BDD : `docs/architecture/database-schema.md`
-- Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD)
+- Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD, ADR 0003 workflow / checkout / annulation / RGPD)
+- Plans d'implémentation : `docs/architecture/plans/` (étape 9 : `etape-09-commande.md`)
 - Architecture : `docs/architecture/overview.md` (à créer)
 - Docker : `docs/devops/docker-setup.md` (à créer)
 - GitHub Actions : `docs/devops/github-actions.md` (workflow « Qualité » : PHPStan + php-cs-fixer)
