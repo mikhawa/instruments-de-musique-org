@@ -1,70 +1,92 @@
-# Plan — Étape 11 : back-office EasyAdmin
+# Plan — Étape 11 : back-office EasyAdmin, livraison, expédition suivie
 
-- **Décisions :** [ADR 0005](../decisions/0005-back-office-easyadmin.md) (et ADR 0001 à 0004)
-- **Version :** `easycorp/easyadmin-bundle` **v5.10.4** (URL lisibles seulement, routes par `#[AdminDashboard]` / `#[AdminRoute]`) ; `config/routes/easyadmin.yaml` existe déjà (`type: easyadmin.routes`) ; `src/Controller/Admin/` est absent.
+- **Décisions :** [ADR 0005](../decisions/0005-back-office-easyadmin.md), acceptée avec les réponses de l'humain du 2026-12-06 (et ADR 0001 à 0004).
+- **Version :** `easycorp/easyadmin-bundle` **v5.10.4**. Seules les URL lisibles existent ; les routes sont déclarées par `#[AdminDashboard]` et `#[AdminRoute]`. `config/routes/easyadmin.yaml` existe déjà ; `src/Controller/Admin/` est absent.
 - **Enchaînement :**
-  - `dev-symfony` : lots 1, 4, 5 et 6 (services métier, actions personnalisées) ;
-  - `admin-crud` : lots 2 et 3 (configuration des CRUD) ;
-  - `testeur` : lot 7 (compléments et revue des tests livrés par lot) ;
-  - `auditeur-securite` : lot 8 ;
-  - `verificateur` : lot 9 ;
-  - `redacteur-docs` : lot 10.
+
+  | Lot | Agent | Objet |
+  |---|---|---|
+  | 1 | `dev-symfony` | Domaine de l'expédition (`Carrier`, `ShipmentDetails`, `Order::recordShipment()`, écouteur `transition.ship`, garde, RGPD) |
+  | 2 | `migrations` | Migration : colonnes d'expédition et `CHECK` sur `orders` |
+  | 3 | `dev-symfony` | Services de l'admin (transitions, stock, rôles, suppressions, `EuroCentsType`) et commande console |
+  | 4 | `dev-symfony` | Email d'expédition, « Mes commandes », `DemoStory`, tests existants à corriger |
+  | 5 | `admin-crud` | Tableau de bord et CRUD éditoriaux (familles, instruments, menus, entrées) |
+  | 6 | `admin-crud` | CRUD produits |
+  | 7 | `dev-symfony` | Ajustement du stock |
+  | 8 | `dev-symfony` | Livraison : CRUD zones (tarifs en collection) et pays |
+  | 9 | `dev-symfony` | Commandes : lecture seule, expédition (formulaire de suivi), annulation |
+  | 10 | `dev-symfony` | Utilisateurs : rôles, anonymisation |
+  | 11 | `testeur` | Tests complémentaires et d'architecture |
+  | 12 | `auditeur-securite` | Audit |
+  | 13 | `verificateur` | Vérification complète |
+  | 14 | `redacteur-docs` | Documentation |
+
 - **Hors périmètre :**
-  - remboursement (sauf réponse contraire à la question 1) ;
-  - restitution de stock, registre de mouvements de stock ;
-  - CRUD des zones et tarifs de livraison (question 5) ;
-  - numéro de suivi et email d'expédition (question 6) ;
+  - remboursement (décision de l'humain : avec Stripe) et restitution de stock ;
+  - registre des mouvements de stock ;
+  - plusieurs colis par commande ;
+  - liens de suivi tant que les URL des transporteurs ne sont pas validées ;
   - journal d'audit en base ;
-  - double authentification ou filtrage IP de `/admin` ;
-  - glisser-déposer pour l'ordre d'affichage (`position` reste un entier saisi).
-- **Prérequis :** fusion de la branche de l'étape 10 (faite : `61cce8d`). Les questions 1 à 7 (fin de plan) conditionnent une partie des lots 1, 3, 5 et 6. Les éléments concernés sont marqués **[Q n]**. Les lots 1, 2 et 4 peuvent démarrer sans les réponses.
+  - double authentification et filtrage IP de `/admin` ;
+  - glisser-déposer pour l'ordre d'affichage.
+- **Prérequis :** fusion de l'étape 10 (faite, `61cce8d`). Les questions sont tranchées, sauf une, non bloquante : la liste des transporteurs (ADR 0005, fin). Le plan applique la proposition.
 
 ## 0. Invariants et règles transverses
 
 ### 0.1 Invariants à préserver
 
-- Montants en centimes `int`, **aucun `float`**, y compris dans les formulaires : `EuroCentsType`, jamais `MoneyField` ni `MoneyType`. Affichage par `MoneyExtension::format()` (filtre `money`). Aucun recalcul de TVA : TTC produit = `Product::getPriceInclVatInCents()`, montants de commande lus sur `Order` et `OrderItem`.
-- Clés primaires :
-  - slugs (`InstrumentFamily`, `Instrument`, `Menu`, `Product`) : saisis à la création seulement, **absents** du formulaire d'édition ;
-  - UUIDv7 (`Order`, `User`) : jamais saisis. Exiger `Requirement::UUID_V7` sur `entityId` dans les routes d'action personnalisées d'`Order` et de `User`.
-- `OrderItem` reste un snapshot : le détail de commande lit `productName`, `productImage` et les montants figés, jamais `item.product.*`. Un lien vers le produit est permis s'il existe encore.
-- **Jamais `setStatus()`, jamais `WorkflowInterface::apply()` direct.** Toute transition passe par `OrderWorkflow::apply()`, dans la transaction ouverte par `AdminOrderTransitioner`. `pay` et `checkout` ne sont **jamais** proposés dans l'admin. `PaymentGatewayInterface` n'est pas concernée par l'étape 11 (sauf si la question 1 reçoit un oui).
-- Le stock n'est écrit que par `StockKeeper` (paiement), par `StockAdjuster` (admin) et par le formulaire de **création** de produit.
+- **Montants en centimes `int`, aucun `float`**, y compris dans les formulaires : `EuroCentsType`, jamais `MoneyField` ni `MoneyType`.
+  - Affichage par le filtre `money`.
+  - Aucun recalcul de TVA : le TTC d'un produit vient de `Product::getPriceInclVatInCents()`, les montants de commande d'`Order` et d'`OrderItem`.
+- **Clés primaires naturelles** (slugs, code pays) : saisies à la création seulement, **absentes** de l'édition.
+- **UUIDv7** (`Order`, `User`) : jamais saisis. `Requirement::UUID_V7` sur `entityId` dans les routes personnalisées.
+- **`OrderItem` reste un snapshot** : l'admin et les emails lisent `productName`, la quantité et les montants figés, jamais `item.product.*`. Un lien vers le produit est permis s'il existe encore.
+- **Jamais `setStatus()`, ni `WorkflowInterface::apply()` direct.** Les transitions passent par `OrderWorkflow::apply()`, dans la transaction de `AdminOrderTransitioner`.
+  - `pay` reste réservée à `PaymentResultHandler`.
+  - `ship` n'est appliquée que par `AdminOrderTransitioner::ship()`, avec un `ShipmentDetails`.
+  - `refund` et `checkout` ne sont jamais proposées dans l'admin.
+  - `PaymentGatewayInterface` n'est pas modifiée.
+- **Stock** : écrit seulement par `StockKeeper` (paiement), par `StockAdjuster` (admin) et par le formulaire de **création** d'un produit.
 - **Aucune exception pour un cas métier attendu dans `wrapInTransaction()`** : les services renvoient une `enum` de résultat.
-- CSRF : chaque action POST personnalisée appelle `CsrfProtectedTrait::denyUnlessCsrfValid()` en première ligne (vraie 403). Jamais `#[IsCsrfTokenValid]`. Les actions natives d'EasyAdmin (`delete`, bascule booléenne) gardent leur propre jeton.
-- Contrôleurs CRUD maigres : configuration des champs et traduction « résultat → message flash » seulement. Aucune requête Doctrine dans un contrôleur, ni de règle métier.
-- PHPStan niveau 8 sans baseline. `AbstractCrudController` est générique (`@extends AbstractCrudController<Product>`) : typer chaque contrôleur. php-cs-fixer, `declare(strict_types=1);`, libellés et messages en français.
+- **CSRF.**
+  - Bouton POST simple : `CsrfProtectedTrait::denyUnlessCsrfValid()` en première ligne (vraie 403).
+  - Formulaires (stock, expédition) : jeton du composant Form, avec un `csrf_token_id` **à jeton de session**, absent de `stateless_token_ids`.
+  - Jamais `#[IsCsrfTokenValid]`.
+- **Emails** : transport `async`, insérés dans la transaction de la transition, contexte **scalaire seulement**.
+- **Contrôleurs maigres** : configuration des champs et traduction « résultat → message flash » seulement.
+- **Qualité** : PHPStan niveau 8 sans baseline ; `@extends AbstractCrudController<Entité>` ; php-cs-fixer ; `declare(strict_types=1);` ; textes en français.
 
 ### 0.2 Carte des routes (préfixe `/admin`, noms préfixés `admin_`)
 
-Chemins en français, déclarés par `#[AdminRoute(path: '/…', name: '…')]` **sur la classe** de chaque contrôleur CRUD :
+Un `#[AdminRoute(path: '…', name: '…')]` **de classe** sur chaque contrôleur CRUD :
 
-| Contrôleur | Chemin | Nom de route (préfixe) |
+| Contrôleur | Chemin | Préfixe de nom |
 |---|---|---|
 | `InstrumentFamilyCrudController` | `/admin/familles` | `admin_famille_` |
 | `InstrumentCrudController` | `/admin/instruments` | `admin_instrument_` |
 | `MenuCrudController` | `/admin/menus` | `admin_menu_` |
 | `MenuItemCrudController` | `/admin/entrees-de-menu` | `admin_entree_menu_` |
 | `ProductCrudController` | `/admin/produits` | `admin_produit_` |
+| `ShippingZoneCrudController` | `/admin/zones-de-livraison` | `admin_zone_` |
+| `ShippingZoneCountryCrudController` | `/admin/pays-livres` | `admin_pays_` |
 | `OrderCrudController` | `/admin/commandes` | `admin_commande_` |
 | `UserCrudController` | `/admin/utilisateurs` | `admin_utilisateur_` |
 
-Actions personnalisées (toutes sous `IsGranted('ROLE_ADMIN')`) :
+Actions personnalisées :
 
 | Action | Méthode | Chemin | Lot |
 |---|---|---|---|
-| Ajuster le stock | GET + POST | `/admin/produits/{entityId}/stock` | 4 |
-| Expédier | POST | `/admin/commandes/{entityId}/expedier` | 5 |
-| Annuler | POST | `/admin/commandes/{entityId}/annuler` | 5 |
-| Rembourser **[Q 1]** | POST | `/admin/commandes/{entityId}/rembourser` | 5 |
-| Promouvoir / retirer administrateur **[Q 2]** | POST | `/admin/utilisateurs/{entityId}/promouvoir`, `…/retrograder` | 6 |
-| Anonymiser **[Q 4]** | POST | `/admin/utilisateurs/{entityId}/anonymiser` | 6 |
+| Ajuster le stock | GET + POST (formulaire) | `/admin/produits/{entityId}/stock` | 7 |
+| Expédier | GET + POST (formulaire) | `/admin/commandes/{entityId}/expedier` | 9 |
+| Annuler | POST (bouton + CSRF) | `/admin/commandes/{entityId}/annuler` | 9 |
+| Promouvoir / retirer administrateur | POST | `/admin/utilisateurs/{entityId}/promouvoir`, `…/retrograder` | 10 |
+| Anonymiser | POST | `/admin/utilisateurs/{entityId}/anonymiser` | 10 |
 
-Après chaque lot qui ajoute des routes, contrôler avec `docker compose exec php php bin/console debug:router | grep admin_`. Les tests obtiennent les URL par le routeur, jamais en dur.
+Contrôle : `docker compose exec php php bin/console debug:router | grep admin_`. Dans les tests, les URL viennent du routeur, jamais d'un chemin écrit en dur.
 
 ### 0.3 Tests : exécutions ciblées
 
-La suite complète dure environ 9 minutes : **une seule exécution complète**, au lot 9 (`verificateur`). Chaque lot ne lance que ses propres tests :
+La suite complète dure environ 9 minutes : **une seule exécution complète**, au lot 13. Chaque lot ne lance que ses propres tests :
 
 ```
 docker compose exec php php bin/phpunit tests/Unit
@@ -73,242 +95,346 @@ docker compose exec php php bin/phpunit tests/Functional/Admin
 docker compose exec php php bin/phpunit --filter <NomDuTest>
 ```
 
-Rappel : **jamais deux `bin/phpunit` en même temps** (Foundry recrée `app_test`).
+**Jamais deux `bin/phpunit` en même temps** : Foundry recrée `app_test`.
 
-### 0.4 Schéma
+### 0.4 Tests existants cassés par le lot 1 (attendu)
 
-**Aucune migration.** `doctrine:schema:validate` doit rester « in sync ».
+`ship` exige désormais `context['shipment']`. Corrections au lot 4, sauf `CreeDesCommandes`, corrigé dès le lot 1 :
 
-### 0.5 Test existant à modifier
+- `tests/Support/CreeDesCommandes.php` (ligne ~76, chemin `Shipped`) : fournir `[ShipmentDetails::CONTEXT_KEY => new ShipmentDetails(Carrier::Colissimo, 'TEST'.<suffixe>)]` ;
+- `tests/Integration/OrderWorkflowTest.php` (~119 et ~134) et `tests/Integration/PaiementWorkflowTest.php` (~154) : fournir le contexte. Le cas « expédier depuis `pending_payment` » (~130) reste refusé par le workflow ;
+- `src/Story/DemoStory.php` (~240) : passe par `AdminOrderTransitioner::ship()` (lot 4) ;
+- `tests/Functional/AuthentificationTest.php` (~151) suppose qu'aucune route `/admin` n'existe : remplacé au lot 5 (anonyme → `/connexion`, `ROLE_USER` → 403, admin → 200). Cela solde le point ouvert « vrai test 403 sur `/admin` » ;
+- `tests/Unit/Architecture/PaiementUniquePointDEntreeTest.php` (~48, « seul `OrderConfirmationMailer` envoie un email ») : élargi à `OrderShippedMailer` au lot 4.
 
-`tests/Functional/AuthentificationTest.php` (vers la ligne 151) suppose qu'aucune route `/admin` n'existe. Il est remplacé au lot 2 par de vrais tests d'accès : un anonyme est redirigé vers `/connexion`, un `ROLE_USER` reçoit une 403, un `ROLE_ADMIN` une 200. Cela solde le point ouvert « vrai test 403 sur `/admin` ».
+Pour retrouver les autres appels : `grep -rn "OrderTransition::Ship" tests/ src/`.
 
 ---
 
-## Lot 1 — Services métier de l'admin (`dev-symfony`)
-
-Aucun contrôleur dans ce lot. Tout est testable sans EasyAdmin.
+## Lot 1 — Domaine de l'expédition (`dev-symfony`)
 
 ### 1.1 Fichiers
 
 | Fichier | Statut | Rôle |
 |---|---|---|
-| `src/Admin/AdminOrderTransitioner.php` | créé | 1.2 |
-| `src/Admin/AdminTransitionResult.php` | créé | `enum` : `Applied`, `NotAllowed` (transition impossible depuis l'état courant ou garde bloquante) |
-| `src/Inventory/StockAdjuster.php` | créé | 1.3 |
-| `src/Inventory/StockAdjustmentResult.php` | créé | `enum` : `Adjusted`, `Unchanged`, `StockChanged`, `ProductGone` |
-| `src/Inventory/StockAdjustment.php` | créé | `final readonly class` : `StockAdjustmentResult $result`, `?int $currentStock` (valeur relue sous verrou, pour le message) |
-| `src/Repository/ProductRepository.php` | modifié | `setStockLevel(string $slug, int $stock): void` : `UPDATE product SET stock = :stock WHERE slug = :s` (DBAL, sans toucher `updated_at`) ; `\LogicException` hors transaction ; `\InvalidArgumentException` si `$stock < 0` ou `> 4294967295` |
-| `src/Repository/ProductRepository.php` | modifié | `countPublishedOutOfStock(): int` (tableau de bord) |
-| `src/Repository/OrderRepository.php` | modifié | `countByStatus(OrderStatus $status): int` (tableau de bord) |
-| `src/Security/AdminRoleManager.php` | créé | 1.4 |
-| `src/Security/AdminRoleChangeResult.php` | créé | `enum` : `Granted`, `Revoked`, `AlreadyAdmin`, `NotAdmin`, `SelfRevocation`, `LastAdmin`, `Anonymized` |
-| `src/Repository/UserRepository.php` | modifié | `lockActiveAdmins(): list<User>` : comptes non anonymisés dont `roles` contient `"ROLE_ADMIN"`. Requête native `roles LIKE '%"ROLE_ADMIN"%'` + `FOR UPDATE`, ordonnée par `id`, hydratée par `ResultSetMappingBuilder` ou relue par identifiants. `\LogicException` hors transaction |
-| `src/Command/AdminRoleCommand.php` | créé | `app:utilisateur:role-admin <email> [--retirer]` (1.5) |
-| `src/Admin/DeletionGuard.php` | créé | 1.6 |
-| `src/EventSubscriber/Admin/DeletionGuardSubscriber.php` | créé | 1.6 |
-| `src/Form/Type/EuroCentsType.php` | créé | 1.7 |
-| `src/Form/DataTransformer/EuroCentsTransformer.php` | créé | 1.7 |
-| `src/EventSubscriber/OrderWorkflowGuardSubscriber.php` | modifié | nouvelle garde `guard.ship` : bloquée si `getAddressesAnonymizedAt() !== null` (ADR 0005 §4) |
+| `src/Shipping/Carrier.php` | créé | `enum Carrier: string` : `Bpost = 'bpost'`, `PostNL = 'postnl'`, `Dhl = 'dhl'`, `Ups = 'ups'`, `Colissimo = 'colissimo'`, `MondialRelay = 'mondial_relay'`, `Other = 'other'`. `label()` en français ; `trackingUrl(string $number): ?string` renvoie `null` pour tous les cas à l'étape 11 (question ouverte), avec un docblock qui précise qu'il faut faire `rawurlencode()` du numéro quand une URL sera ajoutée |
+| `src/Shipping/ShipmentDetails.php` | créé | `final readonly class` : `Carrier $carrier`, `string $trackingNumber` ; `const CONTEXT_KEY = 'shipment'`. Le constructeur normalise le numéro (`strtoupper`, espaces retirés) et lève `\InvalidArgumentException` s'il ne correspond pas à `^[A-Z0-9][A-Z0-9-]{3,39}$`. Fabrique `fromInput(Carrier, string)` |
+| `src/Entity/Order.php` | modifié | 1.2 |
+| `src/EventSubscriber/OrderShipmentRecorder.php` | créé | écoute `workflow.order_process.transition.ship`. Exige `context[ShipmentDetails::CONTEXT_KEY]` de type `ShipmentDetails`, sinon `\LogicException('La transition « ship » exige les informations d'expédition.')`. Appelle `$order->recordShipment($d->carrier, $d->trackingNumber, $this->clock->now())` |
+| `src/EventSubscriber/OrderWorkflowGuardSubscriber.php` | modifié | garde `guard.ship` : bloquée si `getAddressesAnonymizedAt() !== null` |
+| `tests/Support/CreeDesCommandes.php` | modifié | §0.4 |
 
-### 1.2 `App\Admin\AdminOrderTransitioner`
+### 1.2 `Order` (modifié)
+
+- Propriétés :
+  - `?Carrier $carrier = null` : `#[ORM\Column(length: 20, nullable: true, enumType: Carrier::class)]` ;
+  - `?string $trackingNumber = null` : `#[ORM\Column(length: 64, nullable: true)]` ;
+  - `?\DateTimeImmutable $shippedAt = null` : `#[ORM\Column(nullable: true)]`.
+- `recordShipment(Carrier $carrier, string $trackingNumber, \DateTimeImmutable $shippedAt): void`. Docblock : « réservée à `OrderShipmentRecorder` (`transition.ship`) ».
+  - `\LogicException` si le statut n'est pas `Paid` ou si `shippedAt` est déjà renseigné ;
+  - `\InvalidArgumentException` si le numéro est vide ou dépasse 64 caractères.
+- Getters `getCarrier()`, `getTrackingNumber()` et `getShippedAt()`. Aucun setter.
+- `anonymizeAddresses()` met aussi `trackingNumber` à `null` (ADR 0005 §14, RGPD). `carrier` et `shippedAt` sont conservés.
+
+### 1.3 Tests livrés avec le lot
+
+- `tests/Unit/Shipping/ShipmentDetailsTest.php` :
+  - normalisation : `" 6a 123-456 "` → `6A123-456` ;
+  - refus : vide, 3 caractères, 41 caractères, caractères interdits ;
+  - libellés de `Carrier`.
+- `tests/Unit/OrderTest.php` (complément) :
+  - `recordShipment()` refusée hors `paid`, et refusée deux fois ;
+  - `anonymizeAddresses()` efface le numéro de suivi et garde `carrier` et `shippedAt`.
+
+Exécution : `bin/phpunit tests/Unit`. Les tests d'intégration attendent la migration du lot 2.
+
+---
+
+## Lot 2 — Migration (`migrations`)
+
+`docker compose exec php php bin/console make:migration`, puis compléter à la main :
+
+```sql
+-- up()
+ALTER TABLE orders ADD carrier VARCHAR(20) DEFAULT NULL, ADD tracking_number VARCHAR(64) DEFAULT NULL,
+    ADD shipped_at DATETIME DEFAULT NULL;                                   -- (immutable)
+-- Reprise des commandes déjà expédiées (bases de dev) avant les CHECK :
+UPDATE orders SET shipped_at = updated_at, carrier = 'other', tracking_number = 'NON-RENSEIGNE'
+    WHERE status = 'shipped';
+ALTER TABLE orders ADD CONSTRAINT chk_orders_shipped_status CHECK (
+    (status <> 'shipped' OR shipped_at IS NOT NULL)
+    AND (shipped_at IS NULL OR status IN ('shipped', 'refunded')));
+ALTER TABLE orders ADD CONSTRAINT chk_orders_carrier_shipped CHECK ((carrier IS NULL) = (shipped_at IS NULL));
+ALTER TABLE orders ADD CONSTRAINT chk_orders_tracking CHECK (
+    (tracking_number IS NULL OR carrier IS NOT NULL)
+    AND (shipped_at IS NULL OR tracking_number IS NOT NULL OR addresses_anonymized_at IS NOT NULL));
+-- down() : DROP CONSTRAINT x3, DROP COLUMN x3 (ordre inverse)
+```
+
+- Vérifier les chaînes exactes de `OrderStatus` et le nom réel des colonnes `updated_at` et `addresses_anonymized_at` dans les migrations existantes.
+- Un index n'est pas nécessaire : aucune recherche par numéro de suivi n'est prévue.
+- Contrôles :
+  - `doctrine:migrations:migrate -n` ;
+  - `doctrine:schema:validate` (« in sync ») ;
+  - `down` puis `up` sur la base de dev ;
+  - `doctrine:fixtures:load -n` **après** le lot 4.
+- Tests (intégration, livrés avec le lot) : `tests/Integration/ExpeditionContraintesSqlTest.php`, en SQL direct :
+  - `shipped` sans `shipped_at` → violation ;
+  - `shipped_at` sur une commande `paid` → violation ;
+  - `carrier` sans `shipped_at` → violation ;
+  - `shipped_at` sans numéro ni anonymisation → violation ;
+  - les mêmes colonnes avec `addresses_anonymized_at` et sans numéro → acceptées ;
+  - `refunded` sans `shipped_at` → acceptée.
+
+---
+
+## Lot 3 — Services de l'admin (`dev-symfony`)
+
+Aucun contrôleur. Tout est testable sans EasyAdmin.
+
+### 3.1 Fichiers
+
+| Fichier | Statut | Rôle |
+|---|---|---|
+| `src/Admin/AdminOrderTransitioner.php` | créé | 3.2 |
+| `src/Admin/AdminTransitionResult.php` | créé | `enum` : `Applied`, `NotAllowed` |
+| `src/Inventory/StockAdjuster.php` | créé | 3.3 |
+| `src/Inventory/StockAdjustmentResult.php` | créé | `enum` : `Adjusted`, `Unchanged`, `StockChanged`, `ProductGone` |
+| `src/Inventory/StockAdjustment.php` | créé | `final readonly class` : `StockAdjustmentResult $result`, `?int $currentStock` |
+| `src/Repository/ProductRepository.php` | modifié | `setStockLevel(string $slug, int $stock): void` (DBAL `UPDATE product SET stock = :stock WHERE slug = :s`, ne touche pas `updated_at` ; `\LogicException` hors transaction ; `\InvalidArgumentException` hors de `[0, 4294967295]`) ; `countPublishedOutOfStock(): int` |
+| `src/Repository/OrderRepository.php` | modifié | `countByStatus(OrderStatus): int` |
+| `src/Repository/OrderItemRepository.php` | modifié (ou créé s'il n'existe pas) | `countByProduct(Product): int` |
+| `src/Repository/InstrumentRepository.php`, `MenuRepository.php`, `MenuItemRepository.php` | modifiés | `countByFamily`, `countByTargetFamily`, `countByTargetInstrument` |
+| `src/Security/AdminRoleManager.php` | créé | 3.4 |
+| `src/Security/AdminRoleChangeResult.php` | créé | `enum` : `Granted`, `Revoked`, `AlreadyAdmin`, `NotAdmin`, `SelfRevocation`, `LastAdmin`, `Anonymized` |
+| `src/Repository/UserRepository.php` | modifié | `lockActiveAdmins(): list<User>` : comptes non anonymisés dont `roles` contient `"ROLE_ADMIN"`. Requête native `roles LIKE '%"ROLE_ADMIN"%' … ORDER BY id FOR UPDATE`, hydratée par `ResultSetMappingBuilder`. `\LogicException` hors transaction |
+| `src/Command/AdminRoleCommand.php` | créé | `app:utilisateur:role-admin <email> [--retirer]` (3.5) |
+| `src/Admin/DeletionGuard.php` | créé | 3.6 |
+| `src/EventSubscriber/Admin/DeletionGuardSubscriber.php` | créé | 3.6 |
+| `src/Form/Type/EuroCentsType.php` | créé | 3.7 |
+| `src/Form/DataTransformer/EuroCentsTransformer.php` | créé | 3.7 |
+
+### 3.2 `App\Admin\AdminOrderTransitioner`
 
 ```php
 final class AdminOrderTransitioner
 {
-    /** Transitions proposées dans l'admin. Jamais Pay ni Checkout. Refund selon la question 1. */
-    public const array ALLOWED = [OrderTransition::Ship, OrderTransition::Cancel];
-
     public function __construct(
         private readonly OrderWorkflow $workflow,
         private readonly EntityManagerInterface $entityManager,
         private readonly LoggerInterface $logger,
     ) {}
 
-    /** @return list<OrderTransition> transitions admin possibles maintenant (sans verrou : affichage des boutons) */
-    public function availableTransitions(Order $order): array;
-
-    /** @throws \InvalidArgumentException transition hors liste blanche (erreur de programmation) */
-    public function apply(Order $order, OrderTransition $transition, User $admin): AdminTransitionResult;
+    public function canShip(Order $order): bool;   // sans verrou : affichage
+    public function canCancel(Order $order): bool; // sans verrou : affichage
+    public function ship(Order $order, ShipmentDetails $shipment, ?User $admin): AdminTransitionResult;
+    public function cancel(Order $order, User $admin): AdminTransitionResult;
 }
 ```
 
-`apply()` :
+- `ship()` et `cancel()` suivent le même schéma, dans `wrapInTransaction()` :
+  1. `refresh($order, LockMode::PESSIMISTIC_WRITE)` ;
+  2. `!can()` → `NotAllowed` ;
+  3. `apply()` :
+     - `ship` avec `[ShipmentDetails::CONTEXT_KEY => $shipment, 'actor' => 'admin']` ;
+     - `cancel` avec `['cancel_reason' => 'admin', 'actor' => 'admin']` ;
+  4. résultat `Applied`.
+- Journal `info` : UUID de la commande, référence, transition, UUID de l'administrateur (`demo` si `$admin` est null, cas de `DemoStory`).
+- `OrderTransition::Pay`, `Checkout` et `Refund` n'apparaissent pas dans ce service.
+- Concurrence avec `PaymentResultHandler` : verrou sur la même ligne, donc traitements sérialisés. Une annulation par l'admin suivie d'un paiement donne `NotPayable`.
 
-1. Hors `ALLOWED` : `\InvalidArgumentException`, levée **avant** la transaction.
-2. Dans `wrapInTransaction()` :
-   1. `refresh($order, LockMode::PESSIMISTIC_WRITE)` ;
-   2. `!$this->workflow->can($order, $transition)` → `NotAllowed` ;
-   3. `$this->workflow->apply($order, $transition, ['actor' => 'admin'] + (Cancel ? ['cancel_reason' => 'admin'] : []))` → `Applied`.
-3. Journal `info` : UUID de la commande, référence, transition, UUID de l'administrateur.
+### 3.3 `App\Inventory\StockAdjuster`
 
-Concurrence : `PaymentResultHandler` verrouille la même ligne. Les deux traitements sont donc sérialisés : une annulation par l'admin suivie d'un paiement donne `NotPayable` (journal `warning` existant) ; un paiement suivi d'une annulation donne `NotAllowed`.
+`adjust(string $slug, int $expectedStock, int $newStock, User $admin): StockAdjustment`
 
-`availableTransitions()` = `array_intersect` de `OrderWorkflow::enabledTransitions()` et de `ALLOWED`, ordre conservé.
-
-### 1.3 `App\Inventory\StockAdjuster`
-
-```php
-final class StockAdjuster
-{
-    public function adjust(string $slug, int $expectedStock, int $newStock, User $admin): StockAdjustment;
-}
-```
-
-- `$newStock < 0` → `\InvalidArgumentException`. La validation du formulaire l'empêche en amont.
+- `$newStock < 0` → `\InvalidArgumentException`.
 - Dans `wrapInTransaction()` :
-  1. `$levels = $this->products->lockStockLevels([$slug])` (`FOR UPDATE`, même requête que le paiement) ;
+  1. `lockStockLevels([$slug])` ;
   2. slug absent → `ProductGone` ;
-  3. `$levels[$slug] !== $expectedStock` → `StockChanged` avec `currentStock`, **sans écriture** ;
-  4. `$newStock === $expectedStock` → `Unchanged`. Ce test évite aussi le piège du nombre de lignes modifiées, qui vaut 0 quand la valeur ne change pas sous MariaDB ;
-  5. `setStockLevel($slug, $newStock)` → `Adjusted`.
-- Journal `info` : slug, ancien stock, nouveau stock, UUID de l'administrateur.
-- Les entités `Product` déjà chargées gardent l'ancien stock en mémoire. Le contrôleur redirige après l'appel, ce qui suffit.
+  3. stock courant ≠ `$expectedStock` → `StockChanged` avec la valeur courante, sans écriture ;
+  4. `$newStock === $expectedStock` → `Unchanged` ;
+  5. `setStockLevel()` → `Adjusted`.
+- Journal `info` : slug, ancien et nouveau stock, UUID de l'administrateur.
 
-### 1.4 `App\Security\AdminRoleManager`
+### 3.4 `App\Security\AdminRoleManager`
 
-```php
-final class AdminRoleManager
-{
-    public function grant(User $target): AdminRoleChangeResult;
-    /** $actor null = console (pas de contrôle « soi-même ») */
-    public function revoke(User $target, ?User $actor): AdminRoleChangeResult;
-}
-```
+- `grant(User $target)` : compte anonymisé → `Anonymized` ; déjà admin → `AlreadyAdmin` ; sinon ajout de `ROLE_ADMIN` aux rôles stockés, dans une transaction → `Granted`.
+- `revoke(User $target, ?User $actor)`, dans une transaction (`$actor` null = console) :
+  1. soi-même → `SelfRevocation` ;
+  2. `lockActiveAdmins()` ;
+  3. cible absente de la liste → `NotAdmin` ;
+  4. un seul administrateur → `LastAdmin` ;
+  5. sinon, retrait du rôle → `Revoked`.
+- Journal `info` (UUID, jamais l'email).
 
-- `grant()` : compte anonymisé → `Anonymized` ; déjà `ROLE_ADMIN` → `AlreadyAdmin` ; sinon `setRoles([...rôles stockés, 'ROLE_ADMIN'])` puis `flush` dans une transaction → `Granted`.
-- `revoke()`, dans `wrapInTransaction()` :
-  1. `$actor` égal à `$target` → `SelfRevocation` ;
-  2. `$admins = $this->users->lockActiveAdmins()`. Ce verrou sérialise deux révocations croisées ;
-  3. cible absente de `$admins` → `NotAdmin` ;
-  4. `count($admins) <= 1` → `LastAdmin` ;
-  5. retrait de `ROLE_ADMIN` des rôles stockés → `Revoked`.
-- Journal `info` : UUID de la cible, UUID de l'acteur (ou `console`), changement. Pas d'email dans le journal.
-- Seule `ROLE_ADMIN` est manipulée. `setRoles()` n'est appelé que par ce service, `UserRegistrar`, `User::anonymize()` (interne) et les factories : contrôle par test d'architecture au lot 7.
-
-### 1.5 Commande `app:utilisateur:role-admin`
+### 3.5 Commande `app:utilisateur:role-admin`
 
 - Argument `email`, option `--retirer`.
-- Email inconnu : code 1 avec un message.
-- Résultat traduit en message `SymfonyStyle` (`success`, `warning` ou `error`). Code 0 pour `Granted`, `Revoked`, `AlreadyAdmin` et `NotAdmin` ; code 1 sinon.
-- Usage : premier administrateur en préproduction, ou dépannage. À documenter au lot 10.
+- Email inconnu : code 1.
+- Code 0 pour `Granted`, `Revoked`, `AlreadyAdmin` et `NotAdmin` ; code 1 sinon. Messages `SymfonyStyle`.
 
-### 1.6 Suppressions : `DeletionGuard` et son écouteur
+### 3.6 `DeletionGuard` et son écouteur
 
-- `DeletionGuard::blockersFor(object $entity): list<string>`, par requêtes `COUNT` (DQL dans les repositories concernés : `countByFamily`, `countByTargetFamily`, `countByTargetInstrument`…) :
-  - `InstrumentFamily` : instruments, menus (`Menu.family`), entrées de menu (`targetFamily`). Exemple : « Cette famille contient 3 instrument(s) : dépubliez-la plutôt, ou rattachez-les ailleurs. » ;
-  - `Instrument` : entrées de menu (`targetInstrument`). Les produits liés passent à NULL (`SET NULL`) : ce n'est pas un blocage, mais le message de confirmation le signale ;
-  - `Product` **[Q 3]** : lignes de commande qui le référencent (`OrderItemRepository::countByProduct`). Selon la recommandation, toute ligne bloque ;
-  - autres entités : `[]`.
-- `DeletionGuardSubscriber` écoute `BeforeEntityDeletedEvent` d'EasyAdmin. Si la liste n'est pas vide :
-  - un message flash `danger` par blocage ;
-  - `$event->setResponse(new RedirectResponse(<URL de détail de l'entité>, 303))` (`AdminUrlGeneratorInterface`), puis `stopPropagation()` ;
-  - aucune écriture.
-- `RequestStack` sert aux messages flash. Le service ne lève jamais d'exception.
+`blockersFor(object $entity): list<string>` renvoie des messages lisibles :
 
-### 1.7 `EuroCentsType`
+- `InstrumentFamily` : instruments, menus, entrées de menu ;
+- `Instrument` : entrées de menu ;
+- `Product` : lignes de commande. Une seule suffit à bloquer (décision de l'humain : on le dépublie) ;
+- `ShippingZone` : pays rattachés (« déplacez ou retirez d'abord ses N pays ») ;
+- autres entités : `[]`.
 
-- Parent `TextType`, `invalid_message` « Montant invalide : utilisez par exemple 19,99. », `attr.inputmode = decimal`.
-- `EuroCentsTransformer` :
-  - `transform(?int)` : `null` → `''` ; `1999` → `'19,99'` ; `5` → `'0,05'` (division entière et `%`, `sprintf('%d,%02d')`) ;
-  - `reverseTransform(?string)` :
-    - on retire les espaces ;
-    - `''` → `null` ;
-    - sinon, l'expression `^(\d{1,7})(?:[.,](\d{1,2}))?$` doit correspondre, sinon `TransformationFailedException` ;
-    - les décimales sont complétées à droite par des `0` jusqu'à 2 chiffres ;
-    - résultat : `(int) $entier * 100 + (int) $decimales`. **Aucune opération flottante.**
-- Les bornes (`Positive`) restent portées par l'entité.
+`DeletionGuardSubscriber` écoute `BeforeEntityDeletedEvent`. S'il y a des blocages :
 
-### 1.8 Vérification du lot
+- un message flash `danger` par blocage ;
+- `setResponse(new RedirectResponse(<détail>, 303))` via `AdminUrlGeneratorInterface` ;
+- aucune écriture.
 
-```
-docker compose exec php php bin/console lint:container
-docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G
-docker compose exec php php bin/phpunit tests/Unit
-docker compose exec php php bin/phpunit tests/Integration/Admin
-```
+### 3.7 `EuroCentsType`
 
-Tests livrés avec le lot (`dev-symfony`, complétés au lot 7) :
+- Parent `TextType`, `invalid_message` « Montant invalide : utilisez par exemple 19,99. », `inputmode=decimal`.
+- `transform(?int)` : `null` → `''` ; `1999` → `'19,99'` (division entière et modulo).
+- `reverseTransform(?string)` :
+  - on retire les espaces ;
+  - `''` → `null` ;
+  - l'expression `^(\d{1,7})(?:[.,](\d{1,2}))?$` doit correspondre, sinon `TransformationFailedException` ;
+  - les décimales sont complétées à droite par des `0` ;
+  - résultat : `(int) $entier * 100 + (int) $décimales`. **Aucune opération flottante.**
 
-- `tests/Unit/Form/EuroCentsTransformerTest.php` : `19,99` / `19.99` → 1999 ; `0,5` → 50 ; `7` → 700 ; `1 234,56` → 123456 (espaces retirés) ; `19,999`, `-1`, `1e3`, `abc` et `19,` rejetés ; transformation inverse.
+### 3.8 Tests livrés avec le lot
+
+- `tests/Unit/Form/EuroCentsTransformerTest.php` :
+  - `19,99` et `19.99` → 1999 ; `0,5` → 50 ; `0` → 0 ; `1 234,56` → 123456 ;
+  - `19,999`, `-1`, `1e3`, `abc` et `19,` refusés ;
+  - transformation inverse.
 - `tests/Integration/Admin/AdminOrderTransitionerTest.php` :
-  - `ship` depuis `paid` → `shipped` ;
+  - `ship` depuis `paid` → `shipped`, `carrier`, `tracking_number` et `shipped_at` relus en base, 1 email en file (le comptage dépend du lot 4 : l'asserter à partir du lot 4) ;
   - `ship` depuis `pending_payment` → `NotAllowed` ;
-  - `cancel` depuis `pending_payment` → `cancelled`, colonnes de paiement NULL ;
-  - `cancel` depuis `paid` → `NotAllowed`, rien n'est écrit ;
-  - `Pay` ou `Checkout` → `\InvalidArgumentException` ;
-  - `ship` sur des adresses anonymisées → `NotAllowed` (nouvelle garde) ;
-  - l'EntityManager reste ouvert dans tous les cas.
-- `tests/Integration/Admin/StockAdjusterTest.php` :
-  - `Adjusted` (relecture SQL) ;
-  - `StockChanged` après un `UPDATE` SQL concurrent simulé : valeur courante renvoyée, rien n'est écrit ;
-  - `Unchanged` ;
-  - `ProductGone` ;
-  - stock négatif → exception ;
-  - `updated_at` du produit inchangé.
-- `tests/Integration/Admin/AdminRoleManagerTest.php` : `Granted`, `AlreadyAdmin`, `Anonymized`, `Revoked`, `SelfRevocation`, `LastAdmin`, `NotAdmin` ; console (`actor` null) incluse.
-- `tests/Integration/Admin/DeletionGuardTest.php` : messages par cas, `[]` si aucun lien.
-- `tests/Integration/Admin/AdminRoleCommandTest.php` (`CommandTester`) : promotion, retrait, email inconnu.
+  - `ship` sur des adresses anonymisées → `NotAllowed` ;
+  - `cancel` depuis `pending_payment` → `cancelled` ; depuis `paid` → `NotAllowed`, rien n'est écrit ;
+  - l'EntityManager reste ouvert ;
+  - `OrderWorkflow::transition($order, Ship)` sans contexte → `\LogicException`, statut inchangé.
+- `tests/Integration/Admin/StockAdjusterTest.php` : `Adjusted`, `StockChanged` (`UPDATE` SQL intercalé), `Unchanged`, `ProductGone`, stock négatif refusé, `updated_at` inchangé.
+- `tests/Integration/Admin/AdminRoleManagerTest.php` : tous les cas de l'enum, y compris la console (`actor` null).
+- `tests/Integration/Admin/DeletionGuardTest.php` : chaque cas, et `[]` sans lien.
+- `tests/Integration/Admin/AdminRoleCommandTest.php` (`CommandTester`).
+
+Exécution : `tests/Unit`, puis `tests/Integration/Admin`.
 
 ---
 
-## Lot 2 — Tableau de bord et CRUD éditoriaux (`admin-crud`)
+## Lot 4 — Email d'expédition, « Mes commandes », démo (`dev-symfony`)
 
-### 2.1 Fichiers
+### 4.1 Fichiers
+
+| Fichier | Statut | Rôle |
+|---|---|---|
+| `src/Mailer/OrderShippedMailer.php` | créé | sur le modèle d'`OrderConfirmationMailer` : `send(Order)` et `context(Order): array` (public, testé) |
+| `src/EventSubscriber/OrderShippedSubscriber.php` | créé | `workflow.order_process.completed.ship` → `sendShippingNotice()` ; vérifie `instanceof Order` ; ne rattrape aucune exception |
+| `templates/emails/order_shipped.html.twig` | créé | HTML |
+| `templates/emails/order_shipped.txt.twig` | créé | texte |
+| `templates/account/orders/show.html.twig` | modifié | si `order.shippedAt` : « Expédiée le … par {{ order.carrier.label }} » et « N° de suivi : … », avec un lien `target="_blank" rel="noopener noreferrer"` si `order.carrier.trackingUrl(order.trackingNumber)` existe ; numéro absent (purge RGPD) → la ligne de suivi est omise |
+| `templates/account/orders/index.html.twig` | modifié (facultatif) | date d'expédition dans la colonne statut |
+| `src/Story/DemoStory.php` | modifié | la commande expédiée passe par `AdminOrderTransitioner::ship($expediee, new ShipmentDetails(Carrier::Colissimo, 'DEMO0000000001FR'), null)` avec une assertion `Applied`. Mettre à jour le docblock : 3 emails en file au chargement |
+| tests listés en §0.4 | modifiés | contexte `shipment` ; architecture : expéditeurs d'email = `OrderConfirmationMailer` et `OrderShippedMailer` |
+
+### 4.2 `OrderShippedMailer`
+
+- `context()` ne contient **que des scalaires et des tableaux** :
+  - `reference`, `firstName` (snapshot de facturation) ;
+  - `shippedAt` (ISO 8601), `carrierLabel`, `trackingNumber`, `trackingUrl` (`?string`) ;
+  - `items` : liste de `{name, quantity}` ;
+  - `shippingAddress` : lignes formatées, pays par `Countries::getName($code, 'fr')` ;
+  - `orderUrl` (`app_account_order_show`, absolue).
+- `send()` :
+  - si `$order->getUser()?->isAnonymized()` → aucun email, journal `info` (UUID et référence), retour ;
+  - sinon : `from(app.mailer.sender)`, `to` client, `subject('Votre commande %s a été expédiée')`, `locale('fr')`.
+- Gabarits : aucun `|raw` ; pas de mention de montant (inutile ici).
+
+### 4.3 Tests livrés avec le lot
+
+- `tests/Integration/OrderShippedMailerTest.php` :
+  - contexte scalaire (`array_walk_recursive`) ;
+  - URL absolue ;
+  - après `ship`, l'enveloppe `async` contient un `SendEmailMessage` adressé au client, avec le bon objet ;
+  - rendu (`twig.mime_body_renderer`) : la référence, le numéro et le transporteur figurent dans le HTML et le texte ;
+  - compte anonymisé → 0 email ;
+  - `ship` annulé par une exception (écouteur de test qui lève) → 0 email (rollback).
+- `tests/Functional/CommandesClientFonctionnelTest.php` (complément) : une commande expédiée affiche la date, le transporteur et le numéro ; après purge RGPD, le numéro n'apparaît plus.
+- `tests/Integration/DemoStory*Test.php` (complément) : la commande expédiée porte `carrier = colissimo` et un numéro ; 3 lignes dans `messenger_messages`.
+- `tests/Integration/AnonymizeOrderAddressesCommandTest.php` (complément) : la purge d'une commande expédiée efface `tracking_number`.
+- Après le lot : `doctrine:fixtures:load -n`, puis vérification dans Mailpit (`docker compose restart worker`).
+
+---
+
+## Lot 5 — Tableau de bord et CRUD éditoriaux (`admin-crud`)
+
+### 5.1 Fichiers
 
 | Fichier | Statut | Contenu |
 |---|---|---|
-| `src/Controller/Admin/DashboardController.php` | créé | `#[AdminDashboard(routePath: '/admin', routeName: 'admin')]`, `#[IsGranted('ROLE_ADMIN')]`. `configureDashboard()` : titre « Instruments de musique — administration », `setLocales(['fr'])`. `configureAssets()` : `addAssetMapperEntry('admin')`. `configureMenuItems()` : sections « Contenu » (Familles, Instruments, Menus, Entrées de menu), « Boutique » (Produits, Commandes), « Clients » (Utilisateurs), puis « Retour au site » (`linkToRoute('app_home')`). `index()` rend `admin/dashboard.html.twig` avec `countByStatus(PendingPayment)`, `countByStatus(Paid)` (« à expédier ») et `countPublishedOutOfStock()` |
-| `templates/admin/dashboard.html.twig` | créé | étend `@EasyAdmin/page/content.html.twig` ; trois compteurs avec liens vers les index filtrés |
-| `src/Controller/Admin/InstrumentFamilyCrudController.php` | créé | 2.2 |
-| `src/Controller/Admin/InstrumentCrudController.php` | créé | 2.2 |
-| `src/Controller/Admin/MenuCrudController.php` | créé | 2.3 |
-| `src/Controller/Admin/MenuItemCrudController.php` | créé | 2.3 |
-| `templates/admin/field/texte_riche.html.twig` | créé | affichage en détail : `{{ field.value\|sanitize_html('app.rich_text') }}` (jamais `\|raw`) |
-| `assets/admin.js` | créé | `document.addEventListener('trix-file-accept', e => e.preventDefault())` + import de `assets/styles/admin.css` |
+| `src/Controller/Admin/DashboardController.php` | créé | 5.2 |
+| `templates/admin/dashboard.html.twig` | créé | étend `@EasyAdmin/page/content.html.twig` ; compteurs avec liens vers les index filtrés |
+| `src/Controller/Admin/InstrumentFamilyCrudController.php` | créé | 5.3 |
+| `src/Controller/Admin/InstrumentCrudController.php` | créé | 5.3 |
+| `src/Controller/Admin/MenuCrudController.php` | créé | 5.4 |
+| `src/Controller/Admin/MenuItemCrudController.php` | créé | 5.4 |
+| `templates/admin/field/texte_riche.html.twig` | créé | `{{ field.value\|sanitize_html('app.rich_text') }}` |
+| `assets/admin.js` | créé | `trix-file-accept` → `preventDefault()` ; import de `assets/styles/admin.css` |
 | `assets/styles/admin.css` | créé | masque `.trix-button-group--file-tools` |
-| `importmap.php` | modifié | entrée `admin` (`'path' => './assets/admin.js', 'entrypoint' => true`) |
-| `templates/base.html.twig` | modifié | lien « Administration » dans l'en-tête si `is_granted('ROLE_ADMIN')` |
-| `tests/Functional/AuthentificationTest.php` | modifié | §0.5 |
+| `importmap.php` | modifié | entrée `admin` (`entrypoint: true`) |
+| `templates/base.html.twig` | modifié | lien « Administration » si `is_granted('ROLE_ADMIN')` |
+| `tests/Functional/AuthentificationTest.php` | modifié | §0.4 |
 
-### 2.2 Familles et instruments
+### 5.2 Tableau de bord
+
+- `#[AdminDashboard(routePath: '/admin', routeName: 'admin')]`, `#[IsGranted('ROLE_ADMIN')]`.
+- `configureDashboard()` : titre « Instruments de musique — administration », `setLocales(['fr'])`.
+- `configureAssets()` : `addAssetMapperEntry('admin')`.
+- Menu :
+  - « Contenu » : Familles, Instruments, Menus, Entrées de menu ;
+  - « Boutique » : Produits, Commandes ;
+  - « Livraison » : Zones et tarifs, Pays livrés ;
+  - « Clients » : Utilisateurs ;
+  - « Retour au site ».
+- `index()` affiche trois compteurs : commandes `pending_payment`, commandes `paid` (« à expédier »), produits publiés épuisés.
+
+### 5.3 Familles et instruments
 
 Règles communes :
 
-- `#[IsGranted('ROLE_ADMIN')]` ; `#[AdminRoute]` de classe (§0.2) ;
-- `configureCrud()` : libellés français (singulier et pluriel), tri `position ASC, name ASC`, `addFormTheme('@VichUploader/Form/fields.html.twig')`, `setSearchFields(['name', 'slug'])` ;
-- `configureActions()` : `disable(Action::BATCH_DELETE)`, ajout de `Action::DETAIL` sur l'index ;
-- `configureFilters()` : `isPublished` (et `family` pour les instruments).
-
-Champs :
+- `#[IsGranted('ROLE_ADMIN')]` et `#[AdminRoute]` de classe ;
+- libellés français, tri `position ASC, name ASC` ;
+- `addFormTheme('@VichUploader/Form/fields.html.twig')` ;
+- `setSearchFields(['name', 'slug'])` ;
+- `disable(Action::BATCH_DELETE)` ;
+- action `DETAIL` sur l'index ;
+- filtres `isPublished` (et `family` pour les instruments).
 
 | Champ | Index | Détail | Création | Édition |
 |---|---|---|---|---|
-| `slug` | `TextField` | oui | `SlugField::new('slug')->setTargetFieldName('name')->onlyWhenCreating()` | **absent** |
+| `slug` | oui | oui | `SlugField::new('slug')->setTargetFieldName('name')->onlyWhenCreating()`, aide « Identifiant d'URL définitif » | **absent** |
 | `name` | oui | oui | oui | oui |
-| `family` (instrument) | `AssociationField` | oui | oui (autocomplétion) | oui |
-| `presentation`, `history` (instrument) | non | `TextEditorField` + `setTemplatePath('admin/field/texte_riche.html.twig')` | `TextEditorField` | idem |
-| image | `ImageField::new('imageFilename')->setBasePath('/uploads/families')` (ou `/instruments`) | oui | `TextField::new('imageFile')->setFormType(VichImageType::class)->setFormTypeOptions(['allow_delete' => true, 'download_uri' => false])` | idem |
-| `position` | `IntegerField` | oui | oui | oui |
-| `isPublished` | `BooleanField` (bascule) | oui | oui | oui |
-| `createdAt`, `updatedAt` | non | `DateTimeField` | non | non |
+| `family` (instrument) | oui | oui | `AssociationField` (autocomplétion) | oui |
+| `presentation`, `history` | non | `TextEditorField` + gabarit `texte_riche` | `TextEditorField` | idem |
+| image | `ImageField` (`/uploads/families` ou `/uploads/instruments`) | oui | `TextField::new('imageFile')->setFormType(VichImageType::class)` (`allow_delete: true`, `download_uri: false`) | idem |
+| `position` | oui | oui | oui | oui |
+| `isPublished` | bascule | oui | oui | oui |
+| `createdAt`, `updatedAt` | non | oui | non | non |
 
-Aide affichée sous le slug : « Identifiant d'URL définitif : il ne pourra plus être modifié. »
+### 5.4 Menus et entrées
 
-### 2.3 Menus et entrées
-
-- `Menu` :
-  - champs : `slug` (même règle que ci-dessus), `name`, `family` (`AssociationField`, optionnel), `position`, `isPublished` ;
+- **`Menu`** :
+  - champs : `slug` (même règle que ci-dessus), `name`, `family` (facultatif), `position`, `isPublished` ;
   - en détail : nombre d'entrées et lien vers l'index des entrées filtré sur ce menu ;
-  - la suppression supprime ses entrées (CASCADE). Message de confirmation : « Les entrées de ce menu seront supprimées. »
-- `MenuItem` (CRUD séparé, pas de `CollectionField` imbriqué : les erreurs de la contrainte `Callback` s'y affichent mal) :
-  - champs : `menu` (`AssociationField`, obligatoire), `label`, `targetFamily`, `targetInstrument` (autocomplétion), `url` (**`TextField`**, pas `UrlField` : les chemins internes `/…` sont permis), `position`, `isPublished` ;
-  - en index : colonne « Cible » (`getTargetType()` traduit, puis nom ou URL) ;
-  - texte d'aide sur le bloc de cibles : « Renseignez exactement une cible : une famille, un instrument ou une URL (chemin interne « /… » ou adresse http(s)). » ;
-  - la contrainte `Assert\Callback` existante (`validateTarget`) s'affiche sur `targetFamily`. Le `CHECK` SQL reste le filet ;
-  - filtres `menu`, `isPublished` ; tri `menu ASC, position ASC`.
+  - confirmation de suppression : « Les entrées de ce menu seront supprimées. »
+- **`MenuItem`** (CRUD séparé) :
+  - champs : `menu` (obligatoire), `label`, `targetFamily`, `targetInstrument` (autocomplétion), `url` (**`TextField`**, pas `UrlField`), `position`, `isPublished` ;
+  - en index : colonne « Cible » ;
+  - aide : « Renseignez exactement une cible : une famille, un instrument ou une URL (chemin interne « /… » ou adresse http(s)). » ;
+  - la contrainte `Assert\Callback` existante s'affiche ; le `CHECK` SQL reste le filet ;
+  - filtres `menu`, `isPublished` ; tri `menu, position`.
 
-### 2.4 Vérification du lot
+### 5.5 Vérification et tests du lot
 
 ```
 docker compose exec php php bin/console debug:router | grep admin_
@@ -317,237 +443,290 @@ docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G
 docker compose exec php php bin/phpunit tests/Functional/Admin tests/Functional/AuthentificationTest.php
 ```
 
-Contrôle manuel : `http://localhost:8000/admin` avec `admin@example.test`. Vérifier que les ressources d'EasyAdmin sont servies (`public/bundles/easyadmin`, `assets:install`).
+Contrôle manuel : `http://localhost:8000/admin` avec `admin@example.test`, et ressources d'EasyAdmin servies (`assets:install`).
 
-Tests livrés avec le lot (`tests/Functional/Admin/`, base `AdminWebTestCase` qui étend `CommandeWebTestCase` et ajoute `connecterAdmin()` et `urlAdmin(string $route, array $params = [])`) :
+Tests (`tests/Functional/Admin/`, base `AdminWebTestCase` qui étend `CommandeWebTestCase`, avec `connecterAdmin()` et `urlAdmin(route, params)`) :
 
-- `AccesAdminTest` : sur `/admin`, sur un index CRUD et (au lot 5) sur une action POST : anonyme → redirection vers `/connexion` ; `ROLE_USER` → **403** ; admin → 200.
+- `AccesAdminTest` : `/admin`, un index, et (aux lots 7 et 9) une action personnalisée. Anonyme → `/connexion` ; `ROLE_USER` → 403 ; admin → 200.
 - `FamilleAdminTest`, `InstrumentAdminTest` :
-  - création avec slug → ligne en base ;
-  - formulaire d'édition sans champ `slug` ;
-  - POST d'édition avec un champ `slug` forgé → formulaire invalide (champ en trop), slug inchangé ;
-  - slug en double ou mal formé → erreur affichée ;
-  - texte riche avec `<script>` enregistré → page publique sans `<script>` (sanitizer) et détail admin sans `<script>`.
-- `MenuAdminTest` : création d'un menu et d'une entrée vers une famille ; entrée sans cible, ou avec deux cibles → message « exactement une cible », aucune ligne ; URL `javascript:` → refusée ; URL `/familles/cordes` → acceptée.
+  - création ;
+  - formulaire d'édition sans `slug` ; `slug` forgé → formulaire invalide, slug inchangé ;
+  - slug en double ou mal formé → erreur ;
+  - `<script>` dans un texte riche → absent de la page publique et du détail de l'admin.
+- `MenuAdminTest` : 0 ou 2 cibles → erreur, aucune ligne ; `javascript:` refusé ; `/familles/cordes` accepté.
 - `SuppressionAdminTest` :
-  - famille avec instruments → 303 vers le détail, message flash, famille toujours en base, **pas de 409** ;
+  - famille avec instruments → 303, message flash, toujours en base, pas de 409 ;
   - famille sans lien → supprimée ;
-  - instrument visé par une entrée de menu → bloqué ;
-  - action `batchDelete` absente des index.
+  - instrument visé par une entrée → bloqué ;
+  - `batchDelete` absent.
 
 ---
 
-## Lot 3 — CRUD produits (`admin-crud`)
+## Lot 6 — CRUD produits (`admin-crud`)
 
-### 3.1 `src/Controller/Admin/ProductCrudController.php` (créé)
+`src/Controller/Admin/ProductCrudController.php` (créé) :
 
 | Champ | Index | Détail | Création | Édition |
 |---|---|---|---|---|
 | `slug` | oui | oui | `SlugField` (`onlyWhenCreating`) | **absent** |
 | `name` | oui | oui | oui | oui |
-| `instrument` | `AssociationField` | oui | autocomplétion, facultatif | idem |
-| `description` | non | `TextEditorField` + gabarit nettoyé | `TextEditorField` | idem |
-| `priceExclVatInCents` | `formatValue` → `money` (« Prix HT ») | oui | `Field::new('priceExclVatInCents', 'Prix HT (€)')->setFormType(EuroCentsType::class)` | idem |
-| prix TTC | `Field::new('priceInclVatInCents')` en lecture, `money` | oui | non | non |
+| `instrument` | oui | oui | autocomplétion, facultatif | idem |
+| `description` | non | `TextEditorField` + `texte_riche` | `TextEditorField` | idem |
+| `priceExclVatInCents` | `formatValue` → `money` | oui | `Field::new('priceExclVatInCents', 'Prix HT (€)')->setFormType(EuroCentsType::class)` | idem |
+| prix TTC (`priceInclVatInCents`) | lecture, `money` | oui | non | non |
 | `vatRateBasisPoints` | `ChoiceField` (`0 %`, `6 %`, `12 %`, `21 %` → 0 / 600 / 1200 / 2100) | oui | oui | oui |
-| `stock` | `IntegerField` | oui | `IntegerField` (stock initial, `min: 0`) | **absent** (ADR 0005 §5) |
-| image | `ImageField` `/uploads/products` | oui | `VichImageType` (`allow_delete: true`) | idem |
+| `stock` | oui | oui | `IntegerField` (stock initial, ≥ 0) | **absent** |
+| image | `ImageField` `/uploads/products` | oui | `VichImageType` | idem |
 | `isPublished` | bascule | oui | oui | oui |
-| `createdAt`, `updatedAt` | non | oui | non | non |
 
-- Filtres : `isPublished`, `instrument`, `stock` (`NumericFilter`, pour trouver les produits épuisés).
-- `disable(Action::BATCH_DELETE)`.
-- Suppression : gérée par `DeletionGuard` **[Q 3]**.
-- Un prix modifié ne change aucune commande existante : snapshots (aide affichée).
-- Le mapping Vich `products` garde les fichiers remplacés (`delete_on_update: false`) : c'est voulu, les snapshots y font référence.
+- Filtres : `isPublished`, `instrument`, `stock` (`NumericFilter`).
+- `disable(BATCH_DELETE)`. La suppression est contrôlée par `DeletionGuard` : un produit déjà commandé est refusé, avec le message « dépubliez-le ».
+- Aide : « Modifier un prix ne change pas les commandes existantes. »
 
-### 3.2 Vérification et tests du lot
+Tests (`tests/Functional/Admin/ProduitAdminTest.php`) :
 
-`bin/phpunit tests/Functional/Admin/ProduitAdminTest.php` :
-
-- création avec « 19,99 » → `price_excl_vat_in_cents = 1999` ; « 19,999 » et « abc » → erreur ; taux 21 % ;
-- formulaire d'édition **sans** champ `stock` ; POST d'édition avec `stock` forgé → formulaire invalide, stock inchangé ;
-- **édition éditoriale concurrente d'une vente** : charger le formulaire, décrémenter le stock en SQL, soumettre une modification du nom → le stock relu vaut la valeur décrémentée (pas de réécriture) ;
-- envoi d'une image (copie d'un fichier de `fixtures/images/` dans un répertoire temporaire, `UploadedFile` en mode test) → `image_filename` renseigné. Nettoyer le fichier créé dans `public/uploads/products/` ;
-- index : prix affichés par `money` (« 19,99 € »).
+- « 19,99 » → 1999 ; « 19,999 » et « abc » → erreur ;
+- édition sans champ `stock` ; `stock` forgé → formulaire invalide ;
+- édition du nom après une décrémentation SQL → stock non réécrit ;
+- envoi d'une image depuis `fixtures/images/`, puis nettoyage du fichier créé ;
+- suppression d'un produit commandé → bloquée ; d'un produit jamais commandé → supprimé.
 
 ---
 
-## Lot 4 — Ajustement du stock (`dev-symfony`)
-
-### 4.1 Fichiers
+## Lot 7 — Ajustement du stock (`dev-symfony`)
 
 | Fichier | Statut | Contenu |
 |---|---|---|
 | `src/Controller/Admin/ProductCrudController.php` | modifié | action `adjustStock` |
-| `src/Form/Admin/StockAdjustmentFormType.php` | créé | champs `expectedStock` (`HiddenType`, entier) et `newStock` (`IntegerType`, « Nouveau stock ») ; `csrf_token_id` = `'admin-stock-'.$slug` (option du type) |
-| `src/Form/Admin/StockAdjustmentData.php` | créé | DTO mutable : `#[Assert\NotNull] #[Assert\PositiveOrZero] public ?int $expectedStock`, `#[Assert\NotNull] #[Assert\Range(min: 0, max: 1000000)] public ?int $newStock` |
-| `templates/admin/product/stock.html.twig` | créé | étend `@EasyAdmin/page/content.html.twig` : nom, stock actuel, formulaire, rappel « Saisissez le stock réel ; si une vente a lieu entre-temps, l'ajustement sera refusé. » |
-
-### 4.2 Action
+| `src/Form/Admin/StockAdjustmentFormType.php` | créé | `expectedStock` (`HiddenType`), `newStock` (`IntegerType`) ; `csrf_token_id` = `'admin-stock-'.$slug` |
+| `src/Form/Admin/StockAdjustmentData.php` | créé | DTO mutable : `?int $expectedStock` (`NotNull`, `PositiveOrZero`) ; `?int $newStock` (`NotNull`, `Range(0, 1000000)`) |
+| `templates/admin/product/stock.html.twig` | créé | stock actuel, formulaire, rappel « si une vente a lieu entre-temps, l'ajustement sera refusé » |
 
 ```php
 #[AdminRoute(path: '/{entityId}/stock', name: 'stock', options: ['methods' => ['GET', 'POST']])]
 public function adjustStock(AdminContext $context, Request $request, StockAdjuster $adjuster): Response
 ```
 
-- Action EasyAdmin `Action::new('adjustStock', 'Ajuster le stock')->linkToCrudAction('adjustStock')`, affichée en index et en détail. Un lien GET suffit : le GET n'écrit rien.
-- GET : formulaire pré-rempli, avec `expectedStock = newStock = $product->getStock()`, valeur lue à l'affichage.
-- POST valide : `adjust($slug, $data->expectedStock, $data->newStock, $admin)`, puis traduction du résultat :
-  - `Adjusted` → `success` « Stock de « %s » : %d → %d. », redirection 303 vers le détail ;
-  - `Unchanged` → `info` « Stock inchangé. » ;
-  - `StockChanged` → `warning` « Le stock a changé entre-temps (%d actuellement, une vente a probablement eu lieu). Vérifiez et recommencez. », puis nouveau rendu du formulaire avec `expectedStock` = valeur courante ;
-  - `ProductGone` → `danger`, redirection vers l'index.
-- Le jeton CSRF est porté par le composant Form (`csrf_token_id` dédié, **à jeton de session**, hors de la liste `stateless_token_ids`). Un jeton invalide rend le formulaire invalide, sans écriture.
+Le GET pré-remplit `expectedStock = newStock = stock` affiché. Messages selon le résultat :
 
-### 4.3 Tests du lot
+| Résultat | Message flash | Suite |
+|---|---|---|
+| `Adjusted` | `success` « Stock de « %s » : %d → %d. » | 303 vers le détail |
+| `Unchanged` | `info` | 303 vers le détail |
+| `StockChanged` | `warning` « Le stock a changé entre-temps (%d actuellement). Vérifiez et recommencez. » | nouveau rendu, avec `expectedStock` = valeur courante |
+| `ProductGone` | `danger` | redirection vers l'index |
 
-`bin/phpunit tests/Functional/Admin/StockAdminTest.php` :
+Tests (`StockAdminTest`) :
 
-- GET → 200, stock affiché ;
-- POST 5 → 8 → stock 8 en base ;
-- POST avec `expectedStock` périmé (stock modifié en SQL entre le GET et le POST) → message « a changé entre-temps », stock non écrasé ;
-- `newStock` négatif → erreur de formulaire ;
+- passage de 5 à 8 → 8 en base ;
+- `expectedStock` périmé → refus, pas d'écrasement ;
+- valeur négative → erreur ;
 - jeton invalide → aucune écriture ;
-- `ROLE_USER` → 403 ; anonyme → redirection vers la connexion.
+- `ROLE_USER` → 403 ; anonyme → `/connexion`.
 
 ---
 
-## Lot 5 — Commandes : lecture seule et transitions (`dev-symfony`)
+## Lot 8 — Livraison : zones, tarifs, pays (`dev-symfony`)
 
-### 5.1 Fichiers
+### 8.1 Fichiers
 
 | Fichier | Statut | Contenu |
 |---|---|---|
-| `src/Controller/Admin/OrderCrudController.php` | créé | 5.2 et 5.3 ; `use CsrfProtectedTrait` |
-| `templates/admin/order/detail.html.twig` | créé | étend `@EasyAdmin/crud/detail.html.twig` (5.4) |
-| `templates/admin/action/post_csrf.html.twig` | créé | gabarit d'action : `<form method="post" action="{{ action.linkUrl }}">`, jeton caché `_token` = `csrf_token('admin-commande-' ~ action.name ~ '-' ~ entity.primaryKeyValue)`, bouton au libellé de l'action, `data-turbo="false"`. Reprendre les classes du composant `ea:Button` pour l'apparence. Ce gabarit sert aussi au lot 6 (préfixe de jeton passé par `action.htmlAttributes` ou une variable du gabarit) |
+| `src/Controller/Admin/ShippingZoneCrudController.php` | créé | 8.2 |
+| `src/Form/Admin/ShippingRateFormType.php` | créé | `data_class: ShippingRate` ; `minItemsTotalExclVatInCents` (« À partir de (HT, €) », `EuroCentsType`) ; `priceExclVatInCents` (« Port HT (€), 0 = offert », `EuroCentsType`) |
+| `src/Controller/Admin/ShippingZoneCountryCrudController.php` | créé | 8.3 |
 
-### 5.2 Configuration du CRUD
+### 8.2 Zones et tarifs
 
-- `configureActions()` :
-  - `disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)` ;
-  - `add(Crud::PAGE_INDEX, Action::DETAIL)` ;
-  - actions de transition en détail seulement : `Action::new('expedier', OrderTransition::Ship->label())->linkToCrudAction('ship')->setTemplatePath('admin/action/post_csrf.html.twig')->displayIf(fn (Order $o) => in_array(OrderTransition::Ship, $this->transitioner->availableTransitions($o), true))->askConfirmation(...)` ;
-  - de même pour `annuler` (et `rembourser` **[Q 1]**).
-- `configureCrud()` : tri `createdAt DESC` ; `setSearchFields(['reference', 'user.email', 'user.lastName'])` (jamais l'UUID binaire) ; libellés « Commande » / « Commandes ».
-- `createIndexQueryBuilder()` : exclut `status = cart` (par sécurité) et joint `user`.
-- `configureFilters()` : `status` (`ChoiceFilter` avec les cas de `OrderStatus` et leurs `label()`), `createdAt`, `paidAt`, `user` (`EntityFilter`).
-- Champs (index et détail seulement, **aucun champ de formulaire**) :
-  - `reference` ;
-  - `user` (email ; « compte anonymisé » si anonymisé) ;
-  - `status` (`formatValue` → `label()`, badge) ;
-  - `totalInclVatInCents` (`money`) ;
-  - `createdAt`, `paidAt` ;
-  - en détail : `paymentGateway`, `paymentReference`, `addressesAnonymizedAt`, `updatedAt`.
+- Champs : `name`, `position`, nombre de pays (index ; lien vers les pays filtrés sur la zone), tarifs.
+- Tarifs :
+  - en index et en détail : liste triée « dès X € HT : Y € HT », montants par `money` ;
+  - en formulaire : `CollectionField::new('rates')->setEntryType(ShippingRateFormType::class)->allowAdd()->allowDelete()->setEntryIsComplex()`, avec `by_reference: false` pour que `addRate()` et `removeRate()` soient appelés.
+- Validation au niveau de la zone (existante) : `Assert\Valid`, `Count(min: 1)`, `validateRates()` (seuil 0 obligatoire, seuils uniques). Vérifier que les messages s'affichent sur la collection (`atPath('rates')`).
+- Aide :
+  - « Les commandes existantes ne changent pas. Un client en cours de commande verra le nouveau port et devra confirmer à nouveau. » ;
+  - « Pour échanger deux seuils, faites-le en deux enregistrements. »
+- `disable(BATCH_DELETE)`. La suppression d'une zone qui a des pays est bloquée par `DeletionGuard` ; ses tarifs partent en CASCADE.
 
-### 5.3 Actions de transition
+### 8.3 Pays livrés
+
+- Champs :
+  - `countryCode` : `CountryField` (nom en français), **création seulement**. En index et en détail : code et nom ;
+  - `zone` : `AssociationField`, obligatoire, **modifiable**. C'est ainsi qu'on déplace un pays d'une zone à l'autre.
+- `UniqueEntity` (existant) : « Ce pays appartient déjà à une zone. »
+- Suppression : libre, avec la confirmation « Ce pays ne sera plus livrable : les clients qui y résident ne pourront plus commander. »
+- Filtre `zone` ; tri `zone, countryCode`.
+- `disable(BATCH_DELETE)`.
+
+### 8.4 Tests (`tests/Functional/Admin/LivraisonAdminTest.php`)
+
+- Création d'une zone avec deux tarifs (« 0 » → 690 ; « 100 » → 0) → montants en centimes en base.
+- Zone sans tarif au seuil 0, ou deux tarifs au même seuil → erreur, aucune écriture.
+- Suppression d'un tarif par la collection → ligne supprimée (`orphanRemoval`) ; retrait du dernier tarif → erreur `Count(min: 1)`.
+- Pays :
+  - création `FR` sur une zone, puis création d'un second `FR` → erreur d'unicité ;
+  - déplacement de `FR` vers une autre zone → `zone_id` modifié, `ShippingCostCalculator` renvoie le nouveau tarif ;
+  - `countryCode` forgé à l'édition → formulaire invalide.
+- Suppression d'une zone avec des pays → bloquée ; sans pays → supprimée avec ses tarifs.
+- Effet sur le checkout (sur le modèle de `CheckoutFonctionnelTest`) : récapitulatif affiché, puis tarif modifié par l'admin, puis confirmation → retour au récapitulatif, sans commande créée.
+
+---
+
+## Lot 9 — Commandes : lecture seule, expédition, annulation (`dev-symfony`)
+
+### 9.1 Fichiers
+
+| Fichier | Statut | Contenu |
+|---|---|---|
+| `src/Controller/Admin/OrderCrudController.php` | créé | 9.2 à 9.4 ; `use CsrfProtectedTrait` |
+| `src/Form/Admin/ShipmentFormType.php` | créé | `carrier` (`EnumType` `Carrier`, libellés `label()`), `trackingNumber` (`TextType`) ; `csrf_token_id` = `'admin-expedition-'.$uuid` |
+| `src/Form/Admin/ShipmentData.php` | créé | DTO mutable : `?Carrier $carrier` (`NotNull`) ; `?string $trackingNumber` (`NotBlank`, `Length(max: 64)`, `Regex` identique à `ShipmentDetails` après normalisation : normaliser dans le setter ou valider par `Callback` en construisant `ShipmentDetails`) |
+| `templates/admin/order/detail.html.twig` | créé | étend `@EasyAdmin/crud/detail.html.twig` (9.5) |
+| `templates/admin/order/ship.html.twig` | créé | récapitulatif (référence, adresse de livraison, lignes) et formulaire d'expédition |
+| `templates/admin/action/post_csrf.html.twig` | créé | gabarit d'action POST avec jeton caché `_token` (`csrf_token(<préfixe> ~ action.name ~ '-' ~ entity.primaryKeyValue)`), `data-turbo="false"`, classes du bouton EasyAdmin. Réutilisé au lot 10 |
+
+### 9.2 Configuration
+
+- `disable(NEW, EDIT, DELETE, BATCH_DELETE)` ; `DETAIL` sur l'index.
+- Actions en détail seulement :
+  - « Expédier » : lien GET vers `ship`, `displayIf(canShip)` ;
+  - « Annuler » : gabarit `post_csrf`, `displayIf(canCancel)`, `askConfirmation`.
+- Tri `createdAt DESC`. Recherche sur `reference`, `user.email` et `user.lastName`. `createIndexQueryBuilder()` exclut `cart` et joint `user`.
+- Filtres : `status` (`ChoiceFilter`, libellés), `createdAt`, `paidAt`, `shippedAt`, `user`.
+- Champs (aucun en formulaire) :
+  - `reference`, `user`, `status` (`label()`), `totalInclVatInCents` (`money`), `createdAt`, `paidAt`, `shippedAt` ;
+  - en détail : paiement, expédition (`carrier.label`, `trackingNumber`), `addressesAnonymizedAt`.
+
+### 9.3 Expédier (GET + POST)
 
 ```php
-#[AdminRoute(path: '/{entityId}/expedier', name: 'expedier', options: ['methods' => ['POST'], 'requirements' => ['entityId' => Requirement::UUID_V7]])]
-public function ship(AdminContext $context, Request $request): Response
+#[AdminRoute(path: '/{entityId}/expedier', name: 'expedier', options: ['methods' => ['GET', 'POST'], 'requirements' => ['entityId' => Requirement::UUID_V7]])]
 ```
 
-Même schéma pour `cancel` (`/annuler`) et, selon la question 1, `refund` (`/rembourser`). Une méthode privée commune `transition(AdminContext, Request, OrderTransition)` :
+- GET : si `!canShip()`, message `warning` et redirection vers le détail ; sinon, affichage du formulaire. Le GET n'écrit rien.
+- POST valide :
+  1. `ShipmentDetails::fromInput(...)` ;
+  2. `AdminOrderTransitioner::ship()` ;
+  3. `Applied` → `success` « Commande %s expédiée ; le client a été prévenu par email. » (ou « …; aucun email, compte anonymisé ») ;
+  4. `NotAllowed` → `warning` avec le statut relu ;
+  5. 303 vers le détail.
+- Jeton invalide → formulaire invalide, aucune écriture.
 
-1. `denyUnlessCsrfValid($request, 'admin-commande-'.<nom d'action>.'-'.$order->getId())` → 403 ;
-2. `$result = $this->transitioner->apply($order, $transition, $admin)` ;
-3. flash :
-   - `Applied` → `success` « Commande %s : %s. » (libellé de la transition) ;
-   - `NotAllowed` → `warning` « Action impossible : la commande %s est « %s ». » (statut relu) ;
-4. redirection **303** vers le détail (`AdminUrlGeneratorInterface`).
+### 9.4 Annuler (POST)
 
-Ordre : la règle `access_control` (403 pour `ROLE_USER`) passe avant `#[IsGranted]`, lui-même avant le CSRF (403) et le service. Un GET sur ces routes renvoie une **405**.
+```php
+#[AdminRoute(path: '/{entityId}/annuler', name: 'annuler', options: ['methods' => ['POST'], 'requirements' => ['entityId' => Requirement::UUID_V7]])]
+```
 
-### 5.4 Gabarit de détail
+- `denyUnlessCsrfValid($request, 'admin-commande-annuler-'.$id)` → 403 ;
+- `cancel()` ;
+- message flash (`Applied` ou `NotAllowed`) ;
+- 303 vers le détail.
 
-Blocs ajoutés sous les champs :
+Un GET renvoie une 405.
 
-- **Lignes** : table `productName`, quantité, PU HT, taux, HT, TVA et TTC de la ligne, montants par `money`. Lien vers le produit en admin si `item.product` existe encore ; sinon, la mention « produit supprimé ».
-- **Totaux** : port HT et TVA, HT, TVA, TTC ; ventilation `order.vatSummary()`.
-- **Adresses** : livraison et facturation (snapshots). Si `addressesAnonymizedAt` est renseigné, afficher « Adresses anonymisées le … ».
-- **Paiement** : passerelle, référence, date ; bandeau « paiement simulé » si la passerelle vaut `fake`.
+### 9.5 Gabarit de détail
 
-### 5.5 Tests du lot
+- Lignes snapshot : nom, quantité, PU HT, taux, HT / TVA / TTC. Lien vers le produit s'il existe, sinon « produit supprimé ».
+- Totaux et `vatSummary()`.
+- Adresses figées, ou « anonymisées le … ».
+- Paiement : bandeau « simulé » si la passerelle vaut `fake`.
+- Expédition : date, transporteur, numéro (ou « effacé (RGPD) »).
 
-`bin/phpunit tests/Functional/Admin/CommandeAdminTest.php` (données : `CreeDesCommandes`) :
+### 9.6 Tests (`CommandeAdminTest`)
 
-- index : liste des commandes du client, filtre par statut, recherche par référence ;
-- détail : lignes snapshot. Après renommage du produit en SQL, le détail affiche toujours l'ancien nom ;
-- boutons : « Expédier » présent sur `paid` seulement, « Annuler » sur `pending_payment` seulement, **aucun** bouton « Payer » ;
-- POST « expédier » avec un jeton valide (lu dans la page) → 303, flash, statut `shipped` en base ;
-- POST « annuler » sur `pending_payment` → `cancelled` ; sur `paid` (jeton valide forgé) → flash « impossible », statut inchangé ;
-- jeton absent, invalide, ou d'une autre commande / transition → **403**, statut inchangé ;
-- GET sur la route d'action → 405 ;
-- `ROLE_USER` en POST → 403 ; anonyme → redirection vers la connexion ;
-- URL `edit`, `new` et `delete` d'une commande → refus (403 `ForbiddenActionException` : vérifier le code réel et l'asserter), base inchangée.
-
----
-
-## Lot 6 — Utilisateurs (`dev-symfony`)
-
-### 6.1 `src/Controller/Admin/UserCrudController.php` (créé)
-
-- `disable(Action::NEW, Action::EDIT, Action::DELETE, Action::BATCH_DELETE)` ; `add(PAGE_INDEX, DETAIL)`.
-- Champs (lecture seule) : `email`, `firstName`, `lastName`, rôles (« Administrateur » ou « Client », calculé), `createdAt`, `anonymizedAt`, nombre de commandes, avec un lien vers l'index des commandes filtré sur l'utilisateur. **Jamais `password`.**
-- `setSearchFields(['email', 'firstName', 'lastName'])` ; filtre « administrateurs » et « anonymisés » ; tri `createdAt DESC`.
-- **[Q 2]** Actions POST + CSRF (gabarit `post_csrf`, jetons `admin-utilisateur-<action>-<uuid>`) :
-  - « Promouvoir administrateur » : affichée si le compte n'est pas admin et n'est pas anonymisé ;
-  - « Retirer le rôle administrateur » : affichée si le compte est admin et n'est pas l'utilisateur connecté.
-
-  Les deux passent par `AdminRoleManager`. Messages flash par résultat, redirection 303 vers le détail.
-- **[Q 4]** Action « Anonymiser le compte » :
-  - affichée si le compte n'est ni anonymisé, ni admin, ni l'utilisateur connecté ;
-  - `askConfirmation` (« irréversible ; les commandes non payées seront annulées ») ;
-  - le contrôleur revérifie ces conditions (elles ne sont pas confiées au seul affichage), puis appelle `AccountAnonymizer::anonymize()`.
-
-### 6.2 Tests du lot
-
-`bin/phpunit tests/Functional/Admin/UtilisateurAdminTest.php` :
-
-- index et détail : le mot de passe haché n'apparaît nulle part (rechercher le préfixe `$2y$` ou `$argon` dans la réponse) ;
-- `edit`, `new` et `delete` refusés ;
-- **[Q 2]** promotion → `ROLE_ADMIN` en base ; le client promu accède à `/admin` ;
-- **[Q 2]** retrait sur soi-même → refusé ; retrait d'un autre admin → effectué, et l'admin rétrogradé n'accède plus à `/admin` à sa requête suivante (redirection vers la connexion ou 403 : constater et asserter) ;
-- **[Q 2]** dernier admin non anonymisé → `LastAdmin` (par le service, la condition étant inatteignable par l'UI) ;
-- **[Q 4]** anonymisation d'un client avec une commande `pending_payment` → compte anonymisé, commande `cancelled`, adresses anonymisées ; anonymisation d'un admin → refusée ;
-- jetons CSRF absents ou invalides → 403.
+- Index, filtre par statut, recherche par référence.
+- Détail snapshot : l'ancien nom reste affiché après un renommage SQL du produit.
+- Boutons : « Expédier » seulement sur `paid`, « Annuler » seulement sur `pending_payment`, jamais « Payer » ni « Rembourser ».
+- Expédition :
+  - GET du formulaire → 200 ;
+  - POST avec `colissimo` et `" 6a 123 "` → `shipped`, numéro `6A123`, `shipped_at` renseigné, `assertQueuedEmailCount(1)`, objet de l'email avec la référence ;
+  - numéro invalide ou vide → erreur, statut `paid` ;
+  - GET sur une commande `pending_payment` → redirection et message ;
+  - jeton invalide → aucune écriture.
+- Annulation :
+  - `pending_payment` → `cancelled` ;
+  - `paid` avec un jeton valide → « impossible », statut inchangé ;
+  - jeton absent, d'une autre commande ou d'une autre action → 403 ;
+  - GET → 405.
+- `ROLE_USER` → 403 sur toutes les routes ; anonyme → `/connexion`.
+- `edit`, `new` et `delete` → refus (constater le code réel, 403 `ForbiddenActionException`), base inchangée.
 
 ---
 
-## Lot 7 — Tests complémentaires et architecture (`testeur`)
+## Lot 10 — Utilisateurs (`dev-symfony`)
 
-- Relecture des tests livrés aux lots 1 à 6 : couverture des cas des tableaux de résultat.
-- `tests/Unit/Architecture/` (compléments) :
-  - `src/Controller/Admin` et `src/Admin` ne contiennent ni `OrderTransition::Pay`, ni `OrderTransition::Checkout`, ni `->setStatus(`, ni `->recordPayment(`, ni `->setStock(` ;
+- `src/Controller/Admin/UserCrudController.php` (créé) :
+  - `disable(NEW, EDIT, DELETE, BATCH_DELETE)` ; `DETAIL` sur l'index ;
+  - champs : `email`, `firstName`, `lastName`, profil (« Administrateur » ou « Client »), `createdAt`, `anonymizedAt`, nombre de commandes avec un lien vers les commandes filtrées. **Jamais `password`** ;
+  - recherche sur l'email, le prénom et le nom ; filtres « administrateurs » et « anonymisés » ;
+  - actions POST + CSRF (`post_csrf`, jetons `admin-utilisateur-<action>-<uuid>`), qui revérifient les conditions côté serveur :
+
+    | Action | Affichée si | Traitement |
+    |---|---|---|
+    | « Promouvoir administrateur » | non admin, non anonymisé | `AdminRoleManager::grant()` |
+    | « Retirer le rôle administrateur » | admin, et pas l'utilisateur connecté | `AdminRoleManager::revoke($cible, $admin)` |
+    | « Anonymiser le compte » | ni anonymisé, ni admin, ni soi-même ; `askConfirmation` « irréversible ; les commandes non payées seront annulées » | `AccountAnonymizer::anonymize()` |
+
+  - message flash par résultat, puis 303 vers le détail.
+- Tests (`UtilisateurAdminTest`) :
+  - le hachage du mot de passe (`$2y$` ou `$argon`) n'apparaît dans aucune réponse ;
+  - `edit`, `new` et `delete` refusés ;
+  - promotion → le compte accède à `/admin` ;
+  - retrait sur soi-même → refusé ;
+  - retrait d'un autre administrateur → effectué ; à sa requête suivante, il n'accède plus à `/admin` (constater : redirection ou 403) ;
+  - `LastAdmin` (par le service) ;
+  - anonymisation d'un client avec une commande `pending_payment` → compte anonymisé, commande `cancelled`, adresses anonymisées ;
+  - anonymisation d'un admin, ou de soi-même par un POST forgé → refusée ;
+  - CSRF absent → 403.
+
+---
+
+## Lot 11 — Tests complémentaires et architecture (`testeur`)
+
+- Relecture des tests livrés aux lots 1 à 10.
+- `tests/Unit/Architecture/` :
+  - `OrderTransition::Ship` n'apparaît dans `src/` que dans `Admin/AdminOrderTransitioner.php` ;
+  - `OrderTransition::Pay` n'apparaît toujours que dans `Payment/PaymentResultHandler.php` ;
+  - `OrderTransition::Refund` n'apparaît pas dans `src/Controller/Admin` ni dans `src/Admin` ;
+  - `->recordShipment(` n'apparaît que dans `EventSubscriber/OrderShipmentRecorder.php` ;
   - `->setStockLevel(` n'apparaît que dans `Inventory/StockAdjuster.php` ;
-  - aucun `MoneyField` ni `MoneyType` dans `src/` ;
-  - aucun `#[IsCsrfTokenValid]` ;
+  - `->setStock(` et `->setStatus(` sont absents de `src/Controller/Admin` ;
+  - aucun `MoneyField` ni `MoneyType` dans `src/` ; aucun `#[IsCsrfTokenValid]` ;
   - chaque classe de `src/Controller/Admin` porte `#[IsGranted('ROLE_ADMIN')]` (par réflexion) ;
-  - `->setRoles(` n'apparaît que dans `Security/AdminRoleManager.php`, `Service/UserRegistrar.php` et `Entity/User.php`.
-- `PaiementUniquePointDEntreeTest` : vérifier qu'il reste vert, puisque `OrderTransition::Pay` n'apparaît toujours que dans le handler.
-- Optionnel (groupe `concurrence`) : ajustement de stock pendant qu'un paiement tient le `FOR UPDATE`, sur le modèle de `PaiementConcurrenceTest`. L'ajustement attend, puis renvoie `StockChanged`.
-- Exécution : `tests/Unit`, puis `tests/Integration/Admin`, puis `tests/Functional/Admin`, une à la fois.
+  - `->setRoles(` n'apparaît que dans `Security/AdminRoleManager.php`, `Service/UserRegistrar.php` et `Entity/User.php` ;
+  - les expéditeurs d'email sont `OrderConfirmationMailer` et `OrderShippedMailer` seulement.
+- Optionnel (groupe `concurrence`) : ajustement de stock pendant qu'un paiement tient le `FOR UPDATE` → `StockChanged`.
+- Exécutions ciblées, une à la fois : `tests/Unit`, `tests/Integration/Admin`, `tests/Functional/Admin`.
 
-## Lot 8 — Audit de sécurité (`auditeur-securite`)
+## Lot 12 — Audit de sécurité (`auditeur-securite`)
 
-Points prioritaires :
+- Aucune route `/admin/*` accessible sans `ROLE_ADMIN`, y compris les actions personnalisées et l'autocomplétion des `AssociationField`.
+- CSRF sur toutes les écritures ; aucune écriture en GET.
+- Champs forgés sans effet : statut, paiement, expédition, stock, slugs, code pays, mot de passe, rôles.
+- XSS :
+  - textes riches ;
+  - libellés et URL de menu ;
+  - numéro de suivi (validé par une expression régulière, échappé dans les emails et les pages) ;
+  - futur lien de suivi : jamais d'URL saisie, toujours construite par l'enum.
+- Images : types MIME, pas de SVG, taille maximale.
+- Données personnelles :
+  - hachage du mot de passe absent ;
+  - journaux sans email ;
+  - contexte de l'email d'expédition minimal ;
+  - numéro de suivi effacé par la purge ;
+  - aggravation du point B3 (emails sérialisés).
+- Points ouverts à rappeler : `trusted_hosts` / `trusted_proxies` ; recommandation 2FA et filtrage IP de `/admin`.
 
-- aucune route `/admin/*` accessible sans `ROLE_ADMIN`, y compris les actions personnalisées et les points d'autocomplétion d'`AssociationField` (`autocomplete` d'EasyAdmin) ;
-- CSRF sur toutes les actions qui écrivent ; aucune écriture en GET ;
-- aucune écriture possible de `status`, des champs de paiement, du stock (hors ajustement), des slugs à l'édition, ni de `password` / `roles` par formulaire (champs forgés) ;
-- XSS : textes riches (Trix → sanitizer), libellés d'entrées de menu, URL de menu (`javascript:`), noms de fichiers d'images ;
-- envoi d'images : types MIME limités (`Assert\Image`), pas de SVG, taille maximale ;
-- fuite de données personnelles : mot de passe haché absent, journaux sans email ;
-- reprendre les points ouverts concernés : `trusted_hosts` et `trusted_proxies` avant la préproduction ; recommandation 2FA et filtrage IP de `/admin` (hors étape).
-
-## Lot 9 — Vérification (`verificateur`)
+## Lot 13 — Vérification (`verificateur`)
 
 ```
 docker compose exec php php bin/console lint:container
 docker compose exec php php bin/console lint:twig templates/
 docker compose exec php php bin/console lint:yaml config/
 docker compose exec php php bin/console debug:router | grep admin_
+docker compose exec php php bin/console workflow:dump order_process
+docker compose exec php php bin/console doctrine:migrations:migrate -n
 docker compose exec php php bin/console doctrine:schema:validate
 docker compose exec php php bin/console doctrine:fixtures:load -n
 docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G
@@ -557,44 +736,53 @@ docker compose exec php php bin/phpunit
 
 Contrôles de revue :
 
-- `grep -rn -- '->setStatus(' src/` vide (hors déclaration) ;
-- aucun `float` ni `MoneyField` ;
-- aucun `|raw` ;
+- aucun `->setStatus(` hors déclaration ;
+- aucun `float`, `MoneyField` ni `|raw` ;
 - aucun `#[IsCsrfTokenValid]` ;
 - aucun `WorkflowInterface::apply()` hors `OrderWorkflow` ;
-- aucune migration ajoutée.
+- aucune entité dans un contexte de `TemplatedEmail` ;
+- une seule migration ajoutée (lot 2).
 
-## Lot 10 — Documentation (`redacteur-docs`)
+## Lot 14 — Documentation (`redacteur-docs`)
 
-- `docs/admin/back-office.md` (créé) : accès, création du premier administrateur (`app:utilisateur:role-admin`), règles (slug définitif, stock par ajustement, dépublier plutôt que supprimer, transitions possibles).
-- `docs/architecture/overview.md` : section « Back-office » si le fichier est créé entre-temps.
-- La session principale met à jour CLAUDE.md §1 et §4.2 bis (le dashboard existe ; `AdminOrderTransitioner`, `StockAdjuster`, `AdminRoleManager`, `DeletionGuard`, `EuroCentsType`). Ce n'est pas le rôle d'un sous-agent.
+- `docs/admin/back-office.md` (créé) :
+  - accès, et premier administrateur par `app:utilisateur:role-admin` ;
+  - slug et code pays définitifs ;
+  - stock par ajustement ;
+  - dépublier plutôt que supprimer ;
+  - zones et tarifs : effets, échange de seuils en deux fois ;
+  - expédition : transporteur, numéro, email ;
+  - transitions possibles.
+- `docs/architecture/database-schema.md` :
+  - §3.7 `orders` : `carrier`, `tracking_number`, `shipped_at` ;
+  - §4 : trois `CHECK`.
+- La session principale met à jour CLAUDE.md §1 et §4.2 bis (dashboard créé ; `AdminOrderTransitioner`, `StockAdjuster`, `AdminRoleManager`, `DeletionGuard`, `EuroCentsType`, `OrderShipmentRecorder`, `OrderShippedMailer`) et PLAN.md. Ce n'est pas le rôle d'un sous-agent.
 
 ---
 
 ## Alternatives écartées (résumé ; détail dans l'ADR 0005)
 
-- `status` éditable par `ChoiceField` : contourne le workflow et ses écouteurs.
-- Transitions par lien GET (`linkToCrudAction` seul) : modification d'état déclenchable par préchargement.
-- `renderAsForm()` d'EasyAdmin sans jeton : pas de CSRF.
-- Champ `stock` éditable : mise à jour perdue face au paiement (I6).
-- Ajustement de stock par différence : ne couvre pas l'inventaire physique, et l'arithmétique sur `INT UNSIGNED` est piégeuse.
-- `#[ORM\Version]` sur `Product` : migration, et les `UPDATE` DBAL du paiement ne l'incrémentent pas.
-- `MoneyField` / `MoneyType` (`divisor: 100`) : passage par un `float`.
-- Laisser EasyAdmin afficher sa page 409 sur une suppression RESTRICT : page d'erreur brute, et EntityManager fermé.
-- `CollectionField` d'entrées dans le formulaire du menu : validation `Callback` mal rattachée, formulaire lourd.
-- CRUD `Address` : inutile (snapshots dans les commandes), contraire à la minimisation.
-- Édition libre des rôles (`ArrayField`) : chaînes arbitraires, retrait de son propre accès.
-- Réutiliser `CustomerOrderCanceller` pour l'annulation par l'admin : sémantique « propriétaire » et pas de liste blanche. Un service admin unique couvre `ship`, `cancel` (et `refund`).
+- **`status` modifiable, ou transitions en GET, ou `renderAsForm()` sans jeton** : contournement du workflow, ou absence de CSRF.
+- **Champ `stock` modifiable** : mise à jour perdue (I6).
+- **Ajustement par différence** : ne couvre pas l'inventaire physique.
+- **`#[ORM\Version]`** : migration, et les `UPDATE` DBAL du paiement ne l'incrémentent pas.
+- **`MoneyField` / `MoneyType`** : passage par un `float`.
+- **Page 409 d'EasyAdmin sur une suppression RESTRICT** : page d'erreur brute, et EntityManager fermé.
+- **Entrées de menu en `CollectionField`** : validation `Callback` mal rattachée.
+- **Pays en `CollectionField` dans la zone** : clé primaire ISO non modifiable, et insertion exécutée avant la suppression.
+- **Tarifs en CRUD séparé** : `validateRates()` (seuil 0, unicité) ne s'appliquerait pas à la modification d'un tarif isolé.
+- **Entité `Shipment`, transporteur en texte libre, email envoyé par le contrôleur** : voir l'ADR 0005, point 14.
+- **CRUD `Address`** : minimisation des données.
+- **Édition libre des rôles** : chaînes arbitraires, et retrait de son propre accès.
 
-## Questions pour l'humain
+## Réponses de l'humain (2026-12-06)
 
-Voir l'ADR 0005, « Questions pour l'humain ». En résumé, avec les recommandations :
+1. `refund` : **non** (avec Stripe). L'admin propose `ship` et `cancel`.
+2. Promouvoir et rétrograder `ROLE_ADMIN` dans l'admin : **oui**, avec garde-fous ; la commande console est maintenue.
+3. Produit déjà commandé : suppression **refusée** (dépublier) ; possible s'il n'a jamais été commandé.
+4. Anonymisation d'un client par l'admin : **oui**, refusée pour un administrateur et pour soi-même.
+5. CRUD zones, pays et tarifs : **oui, à l'étape 11** (lot 8).
+6. Expédition : **numéro de suivi et email au client** (lots 1, 2, 4 et 9).
+7. Nom et email d'un client : **lecture seule**.
 
-1. `refund` dans l'admin à l'étape 11 : **non** (pas de `refund()` dans la passerelle ; restitution de stock non tranchée).
-2. Promouvoir et rétrograder `ROLE_ADMIN` dans l'admin : **oui**, avec les garde-fous (pas soi-même, jamais zéro administrateur).
-3. Suppression d'un produit déjà commandé : **refusée** (dépublier) ; permise s'il n'a jamais été vendu.
-4. Anonymisation d'un client par un administrateur : **oui** (refusée pour un administrateur et pour soi-même).
-5. CRUD zones et tarifs de livraison : **non**, étape 11 bis.
-6. Numéro de suivi ou email d'expédition : **non** à l'étape 11.
-7. Modification du nom ou de l'email d'un client par l'admin : **non**.
+Question ouverte, non bloquante : liste des transporteurs et URL de suivi (ADR 0005). Le plan applique la proposition : 7 transporteurs, sans lien de suivi.
