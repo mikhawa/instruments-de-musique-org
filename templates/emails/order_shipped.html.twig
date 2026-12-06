@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Votre commande {{ reference }} a été expédiée</title></head>
+<body style="font-family: sans-serif; color: #222;">
+    <h1>Bonne nouvelle, {{ firstName }}</h1>
+    <p>
+        Votre commande <strong>{{ reference }}</strong> a été expédiée{% if shippedAt %} le {{ shippedAt|date('d/m/Y') }}{% endif %}{% if carrierLabel %} par {{ carrierLabel }}{% endif %}.
+    </p>
+    {% if trackingNumber %}
+        <p>
+            N° de suivi : <strong>{{ trackingNumber }}</strong>
+            {% if trackingUrl %}<br><a href="{{ trackingUrl }}">Suivre mon colis</a>{% endif %}
+        </p>
+    {% endif %}
+
+    <h2>Contenu du colis</h2>
+    <ul>
+        {% for item in items %}
+            <li>{{ item.name }} × {{ item.quantity }}</li>
+        {% endfor %}
+    </ul>
+
+    <h2>Adresse de livraison</h2>
+    <address>
+        {% for line in shippingAddress %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+    </address>
+
+    <p><a href="{{ orderUrl }}">Consulter ma commande</a></p>
+</body>
+</html>

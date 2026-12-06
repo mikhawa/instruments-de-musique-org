@@ -43,8 +43,8 @@ final class PaiementUniquePointDEntreeTest extends TestCase
         self::assertSame(['Inventory/StockKeeper.php'], $this->fichiersContenant('->decrementStock('), 'Seul StockKeeper décrémente le stock.');
     }
 
-    public function testAucunEnvoiDeMailSynchroneHorsDuMailerDeConfirmation(): void
+    public function testAucunEnvoiDeMailSynchroneHorsDesMailersDeCommande(): void
     {
-        self::assertSame(['Mailer/OrderConfirmationMailer.php'], $this->fichiersContenant('->send($message)'), 'Seul OrderConfirmationMailer envoie un email.');
+        self::assertSame(['Mailer/OrderConfirmationMailer.php', 'Mailer/OrderShippedMailer.php'], $this->fichiersContenant('->send($message)'), 'Seuls OrderConfirmationMailer et OrderShippedMailer envoient un email.');
     }
 }

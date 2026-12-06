@@ -1,0 +1,20 @@
+Bonne nouvelle, {{ firstName }}
+
+Votre commande {{ reference }} a été expédiée{% if shippedAt %} le {{ shippedAt|date('d/m/Y') }}{% endif %}{% if carrierLabel %} par {{ carrierLabel }}{% endif %}.
+{% if trackingNumber %}
+N° de suivi : {{ trackingNumber }}
+{% if trackingUrl %}Suivre mon colis : {{ trackingUrl }}
+{% endif %}
+{% endif %}
+
+Contenu du colis :
+{% for item in items %}
+- {{ item.name }} x {{ item.quantity }}
+{% endfor %}
+
+Adresse de livraison :
+{% for line in shippingAddress %}
+{{ line }}
+{% endfor %}
+
+Consulter ma commande : {{ orderUrl }}

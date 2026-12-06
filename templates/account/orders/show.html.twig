@@ -14,6 +14,14 @@
     <p>
         Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : <strong>{{ order.status.label }}</strong>
         {% if order.paidAt %}<br>Payée le {{ order.paidAt|date('d/m/Y à H:i') }}{% if order.paymentReference %} (réf. {{ order.paymentReference }}){% endif %}{% endif %}
+        {% if order.shippedAt %}
+            <br>Expédiée le {{ order.shippedAt|date('d/m/Y') }}{% if order.carrier %} par {{ order.carrier.label }}{% endif %}
+            {% if order.trackingNumber %}
+                <br>N° de suivi : {{ order.trackingNumber }}
+                {% set lienSuivi = order.carrier ? order.carrier.trackingUrl(order.trackingNumber) : null %}
+                {% if lienSuivi %}(<a href="{{ lienSuivi }}" target="_blank" rel="noopener noreferrer">suivre le colis</a>){% endif %}
+            {% endif %}
+        {% endif %}
     </p>
 
     <div class="checkout-addresses">

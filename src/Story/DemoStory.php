@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Story;
 
+use App\Admin\AdminOrderTransitioner;
+use App\Admin\AdminTransitionResult;
 use App\Cart\CartLine;
 use App\Entity\Address;
 use App\Entity\Product;
@@ -24,6 +26,8 @@ use App\Payment\Fake\FakePaymentGateway;
 use App\Payment\Fake\FakePaymentScenario;
 use App\Payment\PaymentOutcome;
 use App\Payment\PaymentResultHandler;
+use App\Shipping\Carrier;
+use App\Shipping\ShipmentDetails;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
@@ -34,7 +38,7 @@ use Zenstruck\Foundry\Story;
  * Données de démo (`doctrine:fixtures:load -n`) : familles, instruments, menus, produits, utilisateurs, zones de port.
  * Commandes `pending_payment`, `cancelled`, `paid` et `shipped` créées par le chemin réel (OrderBuilder + OrderWorkflow) ;
  * les commandes payées passent par PaymentResultHandler avec la passerelle factice, donc le stock est décrémenté
- * et un email de confirmation est mis en file (transport `async`, à consommer par le worker) à chaque chargement.
+ * et trois emails sont mis en file à chaque chargement (transport `async`, à consommer par le worker) : deux confirmations de paiement et un avis d'expédition.
  *
  * Comptes de démo (mot de passe de dev uniquement) :
  *  - admin@example.test / admin-demo-2026 (ROLE_ADMIN)
@@ -55,6 +59,7 @@ final class DemoStory extends Story
         private readonly EntityManagerInterface $entityManager,
         private readonly PaymentResultHandler $paymentResultHandler,
         private readonly FakePaymentGateway $paymentGateway,
+        private readonly AdminOrderTransitioner $adminOrderTransitioner,
     ) {
     }
 
@@ -237,7 +242,10 @@ final class DemoStory extends Story
         $this->entityManager->persist($expediee);
         $this->orderWorkflow->transition($expediee, OrderTransition::Checkout);
         $this->payer($expediee);
-        $this->orderWorkflow->transition($expediee, OrderTransition::Ship);
+        $expedition = $this->adminOrderTransitioner->ship($expediee, new ShipmentDetails(Carrier::Colissimo, 'DEMO0000000001FR'), null);
+        if (AdminTransitionResult::Applied !== $expedition) {
+            throw new \LogicException('L\'expédition de la commande de démo a échoué.');
+        }
     }
 
     /**
