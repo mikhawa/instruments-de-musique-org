@@ -26,7 +26,7 @@ final class DemoStoryCommandesTest extends IntegrationTestCase
      */
     private function commandesParStatut(): array
     {
-        $lignes = $this->connection()->fetchAllAssociative('SELECT status, reference, payment_gateway, payment_reference, paid_at, total_excl_vat_in_cents, total_vat_in_cents, total_incl_vat_in_cents FROM orders ORDER BY reference');
+        $lignes = $this->connection()->fetchAllAssociative('SELECT status, reference, payment_gateway, payment_reference, paid_at, carrier, tracking_number, shipped_at, total_excl_vat_in_cents, total_vat_in_cents, total_incl_vat_in_cents FROM orders ORDER BY reference');
         $parStatut = [];
         foreach ($lignes as $ligne) {
             $parStatut[(string) $ligne['status']] = $ligne;
@@ -79,15 +79,27 @@ final class DemoStoryCommandesTest extends IntegrationTestCase
         self::assertSame(12, $this->stock('flute-traversiere-argentee'), 'Commande annulée : stock intact.');
     }
 
-    public function testDeuxEmailsDeConfirmationSontEnFilePourLesDeuxCommandesPayees(): void
+    public function testTroisEmailsSontEnFileDeuxConfirmationsEtUnAvisDExpedition(): void
     {
         $emails = $this->emailsEnFile();
 
-        self::assertCount(2, $emails, 'Payée et expédiée ont toutes deux été payées par le chemin réel.');
-        self::assertSame(2, $this->nombreDEmailsEnFile());
+        self::assertCount(3, $emails, 'Deux paiements par le chemin réel et une expédition.');
+        self::assertSame(3, $this->nombreDEmailsEnFile());
+        $modeles = array_map(static fn ($email): ?string => $email->getHtmlTemplate(), $emails);
+        sort($modeles);
+        self::assertSame(['emails/order_confirmation.html.twig', 'emails/order_confirmation.html.twig', 'emails/order_shipped.html.twig'], $modeles);
         foreach ($emails as $email) {
             self::assertSame('client@example.test', $email->getTo()[0]->getAddress());
         }
+    }
+
+    public function testLaCommandeExpedieePorteUnTransporteurEtUnNumeroDeSuivi(): void
+    {
+        $ligne = $this->commandesParStatut()['shipped'];
+
+        self::assertSame('colissimo', $ligne['carrier']);
+        self::assertSame('DEMO0000000001FR', $ligne['tracking_number']);
+        self::assertNotNull($ligne['shipped_at']);
     }
 
     public function testLesTotauxDesCommandesDeDemoSontCoherentsEnCentimes(): void

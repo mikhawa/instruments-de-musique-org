@@ -6,6 +6,7 @@ namespace App\Tests\Unit;
 
 use App\Entity\OrderItem;
 use App\Enum\OrderStatus;
+use App\Shipping\Carrier;
 use App\Tests\Support\Construction;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -178,5 +179,73 @@ final class OrderTest extends TestCase
         $order->anonymizeAddresses(new \DateTimeImmutable('2040-06-01'));
         self::assertSame($at, $order->getAddressesAnonymizedAt(), 'Un second appel ne change pas la date.');
         self::assertSame($shipping, $order->getShippingAddress(), 'Un second appel ne remplace pas le snapshot.');
+    }
+
+    public function testRecordShipmentEnregistreLExpeditionSurUneCommandePayee(): void
+    {
+        $order = Construction::placerDansLEtat(Construction::order(), OrderStatus::Paid);
+        $at = new \DateTimeImmutable('2026-12-06 10:00');
+
+        $order->recordShipment(Carrier::Colissimo, '6A123456', $at);
+
+        self::assertSame(Carrier::Colissimo, $order->getCarrier());
+        self::assertSame('6A123456', $order->getTrackingNumber());
+        self::assertSame($at, $order->getShippedAt());
+    }
+
+    #[DataProvider('statutsNonPayes')]
+    public function testRecordShipmentRefuseeHorsStatutPaid(OrderStatus $statut): void
+    {
+        $order = Construction::placerDansLEtat(Construction::order(), $statut);
+
+        $this->expectException(\LogicException::class);
+        $order->recordShipment(Carrier::Dhl, 'ABC123', new \DateTimeImmutable());
+    }
+
+    /**
+     * @return iterable<string, array{OrderStatus}>
+     */
+    public static function statutsNonPayes(): iterable
+    {
+        foreach (OrderStatus::cases() as $statut) {
+            if (OrderStatus::Paid !== $statut) {
+                yield $statut->value => [$statut];
+            }
+        }
+    }
+
+    public function testRecordShipmentRefuseeDeuxFois(): void
+    {
+        $order = Construction::placerDansLEtat(Construction::order(), OrderStatus::Paid);
+        $order->recordShipment(Carrier::Dhl, 'ABC123', new \DateTimeImmutable());
+
+        $this->expectException(\LogicException::class);
+        $order->recordShipment(Carrier::Ups, 'XYZ789', new \DateTimeImmutable());
+    }
+
+    public function testRecordShipmentRefuseUnNumeroVideOuTropLong(): void
+    {
+        $order = Construction::placerDansLEtat(Construction::order(), OrderStatus::Paid);
+
+        try {
+            $order->recordShipment(Carrier::Dhl, '', new \DateTimeImmutable());
+            self::fail('Un numéro vide doit être refusé.');
+        } catch (\InvalidArgumentException) {
+        }
+        $this->expectException(\InvalidArgumentException::class);
+        $order->recordShipment(Carrier::Dhl, str_repeat('A', 65), new \DateTimeImmutable());
+    }
+
+    public function testAnonymizeAddressesEffaceLeNumeroDeSuiviEtGardeTransporteurEtDate(): void
+    {
+        $order = Construction::placerDansLEtat(Construction::order(), OrderStatus::Paid);
+        $shippedAt = new \DateTimeImmutable('2026-12-06 10:00');
+        $order->recordShipment(Carrier::Bpost, 'ABC123', $shippedAt);
+
+        $order->anonymizeAddresses(new \DateTimeImmutable('2036-01-01'));
+
+        self::assertNull($order->getTrackingNumber());
+        self::assertSame(Carrier::Bpost, $order->getCarrier());
+        self::assertSame($shippedAt, $order->getShippedAt());
     }
 }

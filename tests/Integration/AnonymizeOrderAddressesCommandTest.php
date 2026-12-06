@@ -106,6 +106,20 @@ final class AnonymizeOrderAddressesCommandTest extends IntegrationTestCase
         $this->assertIntacte($remboursee, OrderStatus::Refunded, 'Une commande remboursée suit le délai légal.');
     }
 
+    public function testLaPurgeDUneCommandeExpedieeEffaceLeNumeroDeSuivi(): void
+    {
+        $expediee = $this->commandeCreeeLe(OrderStatus::Shipped, '2016-03-01');
+        self::assertNotNull($this->relire($expediee)->getTrackingNumber());
+        self::mockTime('2027-03-15 10:00:00');
+
+        $this->lancer();
+
+        $order = $this->relire($expediee);
+        self::assertNotNull($order->getAddressesAnonymizedAt());
+        self::assertNull($order->getTrackingNumber(), 'Le numéro de suivi est purgé avec les adresses.');
+        self::assertNotNull($order->getCarrier(), 'Le transporteur reste (CHECK « tout ou rien » sur la date d\'expédition).');
+    }
+
     public function testCommandePurgeeNePeutPlusEtrePayee(): void
     {
         $id = $this->commandeCreeeLe(OrderStatus::PendingPayment, '2026-03-01');

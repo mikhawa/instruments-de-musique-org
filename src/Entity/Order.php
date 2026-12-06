@@ -8,6 +8,7 @@ use App\Entity\Embeddable\AddressSnapshot;
 use App\Enum\OrderStatus;
 use App\Pricing\Vat;
 use App\Repository\OrderRepository;
+use App\Shipping\Carrier;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -73,6 +74,16 @@ class Order
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
+
+    #[ORM\Column(length: 20, nullable: true, enumType: Carrier::class)]
+    private ?Carrier $carrier = null;
+
+    /** Numéro de suivi du colis ; effacé à l'anonymisation (RGPD). */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $trackingNumber = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $shippedAt = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
@@ -160,6 +171,7 @@ class Order
         $this->shippingAddress = AddressSnapshot::anonymized($this->shippingAddress->getCountryCode());
         $this->billingAddress = AddressSnapshot::anonymized($this->billingAddress->getCountryCode());
         $this->addressesAnonymizedAt = $at;
+        $this->trackingNumber = null;
     }
 
     public function getAddressesAnonymizedAt(): ?\DateTimeImmutable
@@ -206,6 +218,41 @@ class Order
         $this->paymentGateway = $gateway;
         $this->paymentReference = $reference;
         $this->paidAt = $paidAt;
+    }
+
+    /**
+     * Enregistre l'expédition : réservée à `OrderShipmentRecorder` (`transition.ship`).
+     * Ne change pas le statut (c'est le workflow qui le fait).
+     */
+    public function recordShipment(Carrier $carrier, string $trackingNumber, \DateTimeImmutable $shippedAt): void
+    {
+        if (OrderStatus::Paid !== $this->status) {
+            throw new \LogicException('L\'expédition ne peut être enregistrée que sur une commande « paid ».');
+        }
+        if (null !== $this->shippedAt) {
+            throw new \LogicException('L\'expédition de cette commande est déjà enregistrée.');
+        }
+        if ('' === $trackingNumber || \strlen($trackingNumber) > 64) {
+            throw new \InvalidArgumentException('Le numéro de suivi doit compter de 1 à 64 caractères.');
+        }
+        $this->carrier = $carrier;
+        $this->trackingNumber = $trackingNumber;
+        $this->shippedAt = $shippedAt;
+    }
+
+    public function getCarrier(): ?Carrier
+    {
+        return $this->carrier;
+    }
+
+    public function getTrackingNumber(): ?string
+    {
+        return $this->trackingNumber;
+    }
+
+    public function getShippedAt(): ?\DateTimeImmutable
+    {
+        return $this->shippedAt;
     }
 
     public function getPaymentGateway(): ?string

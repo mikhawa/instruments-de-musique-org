@@ -10,6 +10,8 @@ use App\Factory\ProductFactory;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
 use App\Payment\PaymentResult;
+use App\Shipping\Carrier;
+use App\Shipping\ShipmentDetails;
 use App\Tests\Support\IntegrationTestCase;
 use App\Tests\Support\LitLesEmailsEnFile;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -145,17 +147,17 @@ final class PaiementWorkflowTest extends IntegrationTestCase
         $this->workflow()->transition($order, $transition, [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-REFUS', $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]);
     }
 
-    public function testExpedierUneCommandePayeeNeChangeNiLeStockNiLesEmails(): void
+    public function testExpedierUneCommandePayeeNeChangeLeStockNiNEnvoieQueLEmailDExpedition(): void
     {
         $produit = ProductFactory::createOne(['stock' => 10]);
         $order = $this->passerCommande(null, OrderStatus::Paid, $produit, 2);
         $emails = $this->nombreDEmailsEnFile();
 
-        $this->workflow()->transition($order, OrderTransition::Ship);
+        $this->workflow()->transition($order, OrderTransition::Ship, [ShipmentDetails::CONTEXT_KEY => new ShipmentDetails(Carrier::Colissimo, 'TEST0000002')]);
 
         self::assertSame('shipped', $this->statutEnBase($order));
         self::assertSame(8, (int) $this->connection()->fetchOne('SELECT stock FROM product WHERE slug = :s', ['s' => $produit->getSlug()]));
-        self::assertSame($emails, $this->nombreDEmailsEnFile());
+        self::assertSame($emails + 1, $this->nombreDEmailsEnFile(), 'Seul l\'email d\'expédition est mis en file.');
     }
 
     public function testLeRemboursementNeRestitueNiLeStockNiNEnvoieDEmail(): void

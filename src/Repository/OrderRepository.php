@@ -148,4 +148,14 @@ class OrderRepository extends ServiceEntityRepository
             ->andWhere('o.status IN (:unpaid)')
             ->setParameter('unpaid', [OrderStatus::PendingPayment, OrderStatus::Cancelled]);
     }
+
+    public function countByStatus(OrderStatus $status): int
+    {
+        return (int) $this->createQueryBuilder('o')
+            ->select('COUNT(o.id)')
+            ->where('o.status = :status')
+            ->setParameter('status', $status)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

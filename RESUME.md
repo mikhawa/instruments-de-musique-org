@@ -26,6 +26,7 @@
 | `/doctor` | Vérifie l'installation et la configuration |
 | `/status` | État de la session ; liste aussi les agents, skills et commandes mal formés, les règles de permission ignorées et les hooks dont le matcher ne correspond jamais |
 | `/tasks` | Tâches en arrière-plan : shells, sous-agents, tâches planifiées, réveils de `/loop` |
+| `/remote-control` | Rend la session locale accessible depuis un autre appareil (claude.ai ou l'application mobile) pour la suivre et la piloter à distance ; le code reste exécuté sur votre machine |
 | `/loop` | Relance une commande ou un prompt à intervalle régulier (jusqu'à 30 jours tant que la session tourne) |
 | `/code-review` | Relecture par Claude, centrée sur les bugs et le non-respect du CLAUDE.md ; chaque point est classé Important, Pre-existing ou Nit. Sans cible, relit toute la branche par rapport à la branche par défaut |
 | `/simplify` | Nettoyage du code modifié : réutilisation, simplification, efficacité |

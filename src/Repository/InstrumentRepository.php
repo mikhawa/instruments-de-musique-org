@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Instrument;
+use App\Entity\InstrumentFamily;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -35,5 +36,15 @@ class InstrumentRepository extends ServiceEntityRepository
             ->orderBy('p.name', 'ASC')
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    public function countByFamily(InstrumentFamily $family): int
+    {
+        return (int) $this->createQueryBuilder('i')
+            ->select('COUNT(i.slug)')
+            ->where('i.family = :family')
+            ->setParameter('family', $family)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

@@ -49,6 +49,29 @@ final class CommandesClientFonctionnelTest extends CommandeWebTestCase
         self::assertSelectorTextContains('.cart-totals', number_format($order->getTotalInclVatInCents() / 100, 2, ',', ''), 'Le total TTC figé de la commande est affiché.');
     }
 
+    public function testUneCommandeExpedieeAfficheDateTransporteurEtNumeroPuisPlusLeNumeroApresPurge(): void
+    {
+        $moi = UserFactory::createOne();
+        $order = $this->passerCommande($moi, OrderStatus::Shipped);
+        $numero = (string) $order->getTrackingNumber();
+        $this->connecter($moi);
+
+        $this->client->request('GET', '/compte/commandes/'.$order->getId()->toRfc4122());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Expédiée le '.$order->getShippedAt()?->format('d/m/Y'));
+        self::assertSelectorTextContains('main', 'Colissimo');
+        self::assertSelectorTextContains('main', $numero);
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $order->anonymizeAddresses(new \DateTimeImmutable());
+        $em->flush();
+        $this->client->request('GET', '/compte/commandes/'.$order->getId()->toRfc4122());
+
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString($numero, (string) $this->client->getResponse()->getContent());
+    }
+
     public function testCommandeDUnAutreClientDonne404(): void
     {
         $order = $this->passerCommande();

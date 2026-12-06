@@ -78,10 +78,30 @@ final class OrderWorkflowGuardSubscriberTest extends TestCase
         self::assertFalse($evenement->isBlocked(), 'Le paiement doit rester possible avec des adresses intactes.');
     }
 
-    public function testLeSubscriberEcouteLesDeuxGardes(): void
+    public function testShipBloqueSiLesAdressesSontAnonymisees(): void
+    {
+        $commande = $this->commandeComplete();
+        $commande->anonymizeAddresses(new \DateTimeImmutable('2036-01-01'));
+        $evenement = $this->evenement($commande, 'ship', 'paid', 'shipped');
+
+        (new OrderWorkflowGuardSubscriber())->guardShip($evenement);
+
+        self::assertTrue($evenement->isBlocked());
+    }
+
+    public function testShipNonBloqueSiLesAdressesSontIntactes(): void
+    {
+        $evenement = $this->evenement($this->commandeComplete(), 'ship', 'paid', 'shipped');
+
+        (new OrderWorkflowGuardSubscriber())->guardShip($evenement);
+
+        self::assertFalse($evenement->isBlocked());
+    }
+
+    public function testLeSubscriberEcouteLesTroisGardes(): void
     {
         self::assertSame(
-            ['workflow.order_process.guard.checkout', 'workflow.order_process.guard.pay'],
+            ['workflow.order_process.guard.checkout', 'workflow.order_process.guard.pay', 'workflow.order_process.guard.ship'],
             array_keys(OrderWorkflowGuardSubscriber::getSubscribedEvents()),
         );
     }

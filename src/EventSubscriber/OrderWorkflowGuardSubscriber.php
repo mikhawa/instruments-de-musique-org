@@ -18,6 +18,7 @@ final class OrderWorkflowGuardSubscriber implements EventSubscriberInterface
         return [
             'workflow.order_process.guard.checkout' => 'guardCheckout',
             'workflow.order_process.guard.pay' => 'guardPay',
+            'workflow.order_process.guard.ship' => 'guardShip',
         ];
     }
 
@@ -37,6 +38,17 @@ final class OrderWorkflowGuardSubscriber implements EventSubscriberInterface
         $order = $event->getSubject();
         if ($order instanceof Order && null !== $order->getAddressesAnonymizedAt()) {
             $event->setBlocked(true, 'Les adresses de cette commande ont été anonymisées : elle ne peut plus être payée.');
+        }
+    }
+
+    /**
+     * Une commande dont les adresses sont anonymisées n'a plus d'adresse de livraison : elle ne peut plus être expédiée.
+     */
+    public function guardShip(GuardEvent $event): void
+    {
+        $order = $event->getSubject();
+        if ($order instanceof Order && null !== $order->getAddressesAnonymizedAt()) {
+            $event->setBlocked(true, 'Les adresses de cette commande ont été anonymisées : elle ne peut plus être expédiée.');
         }
     }
 }

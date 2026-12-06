@@ -19,6 +19,8 @@ use App\Order\OrderBuilder;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
 use App\Payment\PaymentResult;
+use App\Shipping\Carrier;
+use App\Shipping\ShipmentDetails;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Ulid;
 
@@ -81,9 +83,11 @@ trait CreeDesCommandes
             $em->flush();
         }
         foreach ($chemin as $transition) {
-            $contexte = OrderTransition::Pay === $transition
-                ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]
-                : [];
+            $contexte = match ($transition) {
+                OrderTransition::Pay => [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId(), $order->getTotalInclVatInCents(), 'EUR')],
+                OrderTransition::Ship => [ShipmentDetails::CONTEXT_KEY => new ShipmentDetails(Carrier::Colissimo, 'TEST'.strtoupper(substr(bin2hex(random_bytes(6)), 0, 12)))],
+                default => [],
+            };
             $workflow->transition($order, $transition, $contexte);
         }
 

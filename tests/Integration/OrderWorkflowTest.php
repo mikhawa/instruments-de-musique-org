@@ -12,6 +12,8 @@ use App\Factory\UserFactory;
 use App\Order\OrderTransition;
 use App\Order\OrderWorkflow;
 use App\Payment\PaymentResult;
+use App\Shipping\Carrier;
+use App\Shipping\ShipmentDetails;
 use App\Tests\Support\Construction;
 use App\Tests\Support\IntegrationTestCase;
 use Symfony\Component\Uid\Ulid;
@@ -119,7 +121,9 @@ final class OrderWorkflowTest extends IntegrationTestCase
         foreach ([OrderTransition::Checkout, OrderTransition::Pay, OrderTransition::Ship, OrderTransition::Refund] as $transition) {
             $contexte = OrderTransition::Pay === $transition
                 ? [PaymentResult::CONTEXT_KEY => PaymentResult::succeeded('fake', 'FAKE-TEST-'.new Ulid(), $order->getId(), $order->getTotalInclVatInCents(), 'EUR')]
-                : [];
+                : (OrderTransition::Ship === $transition
+                    ? [ShipmentDetails::CONTEXT_KEY => new ShipmentDetails(Carrier::Colissimo, 'TEST0000001')]
+                    : []);
             $this->workflow()->transition($order, $transition, $contexte);
         }
 
