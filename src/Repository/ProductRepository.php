@@ -130,4 +130,38 @@ class ProductRepository extends ServiceEntityRepository
 
         return $levels;
     }
+
+    /**
+     * Écrit le niveau de stock (ajustement d'administration) sans toucher à `updated_at` : à appeler sous verrou.
+     *
+     * @throws \LogicException            hors transaction
+     * @throws \InvalidArgumentException stock hors de [0, 4294967295]
+     */
+    public function setStockLevel(string $slug, int $stock): void
+    {
+        if (!$this->getEntityManager()->getConnection()->isTransactionActive()) {
+            throw new \LogicException('L\'écriture du stock exige une transaction active.');
+        }
+        if ($stock < 0 || $stock > 4294967295) {
+            throw new \InvalidArgumentException('Le stock doit être compris entre 0 et 4 294 967 295.');
+        }
+
+        $this->getEntityManager()->getConnection()->executeStatement(
+            'UPDATE product SET stock = :stock WHERE slug = :s',
+            ['stock' => $stock, 's' => $slug],
+        );
+    }
+
+    /**
+     * Nombre de produits publiés épuisés (tableau de bord).
+     */
+    public function countPublishedOutOfStock(): int
+    {
+        return (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.slug)')
+            ->where('p.isPublished = true')
+            ->andWhere('p.stock = 0')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }

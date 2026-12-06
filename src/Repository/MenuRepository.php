@@ -56,4 +56,14 @@ class MenuRepository extends ServiceEntityRepository
 
         return $slug['slug'] ?? null;
     }
+
+    public function countByFamily(InstrumentFamily $family): int
+    {
+        return (int) $this->createQueryBuilder('m')
+            ->select('COUNT(m.slug)')
+            ->where('m.family = :family')
+            ->setParameter('family', $family)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
 }
