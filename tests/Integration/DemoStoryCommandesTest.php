@@ -26,7 +26,7 @@ final class DemoStoryCommandesTest extends IntegrationTestCase
      */
     private function commandesParStatut(): array
     {
-        $lignes = $this->connection()->fetchAllAssociative('SELECT status, reference, payment_gateway, payment_reference, paid_at, total_excl_vat_in_cents, total_vat_in_cents, total_incl_vat_in_cents FROM orders ORDER BY reference');
+        $lignes = $this->connection()->fetchAllAssociative('SELECT status, reference, payment_gateway, payment_reference, paid_at, carrier, tracking_number, shipped_at, total_excl_vat_in_cents, total_vat_in_cents, total_incl_vat_in_cents FROM orders ORDER BY reference');
         $parStatut = [];
         foreach ($lignes as $ligne) {
             $parStatut[(string) $ligne['status']] = $ligne;
