@@ -134,7 +134,7 @@ class ProductRepository extends ServiceEntityRepository
     /**
      * Écrit le niveau de stock (ajustement d'administration) sans toucher à `updated_at` : à appeler sous verrou.
      *
-     * @throws \LogicException            hors transaction
+     * @throws \LogicException           hors transaction
      * @throws \InvalidArgumentException stock hors de [0, 4294967295]
      */
     public function setStockLevel(string $slug, int $stock): void
