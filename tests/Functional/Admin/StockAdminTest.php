@@ -7,6 +7,7 @@ namespace App\Tests\Functional\Admin;
 use App\Entity\Product;
 use App\Factory\ProductFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\DomCrawler\Crawler;
 
 final class StockAdminTest extends AdminWebTestCase
@@ -97,9 +98,7 @@ final class StockAdminTest extends AdminWebTestCase
         yield 'au-delà du plafond' => ['1000001'];
     }
 
-    /**
-     * @dataProvider valeursInvalides
-     */
+    #[DataProvider('valeursInvalides')]
     public function testValeurInvalideRefusee(string $valeur): void
     {
         ProductFactory::createOne(['slug' => 'luth-test', 'stock' => 5]);
