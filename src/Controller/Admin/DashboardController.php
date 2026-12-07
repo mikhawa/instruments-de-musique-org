@@ -8,10 +8,12 @@ use App\Enum\OrderStatus;
 use App\Repository\OrderRepository;
 use App\Repository\ProductRepository;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
 use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem as AdminMenuItem;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGenerator;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -22,6 +24,7 @@ final class DashboardController extends AbstractDashboardController
     public function __construct(
         private readonly OrderRepository $orders,
         private readonly ProductRepository $products,
+        private readonly AdminUrlGenerator $adminUrlGenerator,
     ) {
     }
 
@@ -31,6 +34,11 @@ final class DashboardController extends AbstractDashboardController
             'pendingPaymentCount' => $this->orders->countByStatus(OrderStatus::PendingPayment),
             'toShipCount' => $this->orders->countByStatus(OrderStatus::Paid),
             'outOfStockCount' => $this->products->countPublishedOutOfStock(),
+            'outOfStockUrl' => $this->adminUrlGenerator
+                ->setController(ProductCrudController::class)
+                ->setAction(Action::INDEX)
+                ->set('filters', ['isPublished' => '1', 'stock' => ['comparison' => '=', 'value' => '0']])
+                ->generateUrl(),
         ]);
     }
 

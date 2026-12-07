@@ -1,0 +1,16 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Ajuster le stock — {{ product.name }}{% endblock %}
+
+{% block main %}
+    <p>Stock actuel : <strong>{{ currentStock }}</strong></p>
+
+    {{ form_start(form) }}
+        {{ form_widget(form.expectedStock) }}
+        {{ form_row(form.newStock) }}
+        {{ form_errors(form) }}
+        <p class="text-muted">Si une vente a lieu entre-temps, l'ajustement sera refusé : vous devrez vérifier le nouveau stock et recommencer.</p>
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <a class="btn btn-link" href="{{ detailUrl }}">Annuler</a>
+    {{ form_end(form) }}
+{% endblock %}

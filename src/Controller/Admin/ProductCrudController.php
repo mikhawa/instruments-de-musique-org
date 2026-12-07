@@ -5,13 +5,19 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Entity\Product;
+use App\Entity\User;
+use App\Form\Admin\StockAdjustmentData;
+use App\Form\Admin\StockAdjustmentFormType;
 use App\Form\Type\EuroCentsType;
+use App\Inventory\StockAdjuster;
+use App\Inventory\StockAdjustmentResult;
 use App\Twig\MoneyExtension;
 use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminRoute;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Actions;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+use EasyCorp\Bundle\EasyAdminBundle\Context\AdminContext;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\BooleanField;
@@ -26,6 +32,9 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\NumericFilter;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Vich\UploaderBundle\Form\Type\VichImageType;
 
@@ -57,9 +66,14 @@ final class ProductCrudController extends AbstractCrudController
 
     public function configureActions(Actions $actions): Actions
     {
+        $adjustStock = Action::new('adjustStock', 'Ajuster le stock', 'fa fa-boxes-stacked')
+            ->linkToCrudAction('adjustStock');
+
         return $actions
             ->disable(Action::BATCH_DELETE)
-            ->add(Crud::PAGE_INDEX, Action::DETAIL);
+            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+            ->add(Crud::PAGE_INDEX, $adjustStock)
+            ->add(Crud::PAGE_DETAIL, $adjustStock);
     }
 
     public function configureFilters(Filters $filters): Filters
@@ -113,5 +127,64 @@ final class ProductCrudController extends AbstractCrudController
         yield BooleanField::new('isPublished', 'Publié');
         yield DateTimeField::new('createdAt', 'Créé le')->onlyOnDetail();
         yield DateTimeField::new('updatedAt', 'Modifié le')->onlyOnDetail();
+    }
+
+    /**
+     * @param AdminContext<Product> $context
+     */
+    #[AdminRoute(path: '/{entityId}/stock', name: 'stock', options: ['methods' => ['GET', 'POST']])]
+    public function adjustStock(AdminContext $context, Request $request, StockAdjuster $adjuster): Response
+    {
+        $product = $context->getEntity()->getInstance();
+        $admin = $this->getUser();
+        if (!$product instanceof Product || !$admin instanceof User) {
+            throw $this->createNotFoundException();
+        }
+
+        $slug = $product->getSlug();
+        if (null === $slug) {
+            throw $this->createNotFoundException();
+        }
+        $detailUrl = $this->generateUrl('admin_produits_detail', ['entityId' => $slug]);
+
+        $data = new StockAdjustmentData();
+        $data->expectedStock = $data->newStock = $product->getStock();
+
+        $currentStock = $product->getStock();
+        $form = $this->createForm(StockAdjustmentFormType::class, $data, ['csrf_token_id' => 'admin-stock-'.$slug]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $adjustment = $adjuster->adjust($slug, (int) $data->expectedStock, (int) $data->newStock, $admin);
+
+            switch ($adjustment->result) {
+                case StockAdjustmentResult::Adjusted:
+                    $this->addFlash('success', \sprintf('Stock de « %s » : %d → %d.', $product->getName(), $data->expectedStock, $data->newStock));
+
+                    return new RedirectResponse($detailUrl, 303);
+                case StockAdjustmentResult::Unchanged:
+                    $this->addFlash('info', 'Le stock est inchangé.');
+
+                    return new RedirectResponse($detailUrl, 303);
+                case StockAdjustmentResult::ProductGone:
+                    $this->addFlash('danger', 'Ce produit n\'existe plus.');
+
+                    return new RedirectResponse($this->generateUrl('admin_produits_index'), 303);
+                case StockAdjustmentResult::StockChanged:
+                    $current = (int) $adjustment->currentStock;
+                    $this->addFlash('warning', \sprintf('Le stock a changé entre-temps (%d actuellement). Vérifiez et recommencez.', $current));
+                    $currentStock = $current;
+                    $data->expectedStock = $current;
+                    $form = $this->createForm(StockAdjustmentFormType::class, $data, ['csrf_token_id' => 'admin-stock-'.$slug]);
+                    break;
+            }
+        }
+
+        return $this->render('admin/product/stock.html.twig', [
+            'product' => $product,
+            'currentStock' => $currentStock,
+            'form' => $form,
+            'detailUrl' => $detailUrl,
+        ], new Response(status: $form->isSubmitted() && !$form->isValid() ? 422 : 200));
     }
 }
