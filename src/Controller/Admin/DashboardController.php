@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller\Admin;
+
+use App\Enum\OrderStatus;
+use App\Repository\OrderRepository;
+use App\Repository\ProductRepository;
+use EasyCorp\Bundle\EasyAdminBundle\Attribute\AdminDashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Assets;
+use EasyCorp\Bundle\EasyAdminBundle\Config\Dashboard;
+use EasyCorp\Bundle\EasyAdminBundle\Config\MenuItem as AdminMenuItem;
+use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractDashboardController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+#[AdminDashboard(routePath: '/admin', routeName: 'admin')]
+#[IsGranted('ROLE_ADMIN')]
+final class DashboardController extends AbstractDashboardController
+{
+    public function __construct(
+        private readonly OrderRepository $orders,
+        private readonly ProductRepository $products,
+    ) {
+    }
+
+    public function index(): Response
+    {
+        return $this->render('admin/dashboard.html.twig', [
+            'pendingPaymentCount' => $this->orders->countByStatus(OrderStatus::PendingPayment),
+            'toShipCount' => $this->orders->countByStatus(OrderStatus::Paid),
+            'outOfStockCount' => $this->products->countPublishedOutOfStock(),
+        ]);
+    }
+
+    public function configureDashboard(): Dashboard
+    {
+        return Dashboard::new()
+            ->setTitle('Instruments de musique — administration')
+            ->setLocales(['fr']);
+    }
+
+    public function configureAssets(): Assets
+    {
+        return parent::configureAssets()->addAssetMapperEntry('admin');
+    }
+
+    public function configureMenuItems(): iterable
+    {
+        yield AdminMenuItem::linkToDashboard('Tableau de bord', 'fa fa-home');
+
+        yield AdminMenuItem::section('Contenu');
+        yield AdminMenuItem::linkTo(InstrumentFamilyCrudController::class, 'Familles', 'fa fa-layer-group');
+        yield AdminMenuItem::linkTo(InstrumentCrudController::class, 'Instruments', 'fa fa-guitar');
+        yield AdminMenuItem::linkTo(MenuCrudController::class, 'Menus', 'fa fa-bars');
+        yield AdminMenuItem::linkTo(MenuItemCrudController::class, 'Entrées de menu', 'fa fa-list');
+
+        // TODO lot 6 : « Boutique » (Produits) ; lot 9 : Commandes.
+        // TODO lot 8 : « Livraison » (Zones et tarifs, Pays livrés).
+        // TODO lot 10 : « Clients » (Utilisateurs).
+
+        yield AdminMenuItem::section();
+        yield AdminMenuItem::linkToRoute('Retour au site', 'fa fa-arrow-left', 'app_home');
+    }
+}

@@ -8,7 +8,6 @@ use App\Entity\User;
 use App\Factory\UserFactory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
@@ -147,19 +146,27 @@ final class AuthentificationTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Marie Curie');
     }
 
-    /**
-     * Le dashboard EasyAdmin n'existe pas encore (aucune route /admin, donc 404 avant le pare-feu) :
-     * on vérifie la règle d'access_control et la hiérarchie des rôles directement.
-     */
-    public function testAdminReserveAuRoleAdmin(): void
+    public function testAdminRedirigeVersConnexionSiAnonyme(): void
     {
-        $conteneur = static::getContainer();
-        [$attributs] = $conteneur->get('security.access_map')->getPatterns(Request::create('/admin'));
-        self::assertSame(['ROLE_ADMIN'], $attributs);
+        $this->client->request('GET', '/admin');
 
-        $hierarchie = $conteneur->get('security.role_hierarchy');
-        self::assertNotContains('ROLE_ADMIN', $hierarchie->getReachableRoleNames(['ROLE_USER']), 'ROLE_USER ne doit pas atteindre ROLE_ADMIN.');
-        self::assertContains('ROLE_USER', $hierarchie->getReachableRoleNames(['ROLE_ADMIN']));
+        self::assertResponseRedirects('/connexion');
+    }
+
+    public function testAdminInterditAuRoleUser(): void
+    {
+        $this->client->loginUser(UserFactory::createOne());
+        $this->client->request('GET', '/admin');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAdminAccessibleAuRoleAdmin(): void
+    {
+        $this->client->loginUser(UserFactory::createOne(['roles' => ['ROLE_ADMIN']]));
+        $this->client->request('GET', '/admin');
+
+        self::assertResponseIsSuccessful();
     }
 
     public function testDeconnexion(): void

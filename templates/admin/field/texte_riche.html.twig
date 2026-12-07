@@ -1,0 +1,2 @@
+{# Texte riche saisi dans l'admin : toujours nettoyé, jamais |raw sur le brut. #}
+{{ (field.value ?? '')|sanitize_html('app.rich_text') }}
