@@ -38,7 +38,7 @@ Plusieurs écritures sont aujourd'hui protégées par des services. Un CRUD gén
 
 2. **Clés primaires naturelles** (slugs, code pays).
    - Saisie à la création seulement : `SlugField` (`onlyWhenCreating()`) pour les slugs, `CountryField` pour le pays.
-   - Elles sont **absentes** des formulaires d'édition. Un champ forgé est rejeté par le composant Form, qui refuse les champs en trop.
+   - Elles sont **absentes** des formulaires d'édition. Un champ forgé est **ignoré** : le `CrudFormType` d'EasyAdmin 5.10.4 active `allow_extra_fields`, le formulaire reste valide mais la valeur n'est jamais écrite (constaté au lot 5 : slug inchangé en base).
    - Le setter à usage unique (`LogicException`) reste le dernier filet pour les slugs.
 
 3. **Commandes en lecture seule ; transitions par actions dédiées.**

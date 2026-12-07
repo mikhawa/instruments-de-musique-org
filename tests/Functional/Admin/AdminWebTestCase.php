@@ -48,19 +48,28 @@ abstract class AdminWebTestCase extends CommandeWebTestCase
     }
 
     /**
-     * Noms (sans préfixe) des champs du formulaire, ex. « slug », « name ».
+     * Valeurs actuelles du formulaire sous son nom racine (« InstrumentFamily », « Menu »…), prêtes à être modifiées puis postées.
      *
-     * @return list<string>
+     * @return array<string, mixed>
      */
-    protected function champsDuFormulaire(Form $form): array
+    protected function valeursDuFormulaire(Form $form): array
     {
-        $noms = [];
-        foreach (array_keys($form->getPhpValues()) as $nom) {
-            $noms[] = (string) $nom;
-        }
-        $racine = $noms[0] ?? '';
-        $values = $form->getPhpValues()[$racine] ?? [];
+        $values = $form->getPhpValues();
 
-        return array_map('strval', array_keys(\is_array($values) ? $values : []));
+        return $values;
+    }
+
+    /**
+     * Poste un formulaire EasyAdmin avec des valeurs fusionnées sur celles de la page (jeton CSRF compris).
+     *
+     * @param array<string, mixed> $modifications champs à écraser ou à ajouter, sous la racine du formulaire
+     */
+    protected function soumettre(Form $form, string $racine, array $modifications): Crawler
+    {
+        $values = $this->valeursDuFormulaire($form);
+        $racineValeurs = $values[$racine] ?? [];
+        $values[$racine] = array_merge(\is_array($racineValeurs) ? $racineValeurs : [], $modifications);
+
+        return $this->client->request($form->getMethod(), $form->getUri(), $values);
     }
 }
