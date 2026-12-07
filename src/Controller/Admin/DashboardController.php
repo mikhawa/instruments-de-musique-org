@@ -56,7 +56,9 @@ final class DashboardController extends AbstractDashboardController
         yield AdminMenuItem::linkTo(MenuCrudController::class, 'Menus', 'fa fa-bars');
         yield AdminMenuItem::linkTo(MenuItemCrudController::class, 'Entrées de menu', 'fa fa-list');
 
-        // TODO lot 6 : « Boutique » (Produits) ; lot 9 : Commandes.
+        yield AdminMenuItem::section('Boutique');
+        yield AdminMenuItem::linkTo(ProductCrudController::class, 'Produits', 'fa fa-box');
+        // TODO lot 9 : Commandes.
         // TODO lot 8 : « Livraison » (Zones et tarifs, Pays livrés).
         // TODO lot 10 : « Clients » (Utilisateurs).
 

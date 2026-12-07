@@ -18,6 +18,7 @@ final class AccesAdminTest extends AdminWebTestCase
         yield 'index des instruments' => ['admin_instruments_index'];
         yield 'index des menus' => ['admin_menus_index'];
         yield 'index des entrées de menu' => ['admin_entrees_menu_index'];
+        yield 'index des produits' => ['admin_produits_index'];
     }
 
     #[DataProvider('routes')]
