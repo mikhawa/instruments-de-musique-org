@@ -450,7 +450,7 @@ Tests (`tests/Functional/Admin/`, base `AdminWebTestCase` qui étend `CommandeWe
 - `AccesAdminTest` : `/admin`, un index, et (aux lots 7 et 9) une action personnalisée. Anonyme → `/connexion` ; `ROLE_USER` → 403 ; admin → 200.
 - `FamilleAdminTest`, `InstrumentAdminTest` :
   - création ;
-  - formulaire d'édition sans `slug` ; `slug` forgé → formulaire invalide, slug inchangé ;
+  - formulaire d'édition sans `slug` ; `slug` forgé → ignoré (`allow_extra_fields` d'EasyAdmin), enregistrement réussi, slug inchangé ;
   - slug en double ou mal formé → erreur ;
   - `<script>` dans un texte riche → absent de la page publique et du détail de l'admin.
 - `MenuAdminTest` : 0 ou 2 cibles → erreur, aucune ligne ; `javascript:` refusé ; `/familles/cordes` accepté.
@@ -486,7 +486,7 @@ Tests (`tests/Functional/Admin/`, base `AdminWebTestCase` qui étend `CommandeWe
 Tests (`tests/Functional/Admin/ProduitAdminTest.php`) :
 
 - « 19,99 » → 1999 ; « 19,999 » et « abc » → erreur ;
-- édition sans champ `stock` ; `stock` forgé → formulaire invalide ;
+- édition sans champ `stock` ; `stock` forgé → ignoré, stock inchangé ;
 - édition du nom après une décrémentation SQL → stock non réécrit ;
 - envoi d'une image depuis `fixtures/images/`, puis nettoyage du fichier créé ;
 - suppression d'un produit commandé → bloquée ; d'un produit jamais commandé → supprimé.
@@ -566,7 +566,7 @@ Tests (`StockAdminTest`) :
 - Pays :
   - création `FR` sur une zone, puis création d'un second `FR` → erreur d'unicité ;
   - déplacement de `FR` vers une autre zone → `zone_id` modifié, `ShippingCostCalculator` renvoie le nouveau tarif ;
-  - `countryCode` forgé à l'édition → formulaire invalide.
+  - `countryCode` forgé à l'édition → ignoré, code inchangé.
 - Suppression d'une zone avec des pays → bloquée ; sans pays → supprimée avec ses tarifs.
 - Effet sur le checkout (sur le modèle de `CheckoutFonctionnelTest`) : récapitulatif affiché, puis tarif modifié par l'admin, puis confirmation → retour au récapitulatif, sans commande créée.
 
