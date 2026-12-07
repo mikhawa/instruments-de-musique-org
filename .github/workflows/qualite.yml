@@ -28,7 +28,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      # Dépôt en SHA-256 : actions/checkout initialise un dépôt SHA-1 et échoue (« couldn't find remote ref »).
+      # Checkout manuel ; pour une PR, GitHub ne crée pas refs/pull/N/merge en SHA-256 → tête de la branche.
+      - name: Récupérer le code (dépôt SHA-256)
+        env:
+          REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          EXPECTED_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          AUTH="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" fetch -q --no-tags --depth=1 origin "+${REF}:refs/remotes/origin/ci"
+          git checkout -q --detach refs/remotes/origin/ci
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA" || { echo "::error::HEAD $(git rev-parse HEAD) ≠ attendu $EXPECTED_SHA"; exit 1; }
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -69,7 +82,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # Dépôt en SHA-256 : actions/checkout initialise un dépôt SHA-1 et échoue (« couldn't find remote ref »).
+      # Checkout manuel ; pour une PR, GitHub ne crée pas refs/pull/N/merge en SHA-256 → tête de la branche.
+      - name: Récupérer le code (dépôt SHA-256)
+        env:
+          REF: ${{ github.event_name == 'pull_request' && format('refs/pull/{0}/head', github.event.pull_request.number) || github.ref }}
+          EXPECTED_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          AUTH="$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" fetch -q --no-tags --depth=1 origin "+${REF}:refs/remotes/origin/ci"
+          git checkout -q --detach refs/remotes/origin/ci
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA" || { echo "::error::HEAD $(git rev-parse HEAD) ≠ attendu $EXPECTED_SHA"; exit 1; }
 
       - uses: shivammathur/setup-php@v2
         with:
