@@ -62,7 +62,11 @@ Mémoire partagée et versionnée : décisions, préférences, points ouverts. �
 - 2026-12-06 : ADR 0005 §13 — livraison : CRUD `ShippingZone` avec tarifs en `CollectionField` (`ShippingRateFormType`, `EuroCentsType`, validation `validateRates()` au niveau de la zone) ; CRUD `ShippingZoneCountry` séparé (code ISO à la création seulement, **zone modifiable** pour déplacer un pays) ; zone avec pays non supprimable ; port figé dans les commandes, checkout en cours protégé par le contrôle du TTC affiché ; échanger deux seuils = deux enregistrements (index unique).
 - 2026-12-06 : ADR 0005 §14 — expédition : colonnes `orders.carrier` (`enum App\Shipping\Carrier`) / `tracking_number` / `shipped_at` + 3 `CHECK` (statut ⇔ `shipped_at`, transporteur ⇔ `shipped_at`, numéro obligatoire sauf adresses anonymisées), reprise des `shipped` existantes ; `ship` exige `ShipmentDetails` dans le contexte (`OrderShipmentRecorder` sur `transition.ship` → `Order::recordShipment()`) ; email `OrderShippedMailer` via `completed.ship` (Messenger `async`, contexte scalaire, **pas d'email si compte anonymisé**) ; suivi affiché dans « mes commandes » ; purge RGPD efface `tracking_number` ; commande expédiée de démo via `AdminOrderTransitioner::ship()` (3 emails au chargement). Liens de suivi : aucun tant que les URL des transporteurs ne sont pas validées (question ouverte).
 
+- 2026-12-07 : le dépôt Git est en **SHA-256** → `actions/checkout` échoue (`couldn't find remote ref`) ; la CI « Qualité » fait un checkout manuel (`git init --object-format=sha256`, fetch `--depth=1`) ; en PR, pas de `refs/pull/N/merge` côté GitHub → la tête de la branche (`refs/pull/N/head`) est vérifiée. Toute nouvelle CI doit reprendre ce checkout.
+
 ## Points ouverts
+
+- Fichier `-b` versionné à la racine (cookie curl, ajouté dans `82875af`) : à supprimer de Git.
 
 - Authentification (audit étape 7) : vérification de l'email à l'inscription et parcours neutre (pas d'énumération par « email déjà utilisé ») ; égalisation du temps de réponse à la connexion (hash factice) ; `trusted_proxies` / `trusted_hosts` avant la préproduction ; « mot de passe oublié », changement de mot de passe, `remember_me` ; vrai test 403 sur `/admin` une fois le dashboard EasyAdmin créé ; pas de fixtures en préproduction.
 
