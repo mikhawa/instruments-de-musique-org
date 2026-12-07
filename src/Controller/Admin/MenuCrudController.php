@@ -17,6 +17,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\SlugField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\BooleanFilter;
+use EasyCorp\Bundle\EasyAdminBundle\Router\AdminUrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -26,6 +27,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_ADMIN')]
 final class MenuCrudController extends AbstractCrudController
 {
+    public function __construct(private readonly AdminUrlGeneratorInterface $adminUrlGenerator)
+    {
+    }
+
     public static function getEntityFqcn(): string
     {
         return Menu::class;
@@ -42,9 +47,20 @@ final class MenuCrudController extends AbstractCrudController
 
     public function configureActions(Actions $actions): Actions
     {
+        $voirEntrees = Action::new('voirEntrees', 'Voir les entrées')
+            ->linkToUrl(fn (Menu $menu): string => $this->adminUrlGenerator
+                ->unsetAll()
+                ->setController(MenuItemCrudController::class)
+                ->setAction(Action::INDEX)
+                ->set('filters', ['menu' => ['comparison' => '=', 'value' => $menu->getSlug()]])
+                ->generateUrl());
+
         return $actions
             ->disable(Action::BATCH_DELETE)
-            ->add(Crud::PAGE_INDEX, Action::DETAIL);
+            ->add(Crud::PAGE_INDEX, Action::DETAIL)
+            ->add(Crud::PAGE_DETAIL, $voirEntrees)
+            ->update(Crud::PAGE_INDEX, Action::DELETE, static fn (Action $action): Action => $action->askConfirmation('Les entrées de ce menu seront supprimées.'))
+            ->update(Crud::PAGE_DETAIL, Action::DELETE, static fn (Action $action): Action => $action->askConfirmation('Les entrées de ce menu seront supprimées.'));
     }
 
     public function configureFilters(Filters $filters): Filters
