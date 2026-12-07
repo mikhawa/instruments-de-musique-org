@@ -39,6 +39,7 @@
 - `docs/architecture/decisions/0005-back-office-easyadmin.md` — modifié
 - `docs/architecture/plans/etape-11-back-office.md` — modifié
 - `.claude/MEMORY.md` — modifié
+- `CLAUDE.md` — modifié (§1 « État actuel » : back-office EasyAdmin commencé)
 
 ## Résumé des changements
 
@@ -65,7 +66,7 @@ Lot 5 de l'étape 11 (plan `docs/architecture/plans/etape-11-back-office.md`, AD
 ## Message de commit proposé
 
 ```
-docs: champs forgés ignorés par EasyAdmin (ADR 0005, plan) et fiche du lot 5 (étape 11)
+docs: champs forgés ignorés par EasyAdmin (ADR 0005, plan), état du dépôt dans CLAUDE.md et fiche du lot 5 (étape 11)
 ```
 
 (Le code et les tests du lot ont déjà été commités par l'humain : `c13a029`, `d24e728`, `8321a03`.)
