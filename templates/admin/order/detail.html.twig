@@ -1,0 +1,83 @@
+{% extends '@EasyAdmin/crud/detail.html.twig' %}
+
+{% block main %}
+    {% set order = entity.instance %}
+
+    {% if order.paymentGateway == 'fake' %}
+        <div class="alert alert-warning">Paiement simulé (passerelle factice) : aucun débit réel.</div>
+    {% endif %}
+
+    {{ parent() }}
+
+    <section class="mt-4">
+        <h3>Lignes (figées à l'achat)</h3>
+        <table class="table datagrid">
+            <thead>
+                <tr><th>Produit</th><th>Quantité</th><th>PU HT</th><th>TVA</th><th>Total HT</th><th>TVA</th><th>Total TTC</th></tr>
+            </thead>
+            <tbody>
+                {% for item in order.items %}
+                    <tr>
+                        <td>
+                            {% if item.product %}
+                                <a href="{{ ea_url().setController('App\\Controller\\Admin\\ProductCrudController').setAction('detail').setEntityId(item.product.slug).generateUrl() }}">{{ item.productName }}</a>
+                            {% else %}
+                                {{ item.productName }} <em class="text-muted">(produit supprimé)</em>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.unitPriceExclVatInCents|money }}</td>
+                        <td>{{ (item.vatRateBasisPoints / 100)|number_format(0, ',', ' ') }} %</td>
+                        <td>{{ item.lineTotalExclVatInCents|money }}</td>
+                        <td>{{ item.lineVatInCents|money }}</td>
+                        <td>{{ item.lineTotalInclVatInCents|money }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h3>Totaux</h3>
+        <ul>
+            <li>Port HT : {{ order.shippingExclVatInCents|money }} (TVA {{ order.shippingVatInCents|money }})</li>
+            <li>Total HT : {{ order.totalExclVatInCents|money }}</li>
+            <li>TVA : {{ order.totalVatInCents|money }}</li>
+            <li><strong>Total TTC : {{ order.totalInclVatInCents|money }}</strong></li>
+        </ul>
+        <h4>TVA par taux</h4>
+        <ul>
+            {% for rate, ligne in order.vatSummary %}
+                <li>{{ (rate / 100)|number_format(0, ',', ' ') }} % : base {{ ligne.base|money }}, TVA {{ ligne.vat|money }}</li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <section class="mt-4">
+        <h3>Adresses (figées à l'achat)</h3>
+        {% if order.addressesAnonymizedAt %}
+            <p><em>Adresses anonymisées le {{ order.addressesAnonymizedAt|date('d/m/Y') }}.</em></p>
+        {% else %}
+            {% for titre, adresse in {'Livraison': order.shippingAddress, 'Facturation': order.billingAddress} %}
+                <h4>{{ titre }}</h4>
+                <address>
+                    {{ adresse.firstName }} {{ adresse.lastName }}<br>
+                    {% if adresse.company %}{{ adresse.company }}<br>{% endif %}
+                    {{ adresse.line1 }}<br>
+                    {% if adresse.line2 %}{{ adresse.line2 }}<br>{% endif %}
+                    {{ adresse.postalCode }} {{ adresse.city }} ({{ adresse.countryCode }})
+                    {% if adresse.phone %}<br>{{ adresse.phone }}{% endif %}
+                </address>
+            {% endfor %}
+        {% endif %}
+    </section>
+
+    {% if order.shippedAt %}
+        <section class="mt-4">
+            <h3>Expédition</h3>
+            <p>
+                Expédiée le {{ order.shippedAt|date('d/m/Y H:i') }}
+                — {{ order.carrier ? order.carrier.label : '' }},
+                numéro {% if order.trackingNumber %}{{ order.trackingNumber }}{% else %}<em>effacé (RGPD)</em>{% endif %}.
+            </p>
+        </section>
+    {% endif %}
+{% endblock %}

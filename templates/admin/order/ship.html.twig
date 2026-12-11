@@ -1,0 +1,31 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}Expédier la commande {{ order.reference }}{% endblock %}
+
+{% block main %}
+    {% set adresse = order.shippingAddress %}
+    <h3>Livraison</h3>
+    <address>
+        {{ adresse.firstName }} {{ adresse.lastName }}<br>
+        {% if adresse.company %}{{ adresse.company }}<br>{% endif %}
+        {{ adresse.line1 }}<br>
+        {% if adresse.line2 %}{{ adresse.line2 }}<br>{% endif %}
+        {{ adresse.postalCode }} {{ adresse.city }} ({{ adresse.countryCode }})
+    </address>
+
+    <h3>Articles</h3>
+    <ul>
+        {% for item in order.items %}
+            <li>{{ item.quantity }} × {{ item.productName }}</li>
+        {% endfor %}
+    </ul>
+
+    {{ form_start(form) }}
+        {{ form_row(form.carrier) }}
+        {{ form_row(form.trackingNumber) }}
+        {{ form_errors(form) }}
+        <p class="text-muted">Le client sera prévenu par email, avec le transporteur et le numéro de suivi.</p>
+        <button type="submit" class="btn btn-primary">Marquer comme expédiée</button>
+        <a class="btn btn-link" href="{{ detailUrl }}">Annuler</a>
+    {{ form_end(form) }}
+{% endblock %}
