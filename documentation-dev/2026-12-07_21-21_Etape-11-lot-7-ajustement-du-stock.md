@@ -40,7 +40,7 @@ Lot 7 de l'étape 11 (plan `docs/architecture/plans/etape-11-back-office.md`, AD
 
 ## Vérification
 
-`verificateur` : contrôles statiques **OK** (`lint:container`, `lint:twig`, `lint:yaml`, PHPStan, php-cs-fixer, règles `strict_types` / `float` / `setStatus` / `|raw`) ; PHPUnit ciblé (`tests/Functional/Admin`, `AuthentificationTest`, `tests/Unit`, `tests/Validation`, `tests/Integration`, 585 tests) **non concluant** (deux exécutions figées sans résumé ni échec affiché). Relance unique en cours par la session principale (journal `/tmp/phpunit-diag.log` du conteneur `php`) : verdict à reporter ici.
+`verificateur` : contrôles statiques **OK** (`lint:container`, `lint:twig`, `lint:yaml`, PHPStan, php-cs-fixer, règles `strict_types` / `float` / `setStatus` / `|raw`) ; PHPUnit ciblé (`tests/Functional/Admin`, `AuthentificationTest`, `tests/Unit`, `tests/Validation`, `tests/Integration`, 585 tests) **non concluant** (deux exécutions figées sans résumé ni échec affiché). **Verdict final (2026-12-11, session principale, stack redémarrée) : suite complète `bin/phpunit` OK — 690 tests, 4989 assertions, 21 min 17 s**, sans blocage (journal redirigé dans le conteneur, `/tmp/phpunit-lot7.log`).
 
 ## Mémoire
 
