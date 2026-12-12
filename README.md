@@ -96,8 +96,8 @@ alias caudit='composer audit'
 
 # E-Commerce Sandbox (Symfony 7.4 LTS)
 
-**Objectif** : Présentation d'une liste de tous les instruments de musiques par familles et par nom. Ce dépôt contiendra aussi une plateforme e-commerce (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
-L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails). La vente viendra dans un deuxième temps
+**Objectif** : Présentation d'une liste de tous les instruments de musiques par familles et par nom. Ce dépôt contient aussi une plateforme e-commerce (sandbox / démonstrateur technique) construite avec **Symfony 7.4 LTS**.
+L'objectif est de produire un code de qualité production (architecture propre, typage strict, transactions ACID) tout en simulant les processus externes lourds (paiement, expédition, emails). Le paiement réel (Stripe) viendra dans un deuxième temps
 
 **Public cible** : Passionnés de musique et personnes à la recherche d'informations sur des instruments, vente d'instruments rares
 

@@ -180,7 +180,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 - [ ] Traduction (Symfony Translation) dans les langues choisies à l'étape 0.
 - [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`.
-- [ ] Expédition simulée (transition `shipped`) et remboursements (`refunded`).
+- [ ] Remboursements (`refunded`) ; l'expédition (`ship`) est faite à l'étape 11.
 - [ ] Production.
 
 ---
@@ -188,7 +188,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 ## Conseils d'utilisation de Claude Code
 
 - **Une étape = une branche = une conversation.** `/clear` entre deux tâches pour économiser le contexte.
-- **Planifier avant de coder** pour les étapes 4, 6, 8, 9 et 10 : mode plan ou agent `architecte`.
+- **Planifier avant de coder** pour les étapes 4, 6, 8, 9, 10, 11 et 12 : mode plan ou agent `architecte`.
 - **Toujours relire le `git diff`** avant de committer : Claude ne committe jamais.
 - **Toutes les commandes passent par le conteneur** : `docker compose exec php ...`.
 - **Ne pas inventer** ce qui n'est pas décidé : le noter dans `MEMORY.md` dès que c'est tranché.
