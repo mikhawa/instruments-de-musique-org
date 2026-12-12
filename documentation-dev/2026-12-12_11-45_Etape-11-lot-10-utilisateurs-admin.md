@@ -1,4 +1,4 @@
-# Étape 11, lot 10 — utilisateurs : rôle administrateur et anonymisation (back-office)
+    # Étape 11, lot 10 — utilisateurs : rôle administrateur et anonymisation (back-office)
 
 - **Date** : 2026-12-12 11:45
 - **Branche** : feature/11-lot-10-admin

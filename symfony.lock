@@ -271,6 +271,9 @@
             "config/routes/security.yaml"
         ]
     },
+    "symfony/security-csrf": {
+        "version": "7.4"
+    },
     "symfony/stimulus-bundle": {
         "version": "3.8",
         "recipe": {
