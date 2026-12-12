@@ -11,7 +11,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
-**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. La stack Docker, le squelette Symfony, le modèle de données, le front public, l'authentification, le panier (`CartService`, composants Live), le workflow `order_process`, le passage de commande, « mes commandes », le RGPD, le paiement factice (`PaymentGatewayInterface`, `FakePaymentController`, subscriber `completed.pay`, worker Messenger) et le début du back-office EasyAdmin (tableau de bord `/admin`, CRUD familles, instruments, menus et entrées de menu dans `src/Controller/Admin/`) existent. Une partie de §4 décrit encore l'architecture **cible** : les CRUD produits, commandes, livraison et utilisateurs restent à créer (étape 11, lots 6 à 10). Vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. Une partie de §4 décrit encore l'architecture **cible** : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
 ---
 
@@ -138,7 +138,7 @@ Claude ne peut pas faire de commits lui-même, ni créer de branche, ni pousser.
 
 ## 8. Mémoire du projet
 
-Mémoire partagée et versionnée (décisions, préférences, points ouverts) — à consulter et à tenir à jour. **La session principale** met à jour le « Point de reprise » (date et branche obtenues par commande) à la fin de chaque tâche significative ; `architecte` y ajoute ses décisions.
+Mémoire partagée et versionnée (décisions, préférences, points ouverts) — à consulter et à tenir à jour. **La session principale** met à jour le « Point de reprise » (date et branche obtenues par commande) à la fin de chaque tâche significative ; `architecte` ajoute ses décisions dans `.claude/memoire/decisions.md` (journal lu à la demande, hors contexte permanent).
 
 @.claude/MEMORY.md
 

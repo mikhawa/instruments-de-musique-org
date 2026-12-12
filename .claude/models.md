@@ -41,6 +41,6 @@ Règle générale : prendre le modèle **le moins coûteux capable de faire la t
 - Monter d'un niveau (haiku → sonnet → opus) si un agent échoue deux fois sur la même tâche : relancer l'agent avec le modèle supérieur, et noter dans la fiche le modèle **réellement utilisé** ainsi que la reprise (ligne « Échecs et reprises »).
 - Chaque agent termine par le compte rendu normalisé de sa section « Fin de mission » (agent, niveau, fichiers avec statut, résumé, raison, commit proposé).
 - À la fin de chaque action ou enchaînement, **la session principale** (jamais un sous-agent) rédige **une seule fiche** dans `documentation-dev/` selon `documentation-dev/_modele.md`, à partir des comptes rendus (voir `CLAUDE.md` §7).
-- À la fin de chaque tâche significative, **la session principale** met à jour `.claude/MEMORY.md` (« Point de reprise » avec date et branche, « À faire », « Points ouverts ») ; `architecte` y ajoute seulement ses lignes de « Décisions ».
+- À la fin de chaque tâche significative, **la session principale** met à jour `.claude/MEMORY.md` (« Point de reprise » avec date et branche, « À faire », « Points ouverts ») ; `architecte` ajoute seulement ses lignes de décision dans `.claude/memoire/decisions.md`.
 - Aucun agent ne fait de commit, ne crée de branche ni ne pousse : c'est l'humain qui s'en charge.
 - Tout se fait en français (code commenté, messages de validation, docs).

@@ -14,7 +14,7 @@ Le plan contient :
 - les tests à écrire ;
 - les alternatives écartées et pourquoi.
 
-Toute décision structurante est consignée en ADR dans `docs/architecture/decisions/` (`NNNN-titre.md` : contexte, décision, conséquences) — tu es le seul agent à rédiger les ADR — et résumée par une ligne dans la section « Décisions » de `.claude/MEMORY.md` (ajout ciblé avec Edit, jamais de réécriture complète du fichier).
+Toute décision structurante est consignée en ADR dans `docs/architecture/decisions/` (`NNNN-titre.md` : contexte, décision, conséquences) — tu es le seul agent à rédiger les ADR — et résumée par une ligne dans `.claude/memoire/decisions.md` (ajout ciblé avec Edit, jamais de réécriture complète du fichier).
 
 Ne tranche pas les choix produit encore ouverts (voir « Points ouverts » de `.claude/MEMORY.md`) : signale-les.
 
