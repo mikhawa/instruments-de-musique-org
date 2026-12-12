@@ -144,16 +144,32 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [x] Accès réservé à `ROLE_ADMIN`.
 - [x] Tests d'architecture, audit de sécurité et correctifs retenus (flashes échappés, canal de journal `admin`, limites d'image, URL de menu), vérification (836 tests) et documentation (`docs/admin/back-office.md`).
 
-## Étape 12 — Qualité, sécurité et documentation
+## Étape 12 — Design du site public
+
+**Étape importante** : le front actuel est fonctionnel mais minimal (`assets/styles/app.css`, une soixantaine de lignes, police système). Il s'agit de lui donner une vraie identité visuelle, cohérente sur toutes les pages, sans toucher à la logique métier.
+
+**Agents :** `architecte` (charte et découpage en lots, avant tout code) → `dev-symfony` (Twig, CSS, composants) → `testeur` (non-régression des pages) → `auditeur-securite` (en-têtes, ressources externes) → `verificateur` → `redacteur-docs`
+
+- [ ] Direction artistique à trancher avec l'humain : ambiance (lutherie, salle de concert, partition…), palette, typographies, ton des images ; décision notée dans un ADR et dans `MEMORY.md`.
+- [ ] Charte en variables CSS (couleurs, typographie, espacements, rayons, ombres) dans `assets/styles/`, servie par **AssetMapper** (zéro Node.js, pas de framework CSS imposé sans décision) ; polices auto-hébergées dans `assets/` (pas de CDN tiers, RGPD).
+- [ ] Layout `base.html.twig` : en-tête, menu principal (composant `Menu`, jamais codé en dur), pied de page, fil d'Ariane, messages flash.
+- [ ] Mise en forme de toutes les pages publiques : accueil, familles, instruments, catalogue et fiche produit, panier (`CartLive`, `AddToCartButton`), commande, paiement factice, compte client (adresses, commandes), connexion / inscription, pages d'erreur (404, 403, 500).
+- [ ] Responsive (mobile d'abord) et accessibilité (contrastes WCAG AA, focus visible, navigation au clavier, textes alternatifs des images, `prefers-reduced-motion`).
+- [ ] Images : tailles de miniatures LiipImagine adaptées à la mise en page (`srcset` si utile), `loading="lazy"`.
+- [ ] Emails (confirmation, expédition) harmonisés avec la charte ; back-office EasyAdmin aux couleurs du site (`assets/styles/admin.css`), sans le restyler entièrement.
+- [ ] Tests fonctionnels existants toujours verts (les sélecteurs CSS des tests peuvent devoir être adaptés) ; `lint:twig` OK.
+- [ ] Guide de la charte : `docs/design/charte.md` (variables, composants, règles d'usage).
+
+## Étape 13 — Qualité, sécurité et documentation
 
 **Agents :** `testeur`, `auditeur-securite`, `redacteur-docs`
 
 - [ ] Couverture de tests sur les parties critiques (pages et menus publics, panier, commande, paiement, stock).
 - [ ] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
-- [ ] Rédiger `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, ADR dans `docs/architecture/decisions/`.
-- [ ] Optionnel : ajouter PHPStan et PHP-CS-Fixer (à décider et noter dans `MEMORY.md`).
+- [ ] Rédiger `docs/architecture/overview.md` ; revérifier `docs/devops/docker-setup.md` et les ADR de `docs/architecture/decisions/` après l'étape 12 (design).
+- [ ] PHPStan et PHP-CS-Fixer (déjà en place dans la CI « Qualité ») : revérifier après l'étape 12, pour s'assurer que la mise en place du design n'a fait perdre ni qualité ni sécurité.
 
-## Étape 13 — CI et préproduction
+## Étape 14 — CI et préproduction
 
 **Agents :** `auditeur-securite` → `devops` → `verificateur`
 
