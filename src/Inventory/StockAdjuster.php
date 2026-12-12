@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Ajustement manuel du stock depuis l'administration, sous verrou de ligne (concurrence avec le paiement).
@@ -17,7 +18,7 @@ final class StockAdjuster
     public function __construct(
         private readonly ProductRepository $products,
         private readonly EntityManagerInterface $entityManager,
-        private readonly LoggerInterface $logger,
+        #[Autowire(service: 'monolog.logger.admin')] private readonly LoggerInterface $logger,
     ) {
     }
 

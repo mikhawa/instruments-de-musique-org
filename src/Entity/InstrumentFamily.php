@@ -44,7 +44,12 @@ class InstrumentFamily implements \Stringable
     private ?string $imageFilename = null;
 
     #[Vich\UploadableField(mapping: 'families', fileNameProperty: 'imageFilename')]
-    #[Assert\Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'])]
+    #[Assert\Image(
+        maxSize: '5M',
+        mimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxPixels: 25_000_000,
+        maxPixelsMessage: 'L\'image est trop grande ({{ pixels }} pixels) : {{ max_pixels }} pixels au maximum.',
+    )]
     private ?File $imageFile = null;
 
     #[ORM\Column(options: ['default' => 0])]

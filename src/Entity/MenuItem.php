@@ -178,6 +178,10 @@ class MenuItem
                 $context->buildViolation('Une URL interne ne peut pas commencer par « // ».')
                     ->atPath('url')
                     ->addViolation();
+            } elseif (1 !== preg_match('#^/[^\s\\\\\x00-\x1f\x7f]*$#', $this->url)) {
+                $context->buildViolation('Une URL interne ne peut contenir ni espace, ni antislash, ni caractère de contrôle.')
+                    ->atPath('url')
+                    ->addViolation();
             }
 
             return;

@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Attribution et retrait du rôle administrateur (ADR 0005) : jamais sur soi-même, jamais jusqu'à zéro administrateur.
@@ -19,11 +20,14 @@ final class AdminRoleManager
     public function __construct(
         private readonly UserRepository $users,
         private readonly EntityManagerInterface $entityManager,
-        private readonly LoggerInterface $logger,
+        #[Autowire(service: 'monolog.logger.admin')] private readonly LoggerInterface $logger,
     ) {
     }
 
-    public function grant(User $target): AdminRoleChangeResult
+    /**
+     * @param User|null $actor null = console
+     */
+    public function grant(User $target, ?User $actor): AdminRoleChangeResult
     {
         $result = $this->entityManager->wrapInTransaction(function () use ($target): AdminRoleChangeResult {
             // Verrou sur la même ligne que la révocation : sérialise les changements de rôles.
@@ -43,7 +47,10 @@ final class AdminRoleManager
         });
 
         if (AdminRoleChangeResult::Granted === $result) {
-            $this->logger->info('Rôle administrateur attribué.', ['user' => $target->getId()->toRfc4122()]);
+            $this->logger->info('Rôle administrateur attribué.', [
+                'user' => $target->getId()->toRfc4122(),
+                'actor' => $actor?->getId()->toRfc4122() ?? 'console',
+            ]);
         }
 
         return $result;

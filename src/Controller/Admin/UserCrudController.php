@@ -120,7 +120,7 @@ final class UserCrudController extends AbstractCrudController
     {
         $target = $this->target($context, $request, 'promouvoir');
 
-        [$type, $message] = match ($this->roleManager->grant($target)) {
+        [$type, $message] = match ($this->roleManager->grant($target, $this->currentAdmin())) {
             AdminRoleChangeResult::Granted => ['success', 'Le compte est désormais administrateur.'],
             AdminRoleChangeResult::AlreadyAdmin => ['warning', 'Ce compte est déjà administrateur.'],
             AdminRoleChangeResult::Anonymized => ['warning', 'Un compte anonymisé ne peut pas devenir administrateur.'],
@@ -138,9 +138,8 @@ final class UserCrudController extends AbstractCrudController
     public function revoke(AdminContext $context, Request $request): Response
     {
         $target = $this->target($context, $request, 'retirer');
-        $admin = $this->getUser();
 
-        [$type, $message] = match ($this->roleManager->revoke($target, $admin instanceof User ? $admin : null)) {
+        [$type, $message] = match ($this->roleManager->revoke($target, $this->currentAdmin())) {
             AdminRoleChangeResult::Revoked => ['success', 'Le rôle administrateur a été retiré.'],
             AdminRoleChangeResult::SelfRevocation => ['warning', 'Vous ne pouvez pas retirer votre propre rôle administrateur.'],
             AdminRoleChangeResult::LastAdmin => ['warning', 'Impossible : ce compte est le dernier administrateur.'],
@@ -167,7 +166,7 @@ final class UserCrudController extends AbstractCrudController
         } elseif ($this->isCurrentUser($target)) {
             $this->addFlash('warning', 'Anonymisation refusée : vous ne pouvez pas anonymiser votre propre compte ici.');
         } else {
-            $this->anonymizer->anonymize($target);
+            $this->anonymizer->anonymize($target, $this->currentAdmin());
             $this->addFlash('success', 'Compte anonymisé ; les commandes non payées ont été annulées.');
         }
 
@@ -211,6 +210,13 @@ final class UserCrudController extends AbstractCrudController
     private static function isAdmin(User $user): bool
     {
         return \in_array('ROLE_ADMIN', $user->getRoles(), true);
+    }
+
+    private function currentAdmin(): ?User
+    {
+        $current = $this->getUser();
+
+        return $current instanceof User ? $current : null;
     }
 
     private function isCurrentUser(User $user): bool

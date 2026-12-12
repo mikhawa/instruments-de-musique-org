@@ -44,7 +44,7 @@ final class AdminRoleCommand extends Command
             return Command::FAILURE;
         }
 
-        $resultat = $input->getOption('retirer') ? $this->roles->revoke($user, null) : $this->roles->grant($user);
+        $resultat = $input->getOption('retirer') ? $this->roles->revoke($user, null) : $this->roles->grant($user, null);
 
         switch ($resultat) {
             case AdminRoleChangeResult::Granted:
