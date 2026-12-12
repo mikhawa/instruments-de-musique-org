@@ -137,11 +137,12 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 **Agents :** `dev-symfony`, `migrations`, `admin-crud`, `testeur`, `auditeur-securite`, `verificateur`, `redacteur-docs` — plan en 14 lots : `docs/architecture/plans/etape-11-back-office.md`, ADR 0005.
 
-- [ ] Dashboard + CRUD `InstrumentFamily` et `Instrument` (textes riches, image via Vich, `position`, publication) et `Menu` / `MenuItem` (entrées, cibles, ordre) : tout le contenu des pages et des menus doit être modifiable ici.
-- [ ] CRUD `Product` (upload d'image via Vich, instrument lié ; stock ajusté sous verrou ; suppression refusée si déjà commandé), `User` (lecture seule, rôle admin avec garde-fous, anonymisation RGPD), `Order` (lecture seule + transitions `ship` / `cancel`).
-- [ ] CRUD livraison : zones avec tarifs, pays livrés.
-- [ ] Expédition suivie : transporteur, numéro de suivi, `shipped_at` (migration), email au client sur `completed.ship`, suivi affiché dans « mes commandes ».
-- [ ] Accès réservé à `ROLE_ADMIN`.
+- [x] Dashboard + CRUD `InstrumentFamily` et `Instrument` (textes riches, image via Vich, `position`, publication) et `Menu` / `MenuItem` (entrées, cibles, ordre) : tout le contenu des pages et des menus doit être modifiable ici.
+- [x] CRUD `Product` (upload d'image via Vich, instrument lié ; stock ajusté sous verrou ; suppression refusée si déjà commandé), `User` (lecture seule, rôle admin avec garde-fous, anonymisation RGPD), `Order` (lecture seule + transitions `ship` / `cancel`).
+- [x] CRUD livraison : zones avec tarifs, pays livrés.
+- [x] Expédition suivie : transporteur, numéro de suivi, `shipped_at` (migration), email au client sur `completed.ship`, suivi affiché dans « mes commandes ».
+- [x] Accès réservé à `ROLE_ADMIN`.
+- [x] Tests d'architecture, audit de sécurité et correctifs retenus (flashes échappés, canal de journal `admin`, limites d'image, URL de menu), vérification (836 tests) et documentation (`docs/admin/back-office.md`).
 
 ## Étape 12 — Qualité, sécurité et documentation
 
