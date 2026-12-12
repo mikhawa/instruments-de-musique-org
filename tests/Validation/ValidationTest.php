@@ -189,6 +189,10 @@ final class ValidationTest extends KernelTestCase
         return new File($chemin);
     }
 
+    /**
+     * @param positive-int $largeur
+     * @param positive-int $hauteur
+     */
     private function png(int $largeur, int $hauteur): string
     {
         $image = imagecreate($largeur, $hauteur);
