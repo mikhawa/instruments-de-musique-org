@@ -184,7 +184,6 @@ final class UtilisateurAdminTest extends AdminWebTestCase
         $autre = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
         $this->connecterAdmin();
 
-
         $this->poster('retirer', $autre);
         self::assertResponseStatusCodeSame(303);
         self::assertFalse($this->estAdmin($autre));
