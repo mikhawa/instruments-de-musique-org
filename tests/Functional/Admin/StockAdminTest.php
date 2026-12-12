@@ -61,6 +61,18 @@ final class StockAdminTest extends AdminWebTestCase
         self::assertSelectorTextContains('body', 'Stock de « Luth » : 5 → 8.', 'Le flash de succès est attendu.');
     }
 
+    public function testNomDeProduitEchappeDansLeFlash(): void
+    {
+        ProductFactory::createOne(['slug' => 'luth-test', 'name' => '<script>x</script>', 'stock' => 5]);
+        $crawler = $this->ouvrir();
+        $this->soumettre($this->formulaire($crawler), self::RACINE, ['newStock' => '8']);
+        $this->client->followRedirect();
+
+        $html = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('&lt;script&gt;x&lt;/script&gt;', $html, 'Le nom doit être échappé dans le flash.');
+        self::assertStringNotContainsString('<script>x</script>', $html, 'Aucune balise injectée par le flash.');
+    }
+
     public function testMemeValeurLaisseLeStockInchange(): void
     {
         ProductFactory::createOne(['slug' => 'luth-test', 'name' => 'Luth', 'stock' => 5]);

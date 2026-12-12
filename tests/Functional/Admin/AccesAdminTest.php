@@ -19,6 +19,33 @@ final class AccesAdminTest extends AdminWebTestCase
         yield 'index des menus' => ['admin_menus_index'];
         yield 'index des entrées de menu' => ['admin_entrees_menu_index'];
         yield 'index des produits' => ['admin_produits_index'];
+        yield 'index des commandes' => ['admin_commandes_index'];
+        yield 'index des utilisateurs' => ['admin_utilisateurs_index'];
+        yield 'index des zones de livraison' => ['admin_zones_livraison_index'];
+        yield 'index des pays livrés' => ['admin_pays_livres_index'];
+        yield 'nouveau pays livré' => ['admin_pays_livres_new'];
+        yield 'nouvelle zone de livraison' => ['admin_zones_livraison_new'];
+        yield 'nouvel utilisateur' => ['admin_utilisateurs_new'];
+        yield 'nouvelle commande' => ['admin_commandes_new'];
+
+        // Points d'entrée annexes de chaque CRUD : autocomplétion et formulaire de filtres.
+        foreach (['familles', 'instruments', 'menus', 'entrees_menu', 'produits', 'commandes', 'utilisateurs', 'zones_livraison', 'pays_livres'] as $crud) {
+            yield 'autocomplétion '.$crud => ['admin_'.$crud.'_autocomplete'];
+            yield 'filtres '.$crud => ['admin_'.$crud.'_render_filters'];
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function routesAccessiblesEnGet(): iterable
+    {
+        yield 'tableau de bord' => ['admin'];
+        yield 'index des familles' => ['admin_familles_index'];
+        yield 'index des instruments' => ['admin_instruments_index'];
+        yield 'index des menus' => ['admin_menus_index'];
+        yield 'index des entrées de menu' => ['admin_entrees_menu_index'];
+        yield 'index des produits' => ['admin_produits_index'];
     }
 
     #[DataProvider('routes')]
@@ -38,7 +65,7 @@ final class AccesAdminTest extends AdminWebTestCase
         self::assertResponseStatusCodeSame(403, 'Un simple client ne doit pas accéder à l\'administration.');
     }
 
-    #[DataProvider('routes')]
+    #[DataProvider('routesAccessiblesEnGet')]
     public function testAdminAccede(string $route): void
     {
         $this->connecterAdmin();

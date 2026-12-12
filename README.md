@@ -19,6 +19,8 @@ Tous les instruments de musique du monde, présentations, histoire, vente en lig
 | Administrateur (`ROLE_ADMIN`) | `admin@example.test` | `admin-demo-2026` |
 | Client (`ROLE_USER`) | `client@example.test` | `client-demo-2026` |
 
+Back-office (`/admin`, rôle `ROLE_ADMIN`) : voir [docs/admin/back-office.md](docs/admin/back-office.md). Premier administrateur : `docker compose exec php php bin/console app:utilisateur:role-admin <email>`.
+
 Comptes créés par les fixtures : `docker compose exec php php bin/console doctrine:fixtures:load -n` (alias `dfl` dans le conteneur). Le rechargement vide la base de dev.
 
 ## Raccourcis
@@ -111,7 +113,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 En `WSL` sous Windows 11, utilisation d'images Docker
 
-5 services : `nginx`, `php` (8.5-fpm), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). 
+6 services : `nginx`, `php` (8.5-fpm), `worker` (file d'emails Messenger), `database` (MariaDB 11.4), `phpmyadmin`, `mailer` (Mailpit). 
 
 **Base de test** : le script `docker/mariadb/initdb/01-grant-test.sh` (exécuté à la première création du volume) accorde à l'utilisateur `DEV_DB_USER` les droits sur `<base>_test%` (ParaTest inclus). Sur un volume existant, il faut appliquer le GRANT une fois à la main (non destructif, sans redémarrage).
 

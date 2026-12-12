@@ -11,7 +11,7 @@ L'objectif est de produire un code de qualité production (architecture propre, 
 
 **Langue** : tout en français — commentaires, messages de validation, commits, documentation, échanges. Des langues étrangères pourront être ajoutées dans un second temps au projet.
 
-**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. La stack Docker, le squelette Symfony, le modèle de données, le front public, l'authentification, le panier (`CartService`, composants Live), le workflow `order_process`, le passage de commande, « mes commandes », le RGPD, le paiement factice (`PaymentGatewayInterface`, `FakePaymentController`, subscriber `completed.pay`, worker Messenger) et le début du back-office EasyAdmin (tableau de bord `/admin`, CRUD familles, instruments, menus et entrées de menu dans `src/Controller/Admin/`) existent. Une partie de §4 décrit encore l'architecture **cible** : les CRUD produits, commandes, livraison et utilisateurs restent à créer (étape 11, lots 6 à 10). Vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
+**État actuel du dépôt :** voir « Point de reprise » et « À faire » dans `.claude/MEMORY.md`, et la feuille de route par étapes dans `PLAN.md`. Le front public, le panier, la commande, le paiement factice et le back-office EasyAdmin (`/admin`) existent ; une partie de §4 décrit encore l'architecture **cible** : vérifier l'existence d'un fichier avant de s'y fier et créer les éléments manquants conformément à ce document.
 
 ---
 
@@ -86,6 +86,7 @@ Toutes les commandes CLI (Composer, Symfony Console, PHPUnit) doivent être exé
 - **Commande (workflow) :** `App\Order\OrderWorkflow` — seul point d'entrée des transitions (`apply()` dans une transaction en cours, `transition()` l'ouvre) ; `App\Order\OrderTransition` (enum) ; gardes dans `App\EventSubscriber\OrderWorkflowGuardSubscriber` ; numéro attribué par `OrderReferenceSubscriber` (`enter.pending_payment`).
 - **Passage de commande :** `App\Order\OrderBuilder` (commande construite en mémoire depuis le panier), `App\Order\CheckoutHandler` (erreurs métier levées **avant** la transaction : Doctrine ORM 3 ferme l'EntityManager sur exception), `App\Order\CustomerOrderCanceller` (annulation par le client).
 - **Paiement :** `App\Payment\PaymentResultHandler::handle()` — seul point d'entrée d'un résultat de paiement (issue `PaymentOutcome`, sans exception ; verrou de la commande, pré-contrôle du stock `FOR UPDATE`, **annulation d'office sur rupture**) ; `pay` exige un `PaymentResult` réussi (montant TTC + `EUR`) vérifié par `OrderPaymentRecorder` ; stock décrémenté par `App\Inventory\StockKeeper` et email par `App\Mailer\OrderConfirmationMailer` dans `OrderPaidSubscriber` (`completed.pay`, email via Messenger `async`) ; passerelle factice refusée en `prod` sauf `APP_ALLOW_FAKE_PAYMENT=1` ; limiteurs `commande` / `paiement_factice`.
+- **Back-office (`/admin`, EasyAdmin) :** tableau de bord `App\Controller\Admin\DashboardController` et CRUD dans `src/Controller/Admin/` (chacun en `#[IsGranted('ROLE_ADMIN')]`) ; transitions `ship` / `cancel` par `App\Admin\AdminOrderTransitioner` (jamais `pay` ni `refund`) ; stock modifié seulement par `App\Inventory\StockAdjuster` (stock attendu + nouveau, sous verrou) ; rôle admin par `App\Security\AdminRoleManager` (commande `app:utilisateur:role-admin`) ; suppression refusée si l'élément est référencé (`App\Admin\DeletionGuard` + `DeletionGuardSubscriber`) ; prix saisis en euros par `App\Form\Type\EuroCentsType` (jamais `MoneyField`) ; expédition enregistrée par `App\EventSubscriber\OrderShipmentRecorder` et email `App\Mailer\OrderShippedMailer` (`completed.ship`) ; actions admin journalisées sur le canal Monolog `admin` (sans email) ; messages flash échappés (`templates/bundles/EasyAdminBundle/flash_messages.html.twig`). Guide : `docs/admin/back-office.md`.
 - **Accès :** voters `OrderVoter` / `AddressVoter`, refus en **404** (jamais 403) pour la ressource d'un autre ; CSRF des POST via `App\Controller\CsrfProtectedTrait::denyUnlessCsrfValid()` (vraie 403) — pas `#[IsCsrfTokenValid]`, qui redirige vers la connexion.
 - **RGPD :** `App\Gdpr\AccountAnonymizer` (compte anonymisé, jamais supprimé), `App\Gdpr\RetentionPolicy` (dates limites), `App\Gdpr\OrderAddressPurger` + commande `app:rgpd:anonymiser-adresses-commandes` (délais `app.gdpr.order_retention_years` et `app.gdpr.unpaid_order_retention_months`).
 - Le détail des règles (TVA, port, adresses snapshot, RGPD) se trouve dans les ADR `docs/architecture/decisions/0001-*`, `0002-*` et `0003-*` (workflow, checkout, RGPD) ; le schéma dans `docs/architecture/database-schema.md`.
@@ -138,7 +139,7 @@ Claude ne peut pas faire de commits lui-même, ni créer de branche, ni pousser.
 
 ## 8. Mémoire du projet
 
-Mémoire partagée et versionnée (décisions, préférences, points ouverts) — à consulter et à tenir à jour. **La session principale** met à jour le « Point de reprise » (date et branche obtenues par commande) à la fin de chaque tâche significative ; `architecte` y ajoute ses décisions.
+Mémoire partagée et versionnée (décisions, préférences, points ouverts) — à consulter et à tenir à jour. **La session principale** met à jour le « Point de reprise » (date et branche obtenues par commande) à la fin de chaque tâche significative ; `architecte` ajoute ses décisions dans `.claude/memoire/decisions.md` (journal lu à la demande, hors contexte permanent).
 
 @.claude/MEMORY.md
 
@@ -148,8 +149,9 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 
 À lire seulement quand la tâche le demande. Les fichiers marqués « à créer » ne sont pas encore rédigés : les créer (agent `redacteur-docs` ; ADR de `decisions/` : agent `architecte`) au fur et à mesure que les éléments correspondants existent.
 - Schéma BDD : `docs/architecture/database-schema.md`
-- Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD, ADR 0003 workflow / checkout / annulation / RGPD, ADR 0004 paiement factice / stock / email)
-- Plans d'implémentation : `docs/architecture/plans/` (étape 9 : `etape-09-commande.md` ; étape 10 : `etape-10-paiement.md`)
+- Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD, ADR 0003 workflow / checkout / annulation / RGPD, ADR 0004 paiement factice / stock / email, ADR 0005 back-office)
+- Plans d'implémentation : `docs/architecture/plans/` (étape 9 : `etape-09-commande.md` ; étape 10 : `etape-10-paiement.md` ; étape 11 : `etape-11-back-office.md`)
+- Back-office : `docs/admin/back-office.md`
 - Architecture : `docs/architecture/overview.md` (à créer)
 - Docker : `docs/devops/docker-setup.md`
 - GitHub Actions : `docs/devops/github-actions.md` (workflow « Qualité » : PHPStan + php-cs-fixer)

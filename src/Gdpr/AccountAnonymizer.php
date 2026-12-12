@@ -11,6 +11,8 @@ use App\Order\OrderWorkflow;
 use App\Repository\OrderRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Anonymisation d'un compte (RGPD) : la ligne `user` est conservée (commandes payées), jamais supprimée.
@@ -22,13 +24,17 @@ final class AccountAnonymizer
         private readonly OrderRepository $orders,
         private readonly OrderWorkflow $workflow,
         private readonly ClockInterface $clock,
+        #[Autowire(service: 'monolog.logger.admin')]
+        private readonly LoggerInterface $adminLogger,
     ) {
     }
 
     /**
+     * @param User|null $actor administrateur à l'origine de l'anonymisation (journalisée sur le canal « admin ») ; null = demande du titulaire
+     *
      * @throws \LogicException si le compte est déjà anonymisé
      */
-    public function anonymize(User $user): void
+    public function anonymize(User $user, ?User $actor = null): void
     {
         if ($user->isAnonymized()) {
             throw new \LogicException('Ce compte est déjà anonymisé.');
@@ -54,5 +60,12 @@ final class AccountAnonymizer
                 $now,
             );
         });
+
+        if (null !== $actor) {
+            $this->adminLogger->info('Compte anonymisé par l\'administration.', [
+                'user' => $user->getId()->toRfc4122(),
+                'actor' => $actor->getId()->toRfc4122(),
+            ]);
+        }
     }
 }

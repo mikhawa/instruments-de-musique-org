@@ -414,6 +414,9 @@ Implémente `UserInterface` et `PasswordAuthenticatedUserInterface`.
 | `paymentGateway` **[0004]** | `string(20)` | `payment_gateway` | oui | `null` | — |
 | `paymentReference` **[0004]** | `string(64)` | `payment_reference` | oui | `null` | — |
 | `paidAt` **[0004]** | `datetime_immutable` | `paid_at` | oui | `null` | — |
+| `carrier` **[0005]** | `string(20)`, `enumType: Carrier::class` (`App\Shipping\Carrier`) | `carrier` | oui | `null` | — |
+| `trackingNumber` **[0005]** | `string(64)` | `tracking_number` | oui | `null` | — (format contrôlé par `ShipmentDetails`) |
+| `shippedAt` **[0005]** | `datetime_immutable` | `shipped_at` | oui | `null` | — |
 | `createdAt` / `updatedAt` | `datetime_immutable` | | non | constructeur | — |
 | `items` | `OneToMany` → `OrderItem` (`mappedBy: 'order'`) | — | — | `ArrayCollection` | `Valid`, `Count(min: 1)` |
 | `shippingVatShares` **[0002]** | `OneToMany` → `OrderShippingVatShare` (`mappedBy: 'order'`) | — | — | `ArrayCollection` | — |
@@ -435,6 +438,7 @@ Implémente `UserInterface` et `PasswordAuthenticatedUserInterface`.
   - `getStatus(): OrderStatus` et `setStatus(OrderStatus $status, array $context = []): void` (signature exigée par le `MethodMarkingStore`, qui convertit la place via `OrderStatus::from()`).
   - `setStatus()` est **réservé au marking store** du workflow `order_process` : PHPDoc `@internal`, aucun appel ailleurs dans `src/` (contrôle par `verificateur` : `grep -rn "setStatus(" src/` ne doit renvoyer que la déclaration). Les changements d'état passent exclusivement par `WorkflowInterface::apply()`.
   - Configuration à créer dans `config/packages/workflow.yaml` (étape 9) : `type: state_machine`, `marking_store: { type: method, property: status }`, `supports: [App\Entity\Order]`, `initial_marking: cart`, places = valeurs de l'enum.
+- **[0005] Expédition** : `carrier`, `tracking_number` et `shipped_at` sont renseignés ensemble, une seule fois, par `recordShipment(Carrier $carrier, string $trackingNumber, \DateTimeImmutable $shippedAt)`, réservée à `OrderShipmentRecorder` (`transition.ship`). `\LogicException` si `shippedAt` est déjà renseigné ; aucun setter. Le numéro est normalisé par `App\Shipping\ShipmentDetails` (majuscules, sans espaces, 4 à 40 caractères `[A-Z0-9-]`). Migration `Version20261206091128` : les commandes `shipped` déjà présentes reçoivent `shipped_at = updated_at`, `carrier = 'other'` et `tracking_number = 'NON-RENSEIGNE'`.
 - Index : `idx_orders_user_created (user_id, created_at)`, `idx_orders_status (status)`, **[0002]** unique `uniq_orders_reference (reference)` (plusieurs `NULL` autorisés par MariaDB), `idx_orders_addresses_anonymized (addresses_anonymized_at, created_at)` (purge RGPD), **[0004]** unique `uniq_orders_payment (payment_gateway, payment_reference)` (une référence de passerelle ne sert qu'à une commande ; plusieurs `NULL` autorisés).
 
 ### 3.8 `App\Entity\OrderItem` — table `order_item`
@@ -591,6 +595,9 @@ Doctrine ne génère pas de `CHECK` : ajout manuel dans la migration, `up()` et 
 | `orders` | **[0002]** `chk_orders_totals CHECK (total_incl_vat_in_cents = total_excl_vat_in_cents + total_vat_in_cents)` | nouvelle (§8.2) |
 | `orders` | **[0004]** `chk_orders_payment_complete CHECK ((payment_gateway IS NULL AND payment_reference IS NULL AND paid_at IS NULL) OR (payment_gateway IS NOT NULL AND payment_reference IS NOT NULL AND paid_at IS NOT NULL))` : les trois colonnes sont toutes nulles ou toutes renseignées | `Version20261205192409` |
 | `orders` | **[0004]** `chk_orders_paid_status CHECK ((status IN ('paid', 'shipped', 'refunded')) = (paid_at IS NOT NULL))` : `paid_at` renseigné si et seulement si le statut est `paid`, `shipped` ou `refunded` | `Version20261205192409` |
+| `orders` | **[0005]** `chk_orders_shipped_status CHECK ((status <> 'shipped' OR shipped_at IS NOT NULL) AND (shipped_at IS NULL OR status IN ('shipped', 'refunded')))` : une commande `shipped` a une date d'expédition ; cette date n'existe que pour `shipped` ou `refunded` | `Version20261206091128` |
+| `orders` | **[0005]** `chk_orders_carrier_shipped CHECK ((carrier IS NULL) = (shipped_at IS NULL))` : transporteur et date d'expédition sont renseignés ensemble | `Version20261206091128` |
+| `orders` | **[0005]** `chk_orders_tracking CHECK ((tracking_number IS NULL OR carrier IS NOT NULL) AND (shipped_at IS NULL OR tracking_number IS NOT NULL OR addresses_anonymized_at IS NOT NULL))` : pas de numéro sans transporteur ; numéro obligatoire après expédition, sauf adresses anonymisées (RGPD) | `Version20261206091128` |
 | `order_item` | **[0002]** `chk_order_item_line_totals CHECK (line_total_excl_vat_in_cents = unit_price_excl_vat_in_cents * quantity AND line_total_incl_vat_in_cents = line_total_excl_vat_in_cents + line_vat_in_cents)` | nouvelle (§8.2) |
 
 Les bornes des montants, stocks et quantités sont assurées par `UNSIGNED` (introspecté par DBAL, donc sans dérive de schéma) et par la validation. Le calcul de la TVA elle-même (arrondi) n'est pas vérifié en SQL : il l'est par les tests unitaires de `Vat`.

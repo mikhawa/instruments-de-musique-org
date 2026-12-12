@@ -33,13 +33,13 @@ final class AdminRoleManagerTest extends IntegrationTestCase
     {
         $user = UserFactory::createOne();
 
-        self::assertSame(AdminRoleChangeResult::Granted, $this->gestionnaire()->grant($user));
+        self::assertSame(AdminRoleChangeResult::Granted, $this->gestionnaire()->grant($user, null));
         self::assertTrue($this->estAdmin($user));
     }
 
     public function testDejaAdministrateur(): void
     {
-        self::assertSame(AdminRoleChangeResult::AlreadyAdmin, $this->gestionnaire()->grant($this->admin()));
+        self::assertSame(AdminRoleChangeResult::AlreadyAdmin, $this->gestionnaire()->grant($this->admin(), null));
     }
 
     public function testCompteAnonymise(): void
@@ -48,7 +48,7 @@ final class AdminRoleManagerTest extends IntegrationTestCase
         $user->anonymize('anonyme-x@anonyme.invalid', '!inutilisable');
         $this->em()->flush();
 
-        self::assertSame(AdminRoleChangeResult::Anonymized, $this->gestionnaire()->grant($user));
+        self::assertSame(AdminRoleChangeResult::Anonymized, $this->gestionnaire()->grant($user, null));
         self::assertFalse($this->estAdmin($user));
     }
 

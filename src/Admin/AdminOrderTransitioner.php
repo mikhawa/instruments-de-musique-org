@@ -12,6 +12,7 @@ use App\Shipping\ShipmentDetails;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Transitions de commande déclenchées depuis l'administration : expédition et annulation seulement
@@ -22,7 +23,7 @@ final class AdminOrderTransitioner
     public function __construct(
         private readonly OrderWorkflow $workflow,
         private readonly EntityManagerInterface $entityManager,
-        private readonly LoggerInterface $logger,
+        #[Autowire(service: 'monolog.logger.admin')] private readonly LoggerInterface $logger,
     ) {
     }
 
