@@ -3,27 +3,51 @@
 {% block title %}{{ product.name }} | Instruments de musique{% endblock %}
 
 {% block body %}
-    <nav class="breadcrumb" aria-label="Fil d'Ariane">
-        <a href="{{ path('app_home') }}">Accueil</a> ›
-        <a href="{{ path('app_product_index') }}">Instruments en vente</a> › {{ product.name }}
-    </nav>
+    {% include 'partials/_breadcrumb.html.twig' with {items: [
+        {label: 'Accueil', url: path('app_home')},
+        {label: 'Instruments en vente', url: path('app_product_index')},
+        {label: product.name, url: null},
+    ]} only %}
 
-    <h1>{{ product.name }}</h1>
-    <div class="intro">
-        {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', alt: product.name} only %}
-        <div>
-            <p class="price">{{ product.priceInclVatInCents|money }} <small>TTC</small></p>
-            <p class="muted">{{ product.priceExclVatInCents|money }} HT, TVA {{ (product.vatRateBasisPoints / 100)|number_format(0) }} %</p>
-            <p>{{ product.stock > 0 ? 'En stock' : 'Épuisé' }}</p>
-            <twig:AddToCartButton slug="{{ product.slug }}" />
-            {% if product.instrument and product.instrument.published and product.instrument.family.published %}
-                <p>Instrument : <a href="{{ path('app_instrument_show', {slug: product.instrument.slug}) }}">{{ product.instrument.name }}</a></p>
+    {% set instrument = product.instrument %}
+    <div class="product-detail">
+        {% if product.imageFilename %}
+            <div class="product-figure">
+                {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', alt: product.name} only %}
+            </div>
+        {% endif %}
+        <div class="product-summary">
+            {% if instrument and instrument.published and instrument.family.published %}
+                <p class="product-meta"><a href="{{ path('app_instrument_show', {slug: instrument.slug}) }}">{{ instrument.name }}</a> · {{ instrument.family.name }}</p>
             {% endif %}
+            <h1>{{ product.name }}</h1>
+            <p class="price product-price">{{ product.priceInclVatInCents|money }} <small>TTC</small></p>
+            <p class="product-availability{{ product.stock > 0 ? '' : ' is-out' }}">{{ product.stock > 0 ? 'En stock' : 'Épuisé' }}</p>
+
+            <dl class="datalist">
+                <div>
+                    <dt>Prix hors taxes</dt>
+                    <dd>{{ product.priceExclVatInCents|money }}</dd>
+                </div>
+                <div>
+                    <dt>TVA</dt>
+                    <dd>{{ (product.vatRateBasisPoints / 100)|number_format(0) }} %</dd>
+                </div>
+            </dl>
+
+            <twig:AddToCartButton slug="{{ product.slug }}" />
+
+            <ul class="reassurance">
+                <li>Prix affichés toutes taxes comprises (TVA incluse).</li>
+                <li>Site de démonstration : le paiement est simulé, aucun débit réel n'est effectué.</li>
+            </ul>
         </div>
     </div>
 
     {% if product.description %}
-        <h2>Description</h2>
-        <div class="rich-text">{{ product.description|sanitize_html('app.rich_text') }}</div>
+        <section class="product-description">
+            <h2>Description</h2>
+            <div class="prose">{{ product.description|sanitize_html('app.rich_text') }}</div>
+        </section>
     {% endif %}
 {% endblock %}

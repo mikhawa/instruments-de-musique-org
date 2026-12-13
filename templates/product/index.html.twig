@@ -3,6 +3,14 @@
 {% block title %}Instruments en vente | Instruments de musique{% endblock %}
 
 {% block body %}
-    <h1>Instruments en vente</h1>
+    {% include 'partials/_breadcrumb.html.twig' with {items: [
+        {label: 'Accueil', url: path('app_home')},
+        {label: 'Instruments en vente', url: null},
+    ]} only %}
+
+    <header class="editorial-header">
+        <h1>Instruments en vente</h1>
+    </header>
+
     {% include 'product/_list.html.twig' with {products: products} only %}
 {% endblock %}

@@ -147,6 +147,18 @@ final class FrontPublicTest extends WebTestCase
         self::assertStringContainsString("100,00\u{00A0}€", (string) $client->getResponse()->getContent());
     }
 
+    public function testFicheProduitAfficheUnFilDArianeEnListe(): void
+    {
+        ProductFactory::createOne(['slug' => 'luth', 'name' => 'Luth ancien', 'stock' => 2]);
+
+        $this->get('/produits/luth');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(3, 'nav[aria-label="Fil d\'Ariane"] ol > li');
+        self::assertSelectorTextContains('nav[aria-label="Fil d\'Ariane"] a[href="/produits"]', 'Instruments en vente');
+        self::assertSelectorTextSame('nav[aria-label="Fil d\'Ariane"] li:last-child[aria-current="page"]', 'Luth ancien');
+    }
+
     public function testProduitEpuiseAfficheEpuise(): void
     {
         ProductFactory::createOne(['slug' => 'epuise', 'stock' => 0]);

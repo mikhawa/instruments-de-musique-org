@@ -25,6 +25,9 @@ class ProductRepository extends ServiceEntityRepository
     public function findPublished(): array
     {
         return $this->createQueryBuilder('p')
+            ->leftJoin('p.instrument', 'i')
+            ->leftJoin('i.family', 'f')
+            ->addSelect('i', 'f')
             ->where('p.isPublished = true')
             ->orderBy('p.name', 'ASC')
             ->getQuery()

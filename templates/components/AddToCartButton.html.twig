@@ -1,9 +1,11 @@
 <div{{ attributes }} class="add-to-cart">
     {% if this.available %}
-        <label for="qty-{{ slug }}">Quantité</label>
-        <input id="qty-{{ slug }}" type="number" min="1" max="{{ this.product.stock }}" step="1"
-               data-model="quantity">
-        <button type="button" class="btn" data-action="live#action" data-live-action-param="add">Ajouter au panier</button>
+        <div class="add-to-cart-row">
+            <label for="qty-{{ slug }}">Quantité</label>
+            <input id="qty-{{ slug }}" type="number" min="1" max="{{ this.product.stock }}" step="1"
+                   data-model="quantity">
+            <button type="button" class="btn" data-action="live#action" data-live-action-param="add">Ajouter au panier</button>
+        </div>
     {% else %}
         <button type="button" class="btn" disabled>Épuisé</button>
     {% endif %}

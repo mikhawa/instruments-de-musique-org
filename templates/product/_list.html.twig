@@ -1,11 +1,24 @@
-<ul class="card-grid">
+{# Grille de cartes produit (catalogue et page d'un instrument). Paramètre : products. #}
+<ul class="card-grid product-grid">
     {% for product in products %}
+        {% set instrument = product.instrument %}
         <li>
-            <a class="card-interactive" href="{{ path('app_product_show', {slug: product.slug}) }}">
-                <span class="card-media">{% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', alt: product.name} only %}</span>
-                <h3 class="card-title">{{ product.name }}</h3>
-                <p class="price">{{ product.priceInclVatInCents|money }} <small>TTC</small></p>
-            </a>
+            <article class="card-action product-card">
+                <a class="card-media" href="{{ path('app_product_show', {slug: product.slug}) }}" tabindex="-1" aria-hidden="true">
+                    {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', alt: ''} only %}
+                </a>
+                <div class="product-card-body">
+                    {% if instrument and instrument.published and instrument.family.published %}
+                        <p class="product-meta">{{ instrument.name }} · {{ instrument.family.name }}</p>
+                    {% endif %}
+                    <h3 class="product-title"><a href="{{ path('app_product_show', {slug: product.slug}) }}">{{ product.name }}</a></h3>
+                    <p class="product-availability{{ product.stock > 0 ? '' : ' is-out' }}">{{ product.stock > 0 ? 'En stock' : 'Épuisé' }}</p>
+                </div>
+                <div class="product-card-foot">
+                    <p class="price product-price">{{ product.priceInclVatInCents|money }} <small>TTC</small></p>
+                    <twig:AddToCartButton slug="{{ product.slug }}" />
+                </div>
+            </article>
         </li>
     {% else %}
         <li class="empty-state">Aucun produit en vente pour le moment.</li>

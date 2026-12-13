@@ -5,15 +5,8 @@
  */
 @layer pages {
 
-    .intro { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
-    .intro img { max-width: 100%; height: auto; border-radius: var(--radius-lg); }
-    .rich-text { flex: 1 1 20rem; }
-
     .muted { font-size: 0.9rem; color: var(--color-on-surface-variant); }
-    .price { font-size: 1.2rem; font-weight: 700; color: var(--color-primary); }
 
-    .add-to-cart { margin: 1rem 0; }
-    .add-to-cart input[type="number"] { width: 5rem; }
     .cart-product { display: flex; align-items: center; gap: 0.75rem; }
     .cart-product img { width: 4rem; height: auto; border-radius: var(--radius); }
     .cart-qty { display: inline-block; min-width: 2rem; text-align: center; }
