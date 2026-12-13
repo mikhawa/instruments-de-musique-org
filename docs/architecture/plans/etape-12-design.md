@@ -379,7 +379,9 @@ Contrôles de revue :
 - Onglets JavaScript pour le compte et pour connexion / inscription (comme dans Stitch) : les pages et routes existent déjà ; des liens sont plus simples, accessibles et testables.
 - Police d'icônes auto-hébergée : plus lourde et moins accessible que quelques SVG.
 
-## Questions ouvertes pour l'humain (non bloquantes, non tranchées)
+## Questions ouvertes pour l'humain (tranchées le 2026-12-13)
+
+**Réponse de l'humain le 2026-12-13 : valeurs par défaut acceptées** pour les questions 1 à 5 (nom « Instruments de musique », logotype texte et favicon actuel, pas de `/familles`, en-tête complet partout sauf erreurs, pas de recherche / tri / filtres). Les questions 6 à 8 restent à traiter hors de l'étape (juriste, contenus) ; d'ici là, aucun texte de réassurance ni de mentions légales n'est inventé.
 
 1. **Nom affiché du site** : les maquettes portent le logo « Résonance » (nom de la charte) ; le site s'appelle aujourd'hui « Instruments de musique ». Proposition par défaut du plan : garder « Instruments de musique » dans l'en-tête et le `<title>`, « Résonance » restant le nom de la charte.
 2. **Logo et favicon** : aucun dessin dans le dépôt. Par défaut : logotype en texte (Playfair Display) et favicon émoji actuel, jusqu'à fourniture d'un SVG.
