@@ -87,7 +87,7 @@
         <tbody>
             {% for rate, amounts in order.vatSummary %}
                 <tr>
-                    <td>{{ rate // 100 }}{% if rate % 100 != 0 %},{{ '%02d'|format(rate % 100) }}{% endif %}&nbsp;%</td>
+                    <td>{{ rate|vat_rate }}</td>
                     <td>{{ amounts.base|money }}</td>
                     <td>{{ amounts.vat|money }}</td>
                 </tr>
