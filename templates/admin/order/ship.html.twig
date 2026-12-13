@@ -3,6 +3,8 @@
 {% block content_title %}Expédier la commande {{ order.reference }}{% endblock %}
 
 {% block main %}
+    {# Pages admin : thème Symfony par défaut, pas celui du site public. #}
+    {% form_theme form with ['form_div_layout.html.twig'] only %}
     {% set adresse = order.shippingAddress %}
     <h3>Livraison</h3>
     <address>

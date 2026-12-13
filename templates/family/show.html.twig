@@ -3,31 +3,43 @@
 {% block title %}{{ family.name }} | Instruments de musique{% endblock %}
 
 {% block body %}
-    <nav class="breadcrumb" aria-label="Fil d'Ariane"><a href="{{ path('app_home') }}">Accueil</a> › {{ family.name }}</nav>
+    {% include 'partials/_breadcrumb.html.twig' with {items: [
+        {label: 'Accueil', url: path('app_home')},
+        {label: family.name, url: null},
+    ]} only %}
 
     {% if menuSlug %}
         <nav class="sub-nav" aria-label="Menu de la famille"><twig:Menu :slug="menuSlug" /></nav>
     {% endif %}
 
-    <h1>{{ family.name }}</h1>
-    <div class="intro">
-        {% include 'partials/_image.html.twig' with {entity: family, filter: 'thumb_medium', alt: family.name} only %}
+    <header class="editorial-header">
+        <h1>{{ family.name }}</h1>
+    </header>
+
+    <div class="editorial-intro">
+        {% if family.imageFilename %}
+            <div class="editorial-figure">
+                {% include 'partials/_image.html.twig' with {entity: family, filter: 'thumb_medium', alt: family.name} only %}
+            </div>
+        {% endif %}
         {% if family.presentation %}
-            <div class="rich-text">{{ family.presentation|sanitize_html('app.rich_text') }}</div>
+            <div class="prose">{{ family.presentation|sanitize_html('app.rich_text') }}</div>
         {% endif %}
     </div>
 
-    <h2>Instruments de la famille</h2>
-    <ul class="cards">
-        {% for instrument in family.instruments %}
-            <li class="card">
-                <a href="{{ path('app_instrument_show', {slug: instrument.slug}) }}">
-                    {% include 'partials/_image.html.twig' with {entity: instrument, filter: 'thumb_medium', alt: instrument.name} only %}
-                    <h3>{{ instrument.name }}</h3>
-                </a>
-            </li>
-        {% else %}
-            <li>Aucun instrument publié dans cette famille.</li>
-        {% endfor %}
-    </ul>
+    <section aria-labelledby="instruments-titre">
+        <h2 id="instruments-titre">Instruments de la famille</h2>
+        <ul class="card-grid">
+            {% for instrument in family.instruments %}
+                <li>
+                    <a class="card-interactive" href="{{ path('app_instrument_show', {slug: instrument.slug}) }}">
+                        <span class="card-media">{% include 'partials/_image.html.twig' with {entity: instrument, filter: 'thumb_medium', alt: instrument.name} only %}</span>
+                        <h3 class="card-title">{{ instrument.name }}</h3>
+                    </a>
+                </li>
+            {% else %}
+                <li class="empty-state">Aucun instrument publié dans cette famille.</li>
+            {% endfor %}
+        </ul>
+    </section>
 {% endblock %}

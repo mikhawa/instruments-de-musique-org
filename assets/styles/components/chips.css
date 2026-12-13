@@ -1,0 +1,45 @@
+/* Puces (charte §6.3) : l'état sélectionné est porté par `aria-pressed="true"` (et non par la seule couleur). */
+@layer components {
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-xs);
+        padding: var(--space-xs) var(--space-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius-full);
+        background: var(--color-surface-container-lowest);
+        color: var(--color-on-surface);
+        font-size: var(--text-label-md);
+        line-height: var(--leading-label-md);
+        letter-spacing: var(--tracking-label-md);
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color var(--duration-state) var(--ease-state),
+            color var(--duration-state) var(--ease-state);
+    }
+
+    .chip:hover {
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+    }
+
+    /* Filtre sélectionné */
+    .chip[aria-pressed="true"],
+    .chip[aria-current="true"] {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--color-on-primary);
+    }
+
+    /* Saisie : filtre appliqué, retirable (le bouton de retrait est un `.btn-icon` ou un lien étiqueté) */
+    .chip-input {
+        background: var(--color-surface-variant);
+        border-color: var(--color-surface-variant);
+    }
+
+    /* Avec icône : repère géographique, extrait audio */
+    .chip-icon:hover {
+        border-color: var(--color-secondary);
+        color: var(--color-secondary);
+    }
+}

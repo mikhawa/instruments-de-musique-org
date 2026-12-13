@@ -96,6 +96,34 @@ final class FrontPublicTest extends WebTestCase
         self::assertSelectorNotExists('a[href="/produits/violon-cache"]', 'Un produit non publié ne doit pas être listé.');
     }
 
+    public function testFilDArianeDeLaPageFamille(): void
+    {
+        InstrumentFamilyFactory::createOne(['slug' => 'vents', 'name' => 'Les vents']);
+
+        $this->get('/familles/vents');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(2, 'nav[aria-label="Fil d\'Ariane"] ol > li');
+        self::assertSelectorTextContains('nav[aria-label="Fil d\'Ariane"] li:first-child a[href="/"]', 'Accueil');
+        self::assertSelectorCount(1, 'nav[aria-label="Fil d\'Ariane"] [aria-current="page"]');
+        self::assertSelectorTextSame('nav[aria-label="Fil d\'Ariane"] li:last-child[aria-current="page"]', 'Les vents');
+    }
+
+    public function testFilDArianeDeLaPageInstrument(): void
+    {
+        $famille = InstrumentFamilyFactory::createOne(['slug' => 'cordes', 'name' => 'Cordes']);
+        InstrumentFactory::createOne(['slug' => 'violon', 'name' => 'Violon', 'family' => $famille]);
+
+        $this->get('/instruments/violon');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(3, 'nav[aria-label="Fil d\'Ariane"] ol > li');
+        self::assertSelectorTextContains('nav[aria-label="Fil d\'Ariane"] a[href="/"]', 'Accueil');
+        self::assertSelectorTextContains('nav[aria-label="Fil d\'Ariane"] a[href="/familles/cordes"]', 'Cordes');
+        self::assertSelectorCount(1, 'nav[aria-label="Fil d\'Ariane"] [aria-current="page"]');
+        self::assertSelectorTextSame('nav[aria-label="Fil d\'Ariane"] li:last-child[aria-current="page"]', 'Violon');
+    }
+
     public function testListeEtDetailProduitsAffichentLePrixEnEuros(): void
     {
         ProductFactory::createOne([

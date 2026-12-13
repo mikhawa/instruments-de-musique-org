@@ -1,0 +1,13 @@
+{#
+    Pastille de statut de commande (charte §6.6). Paramètre : `status` (App\Enum\OrderStatus).
+    Le libellé français (OrderStatus::label) porte l'état ; la classe n'ajoute que la couleur.
+#}
+{% set classes = {
+    cart: 'badge-neutral',
+    pending_payment: 'badge-pending',
+    paid: 'badge-success',
+    shipped: 'badge-success',
+    cancelled: 'badge-danger',
+    refunded: 'badge-neutral',
+} %}
+<span class="badge {{ classes[status.value] }}">{{ status.label }}</span>

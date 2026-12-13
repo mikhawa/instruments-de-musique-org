@@ -1,0 +1,152 @@
+/* Pages éditoriales (lot 5) : accueil, famille, instrument. Mobile d'abord, aucune ombre. */
+@layer pages {
+    .editorial-header {
+        margin-block: var(--space-lg) var(--space-xl);
+    }
+
+    .editorial-header h1 {
+        margin: 0 0 var(--space-md);
+        font-size: var(--text-display-lg);
+        line-height: var(--leading-display-lg);
+        letter-spacing: var(--tracking-display-lg);
+    }
+
+    .lead {
+        max-width: 48rem;
+        margin: 0;
+        font-size: var(--text-body-lg);
+        line-height: var(--leading-body-lg);
+        color: var(--color-on-surface-variant);
+    }
+
+    /* Fil d'Ariane */
+    .breadcrumb ol {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+        margin: var(--space-md) 0 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--text-body-sm);
+        line-height: var(--leading-body-sm);
+        color: var(--color-on-surface-variant);
+    }
+
+    .breadcrumb li + li::before {
+        content: "›";
+        margin-inline-end: var(--space-xs);
+    }
+
+    .breadcrumb li[aria-current="page"] {
+        color: var(--color-on-surface);
+    }
+
+    /* Menu de la famille */
+    .sub-nav {
+        margin-block: var(--space-md);
+        padding: var(--space-sm) var(--space-md);
+        background: var(--color-surface-container-lowest);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+    }
+
+    .sub-nav a[aria-current="page"] {
+        color: var(--color-primary);
+        font-weight: 600;
+    }
+
+    /* Grille de cartes : 1 colonne, puis 2, puis 3 / 4 */
+    .card-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--space-md);
+        margin: 0 0 var(--space-xl);
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (min-width: 560px) {
+        .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (min-width: 768px) {
+        .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
+    }
+
+    @media (min-width: 1100px) {
+        .card-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .card-grid > li {
+        display: flex;
+    }
+
+    .card-grid .card-interactive {
+        flex: 1;
+    }
+
+    .card-media {
+        display: block;
+        aspect-ratio: 4 / 3;
+        margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg)) var(--space-md);
+        background: var(--color-surface-container);
+    }
+
+    .card-media img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .card-title {
+        margin: 0;
+        font-size: var(--text-headline-sm);
+        line-height: var(--leading-headline-sm);
+    }
+
+    .card-grid .price {
+        margin: var(--space-sm) 0 0;
+    }
+
+    .empty-state {
+        color: var(--color-on-surface-variant);
+    }
+
+    /* Introduction d'une famille / d'un instrument : image puis texte */
+    .editorial-intro {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--space-lg);
+        margin-block-end: var(--space-xl);
+    }
+
+    @media (min-width: 768px) {
+        .editorial-intro:has(.editorial-figure) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+    }
+
+    .editorial-figure img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+    }
+
+    .editorial-side {
+        display: grid;
+        align-content: start;
+        gap: var(--space-lg);
+    }
+
+    /* Texte riche nettoyé */
+    .prose {
+        max-width: 48rem;
+        font-size: var(--text-body-lg);
+        line-height: var(--leading-body-lg);
+    }
+
+    .prose > :first-child { margin-block-start: 0; }
+    .prose img { max-width: 100%; height: auto; }
+}

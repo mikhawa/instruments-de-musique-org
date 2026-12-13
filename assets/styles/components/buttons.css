@@ -1,0 +1,126 @@
+/* Boutons (charte §6.1). Variables uniquement ; focus visible : voir base.css (2 px primary, décalé de 2 px). */
+@layer components {
+    .btn,
+    .btn-secondary,
+    .btn-accent {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-sm);
+        padding: 12px 24px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        font-family: var(--font-body);
+        font-size: var(--text-label-lg);
+        line-height: var(--leading-label-lg);
+        letter-spacing: var(--tracking-label-lg);
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition: opacity var(--duration-state) var(--ease-state),
+            background-color var(--duration-state) var(--ease-state),
+            border-color var(--duration-state) var(--ease-state);
+    }
+
+    /* Principal (aussi « Ajouter au panier ») */
+    .btn {
+        background: var(--color-primary);
+        color: var(--color-on-primary);
+    }
+
+    .btn:hover {
+        opacity: 0.9;
+    }
+
+    /* Secondaire */
+    .btn-secondary {
+        background: var(--color-surface-container-lowest);
+        border-color: var(--color-outline);
+        color: var(--color-primary);
+    }
+
+    .btn-secondary:hover {
+        background: var(--color-surface-container-low);
+    }
+
+    /* Accent : repères éditoriaux seulement (jamais « Ajouter au panier ») */
+    .btn-accent {
+        padding: 10px 20px;
+        background: var(--color-secondary);
+        color: var(--color-on-secondary);
+    }
+
+    .btn-accent:hover {
+        opacity: 0.9;
+    }
+
+    .btn-accent:focus-visible {
+        outline-color: var(--color-secondary);
+    }
+
+    /* Désactivé : attribut `disabled` ; l'état se lit aussi au texte du bouton (« Épuisé », etc.) */
+    .btn[disabled],
+    .btn-secondary[disabled],
+    .btn-accent[disabled],
+    .btn[aria-disabled="true"] {
+        background: var(--color-surface-container-high);
+        border-color: transparent;
+        color: var(--color-on-surface-variant);
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* Icône : 40 × 40, ronde ; `aria-label` obligatoire sur le bouton */
+    .btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border: 1px solid var(--color-outline-variant);
+        border-radius: 50%;
+        background: var(--color-surface-container-lowest);
+        color: var(--color-primary);
+        cursor: pointer;
+        transition: border-color var(--duration-state) var(--ease-state),
+            background-color var(--duration-state) var(--ease-state);
+    }
+
+    .btn-icon[hidden] {
+        display: none;
+    }
+
+    .btn-icon:hover {
+        border-color: var(--color-primary);
+        background: var(--color-surface-container-low);
+    }
+
+    .btn-icon[disabled] {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    /* Icône affichée = thème vers lequel on bascule : lune en clair, soleil en sombre. */
+    .btn-icon .icon-sun {
+        display: none;
+    }
+
+    :root[data-theme="dark"] .btn-icon .icon-sun {
+        display: block;
+    }
+
+    :root[data-theme="dark"] .btn-icon .icon-moon {
+        display: none;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme]) .btn-icon .icon-sun {
+            display: block;
+        }
+
+        :root:not([data-theme]) .btn-icon .icon-moon {
+            display: none;
+        }
+    }
+}

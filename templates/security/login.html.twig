@@ -19,7 +19,7 @@
             <input type="password" id="password" name="_password" autocomplete="current-password" required>
         </p>
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-        <p><button type="submit">Se connecter</button></p>
+        <p><button type="submit" class="btn">Se connecter</button></p>
     </form>
 
     <p>Pas encore de compte ? <a href="{{ path('app_register') }}">Créer un compte</a></p>

@@ -23,7 +23,7 @@
                     <tr>
                         <td><a href="{{ path('app_account_order_show', {id: order.id}) }}">{{ order.reference }}</a></td>
                         <td>{{ order.createdAt|date('d/m/Y H:i') }}</td>
-                        <td>{{ order.status.label }}</td>
+                        <td>{{ include('components/_status_badge.html.twig', {status: order.status}) }}</td>
                         <td>{{ order.totalInclVatInCents|money }}</td>
                         <td>
                             {% if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) %}

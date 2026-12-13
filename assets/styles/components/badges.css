@@ -1,0 +1,39 @@
+/* Pastilles de statut (charte §6.6) : le libellé en toutes lettres porte l'état, la couleur n'est qu'un renfort. */
+@layer components {
+    .badge {
+        display: inline-block;
+        padding: var(--space-xs) var(--space-sm);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius-full);
+        background: var(--color-surface-container);
+        color: var(--color-on-surface);
+        font-size: var(--text-label-md);
+        line-height: var(--leading-label-md);
+        letter-spacing: var(--tracking-label-md);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .badge-neutral {
+        background: var(--color-surface-container);
+        color: var(--color-on-surface);
+    }
+
+    .badge-pending {
+        background: var(--color-secondary-container);
+        border-color: transparent;
+        color: var(--color-on-secondary-container);
+    }
+
+    .badge-success {
+        background: var(--color-primary-container);
+        border-color: transparent;
+        color: var(--color-on-primary-container);
+    }
+
+    .badge-danger {
+        background: var(--color-error-container);
+        border-color: transparent;
+        color: var(--color-on-error-container);
+    }
+}
