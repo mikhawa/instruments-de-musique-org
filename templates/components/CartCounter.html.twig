@@ -1,1 +1,5 @@
-<a{{ attributes }} class="cart-link" href="{{ path('app_cart') }}">Panier ({{ this.count }})</a>
+<a{{ attributes }} class="cart-link" href="{{ path('app_cart') }}" aria-label="Panier, {{ this.count }} {{ this.count > 1 ? 'articles' : 'article' }}">
+    {{ include('partials/_icon.html.twig', {name: 'cart'}) }}
+    <span class="cart-link-label">Panier</span>
+    <span class="cart-count tabular-nums" aria-hidden="true">({{ this.count }})</span>
+</a>

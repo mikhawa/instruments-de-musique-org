@@ -5,11 +5,5 @@
 {% block body %}
     <h1>Mon panier</h1>
 
-    {% for type in ['success', 'warning', 'error'] %}
-        {% for message in app.flashes(type) %}
-            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
-        {% endfor %}
-    {% endfor %}
-
     <twig:CartLive />
 {% endblock %}

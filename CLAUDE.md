@@ -152,6 +152,7 @@ Mémoire partagée et versionnée (décisions, préférences, points ouverts) �
 - Décisions : `docs/architecture/decisions/` (ADR 0001 modèle de données, ADR 0002 adresses / TVA / port / numérotation / RGPD, ADR 0003 workflow / checkout / annulation / RGPD, ADR 0004 paiement factice / stock / email, ADR 0005 back-office)
 - Plans d'implémentation : `docs/architecture/plans/` (étape 9 : `etape-09-commande.md` ; étape 10 : `etape-10-paiement.md` ; étape 11 : `etape-11-back-office.md`)
 - Back-office : `docs/admin/back-office.md`
+- Charte graphique : `docs/design/charte.md` (à créer, étape 12) ; source : projet Google Stitch « instruments-de-musique.net » (id `17688454438812429589`, serveur MCP `stitch`), copie versionnée prévue dans `docs/design/stitch-resonance.md` (à créer). Stitch sert de référence visuelle : son HTML (Tailwind, polices et icônes par CDN) n'est jamais copié tel quel. Le site public aura deux thèmes : clair et sombre (palettes `light` / `dark` de la charte).
 - Architecture : `docs/architecture/overview.md` (à créer)
 - Docker : `docs/devops/docker-setup.md`
 - GitHub Actions : `docs/devops/github-actions.md` (workflow « Qualité » : PHPStan + php-cs-fixer)

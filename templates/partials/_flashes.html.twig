@@ -1,0 +1,7 @@
+{# Tous les messages flash, rendus une seule fois par le layout (toujours échappés). #}
+{% set classes = {success: 'alert-success', info: 'alert-info', warning: 'alert-warning', error: 'alert-danger alert-error'} %}
+{% for type, messages in app.flashes %}
+    {% for message in messages %}
+        <p class="alert {{ classes[type] ?? 'alert-info' }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</p>
+    {% endfor %}
+{% endfor %}

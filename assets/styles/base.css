@@ -1,0 +1,51 @@
+/* Remise à zéro légère, typographie de base, liens, focus (charte §3, §5.3). */
+@layer base {
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+    body {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: var(--text-body-md);
+        line-height: var(--leading-body-md);
+        letter-spacing: var(--tracking-body-md);
+        color: var(--color-on-surface);
+        background: var(--color-surface);
+    }
+
+    h1, h2, h3, h4 { margin: 0 0 var(--space-md); font-family: var(--font-headline); font-weight: 500; color: var(--color-on-surface); }
+    h1 { font-size: var(--text-display-md); line-height: var(--leading-display-md); letter-spacing: var(--tracking-display-md); }
+    h2 { font-size: var(--text-headline-lg); line-height: var(--leading-headline-lg); letter-spacing: var(--tracking-headline-lg); }
+    h3 { font-size: var(--text-headline-md); line-height: var(--leading-headline-md); }
+    h4 { font-family: var(--font-body); font-size: var(--text-headline-sm); line-height: var(--leading-headline-sm); font-weight: 600; }
+
+    p { margin: 0 0 var(--space-md); }
+
+    img, svg, video { max-width: 100%; height: auto; }
+
+    a {
+        color: var(--color-primary);
+        text-underline-offset: 0.15em;
+        transition: color var(--duration-state) var(--ease-state);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 2px;
+    }
+
+    code, kbd, samp, .mono, .price {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            scroll-behavior: auto !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}

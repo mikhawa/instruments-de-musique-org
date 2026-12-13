@@ -3,13 +3,14 @@
     <ul class="menu">
         {% for item in items %}
             {% set type = item.targetType %}
+            {% set courant = this.isCurrent(item) %}
             <li>
                 {% if type == 'family' %}
-                    <a href="{{ path('app_family_show', {slug: item.targetFamily.slug}) }}">{{ item.label }}</a>
+                    <a href="{{ path('app_family_show', {slug: item.targetFamily.slug}) }}"{% if courant %} aria-current="page"{% endif %}>{{ item.label }}</a>
                 {% elseif type == 'instrument' %}
-                    <a href="{{ path('app_instrument_show', {slug: item.targetInstrument.slug}) }}">{{ item.label }}</a>
+                    <a href="{{ path('app_instrument_show', {slug: item.targetInstrument.slug}) }}"{% if courant %} aria-current="page"{% endif %}>{{ item.label }}</a>
                 {% else %}
-                    <a href="{{ item.url }}">{{ item.label }}</a>
+                    <a href="{{ item.url }}"{% if courant %} aria-current="page"{% endif %}>{{ item.label }}</a>
                 {% endif %}
             </li>
         {% endfor %}

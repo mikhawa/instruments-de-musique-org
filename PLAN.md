@@ -144,16 +144,38 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 - [x] Accès réservé à `ROLE_ADMIN`.
 - [x] Tests d'architecture, audit de sécurité et correctifs retenus (flashes échappés, canal de journal `admin`, limites d'image, URL de menu), vérification (836 tests) et documentation (`docs/admin/back-office.md`).
 
-## Étape 12 — Qualité, sécurité et documentation
+## Étape 12 — Design du site public
+
+**Étape importante** : le front actuel est fonctionnel mais minimal (`assets/styles/app.css`, une soixantaine de lignes, police système). Il s'agit de lui donner une vraie identité visuelle, cohérente sur toutes les pages, sans toucher à la logique métier.
+
+**Source du design : Google Stitch.** Les maquettes et la charte se dessinent sur https://stitch.withgoogle.com, dans le projet privé « instruments-de-musique.net » (id `17688454438812429589`), lisible par Claude Code via le serveur MCP `stitch` (`/mcp` pour vérifier la connexion). Il contient deux chartes (« Résonance — Design System » claire et sombre) et 28 écrans (relevé du 2026-12-13, inventaire dans `docs/design/stitch-resonance.md`) : accueil, atlas / encyclopédie, fiche instrument, catalogue, fiche produit, panier et tunnel d'achat, compte client, connexion / inscription, pages d'erreur, chacun en version bureau, mobile et bureau sombre. Stitch est une **référence visuelle, pas du code à copier** : son HTML repose sur Tailwind, Google Fonts et Material Symbols par CDN, et contient des textes d'exemple ; les gabarits Twig sont réécrits à partir des maquettes, avec les vraies données et le composant `Menu`.
+
+**Agents :** `architecte` (charte et découpage en lots, avant tout code) → `dev-symfony` (Twig, CSS, composants) → `testeur` (non-régression des pages) → `auditeur-securite` (en-têtes, ressources externes) → `verificateur` → `redacteur-docs`
+
+- [x] Copier la charte Stitch dans le dépôt (`docs/design/stitch-resonance.md`, relevé du 2026-12-13) comme référence versionnée ; la tenir à jour quand la charte change dans Stitch.
+- [ ] Direction artistique à valider avec l'humain à partir de la charte Stitch « Résonance » (sarcelle et corail terre cuite, Playfair Display / Raleway / Red Hat Mono, minimalisme de galerie) : palette, typographies, ton des images ; écrans dessinés dans Stitch le 2026-12-13 (catalogue, fiche produit, compte client, connexion, erreurs, versions sombres). Décision notée dans un ADR et dans `MEMORY.md`.
+- [x] Trancher CSS simple ou Tailwind sans Node.js : **CSS simple** (variables CSS reprenant les jetons Stitch), décidé par l'humain le 2026-12-13 (ADR 0006) ; écarts Stitch tranchés le même jour (`docs/design/charte.md` §9).
+- [ ] Charte en variables CSS (couleurs, typographie, espacements, rayons, ombres) dans `assets/styles/`, servie par **AssetMapper** (zéro Node.js, pas de framework CSS imposé sans décision) ; polices auto-hébergées dans `assets/` (pas de CDN tiers, RGPD : ni Google Fonts ni Material Symbols chargés depuis Google, contrairement aux maquettes Stitch).
+- [ ] **Deux thèmes : mode clair (white mode) et mode sombre (dark mode)**, à partir des deux palettes `light` / `dark` de la charte Stitch : variables CSS par thème ; thème initial selon `prefers-color-scheme` ; bouton de bascule accessible (libellé, `aria-pressed`, clavier) via un contrôleur Stimulus, choix mémorisé dans un **cookie** (décidé le 2026-12-12) : posé par le contrôleur Stimulus (sans `fetch()`), lu par Twig pour écrire le thème sur `<html>` dès le rendu serveur, donc sans flash de mauvais thème ; valeur validée par liste blanche (thème clair ou sombre, sinon ignorée) ; `Path=/`, `SameSite=Lax`, `Secure` en HTTPS, durée d'un an ; cookie de préférence d'interface choisi par l'utilisateur, sans donnée personnelle (exempté de consentement, à confirmer dans l'ADR) ; sans cookie, `prefers-color-scheme` s'applique ; contrastes WCAG AA vérifiés **dans les deux thèmes** ; images, logos et icônes lisibles sur les deux fonds ; écrans sombres à dessiner dans Stitch. Les emails restent en clair ; EasyAdmin garde son propre mode sombre.
+- [ ] Layout `base.html.twig` : en-tête, menu principal (composant `Menu`, jamais codé en dur), pied de page, fil d'Ariane, messages flash.
+- [ ] Mise en forme de toutes les pages publiques : accueil, familles, instruments, catalogue et fiche produit, panier (`CartLive`, `AddToCartButton`), commande, paiement factice, compte client (adresses, commandes), connexion / inscription, pages d'erreur (404, 403, 500).
+- [ ] Responsive (mobile d'abord) et accessibilité (contrastes WCAG AA, focus visible, navigation au clavier, textes alternatifs des images, `prefers-reduced-motion`).
+- [ ] Images : tailles de miniatures LiipImagine adaptées à la mise en page (`srcset` si utile), `loading="lazy"`.
+- [ ] Emails (confirmation, expédition) harmonisés avec la charte ; back-office EasyAdmin aux couleurs du site (`assets/styles/admin.css`), sans le restyler entièrement.
+- [ ] Contrôle visuel de chaque page dans les deux thèmes, sur bureau et mobile.
+- [ ] Tests fonctionnels existants toujours verts (les sélecteurs CSS des tests peuvent devoir être adaptés) ; `lint:twig` OK.
+- [ ] Guide de la charte : `docs/design/charte.md` (variables, composants, règles d'usage).
+
+## Étape 13 — Qualité, sécurité et documentation
 
 **Agents :** `testeur`, `auditeur-securite`, `redacteur-docs`
 
 - [ ] Couverture de tests sur les parties critiques (pages et menus publics, panier, commande, paiement, stock).
 - [ ] Audit de sécurité complet (uploads, CSRF, contrôle d'accès, secrets).
-- [ ] Rédiger `docs/architecture/overview.md`, `docs/devops/docker-setup.md`, ADR dans `docs/architecture/decisions/`.
-- [ ] Optionnel : ajouter PHPStan et PHP-CS-Fixer (à décider et noter dans `MEMORY.md`).
+- [ ] Rédiger `docs/architecture/overview.md` ; revérifier `docs/devops/docker-setup.md` et les ADR de `docs/architecture/decisions/` après l'étape 12 (design).
+- [ ] PHPStan et PHP-CS-Fixer (déjà en place dans la CI « Qualité ») : revérifier après l'étape 12, pour s'assurer que la mise en place du design n'a fait perdre ni qualité ni sécurité.
 
-## Étape 13 — CI et préproduction
+## Étape 14 — CI et préproduction
 
 **Agents :** `auditeur-securite` → `devops` → `verificateur`
 
@@ -164,7 +186,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 
 - [ ] Traduction (Symfony Translation) dans les langues choisies à l'étape 0.
 - [ ] Passerelle Stripe en mode test (composant `Webhook`), derrière `PaymentGatewayInterface`.
-- [ ] Expédition simulée (transition `shipped`) et remboursements (`refunded`).
+- [ ] Remboursements (`refunded`) ; l'expédition (`ship`) est faite à l'étape 11.
 - [ ] Production.
 
 ---
@@ -172,7 +194,7 @@ Ces choix bloquent la suite du projet (modèle de données, fixtures, textes) : 
 ## Conseils d'utilisation de Claude Code
 
 - **Une étape = une branche = une conversation.** `/clear` entre deux tâches pour économiser le contexte.
-- **Planifier avant de coder** pour les étapes 4, 6, 8, 9 et 10 : mode plan ou agent `architecte`.
+- **Planifier avant de coder** pour les étapes 4, 6, 8, 9, 10, 11 et 12 : mode plan ou agent `architecte`.
 - **Toujours relire le `git diff`** avant de committer : Claude ne committe jamais.
 - **Toutes les commandes passent par le conteneur** : `docker compose exec php ...`.
 - **Ne pas inventer** ce qui n'est pas décidé : le noter dans `MEMORY.md` dès que c'est tranché.

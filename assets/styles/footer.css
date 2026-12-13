@@ -1,0 +1,23 @@
+/* Pied de page (charte §6.6). */
+@layer components {
+    .site-footer {
+        margin-block-start: var(--space-section);
+        padding-block: var(--space-lg);
+        background: var(--color-surface-container-lowest);
+        border-block-start: 1px solid var(--color-outline-variant);
+        font-size: var(--text-body-sm);
+        line-height: var(--leading-body-sm);
+        letter-spacing: var(--tracking-body-sm);
+        color: var(--color-on-surface-variant);
+    }
+
+    .site-footer p {
+        margin: 0;
+    }
+
+    .site-footer-name {
+        font-family: var(--font-headline);
+        font-size: var(--text-headline-sm);
+        color: var(--color-primary);
+    }
+}

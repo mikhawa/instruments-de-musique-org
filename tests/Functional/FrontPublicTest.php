@@ -14,6 +14,7 @@ use App\Factory\ProductFactory;
 use App\Story\DemoStory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
@@ -225,6 +226,70 @@ final class FrontPublicTest extends WebTestCase
         $this->get('/produits');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Ne doit pas sortir', (string) $client->getResponse()->getContent());
+    }
+
+    public function testLienDEvitementPresentEtSaCibleExiste(): void
+    {
+        $this->get('/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('a.skip-link[href="#contenu"]');
+        self::assertSelectorExists('main#contenu[tabindex="-1"]');
+        self::assertSelectorExists('header.site-header nav.main-nav');
+        self::assertSelectorExists('footer.site-footer');
+    }
+
+    public function testAriaCurrentSeulementSurLEntreeDeLaPageCourante(): void
+    {
+        $cordes = InstrumentFamilyFactory::createOne(['slug' => 'cordes', 'name' => 'Cordes']);
+        $vents = InstrumentFamilyFactory::createOne(['slug' => 'vents', 'name' => 'Vents']);
+        $menu = MenuFactory::createOne(['slug' => 'principal']);
+        MenuItemFactory::createOne(['menu' => $menu, 'label' => 'Cordes', 'targetFamily' => $cordes, 'url' => null, 'position' => 1]);
+        MenuItemFactory::createOne(['menu' => $menu, 'label' => 'Vents', 'targetFamily' => $vents, 'url' => null, 'position' => 2]);
+        MenuItemFactory::createOne(['menu' => $menu, 'label' => 'Libre', 'url' => '/produits', 'position' => 3]);
+
+        $this->get('/familles/cordes');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, 'nav.main-nav a[aria-current="page"]');
+        self::assertSelectorExists('nav.main-nav a[href="/familles/cordes"][aria-current="page"]');
+
+        $this->get('/produits');
+        self::assertSelectorCount(1, 'nav.main-nav a[aria-current="page"]');
+        self::assertSelectorExists('nav.main-nav a[href="/produits"][aria-current="page"]');
+
+        $this->get('/');
+        self::assertSelectorNotExists('nav.main-nav a[aria-current]');
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function typesDeFlash(): iterable
+    {
+        yield 'success' => ['success', 'alert-success', 'status'];
+        yield 'info' => ['info', 'alert-info', 'status'];
+        yield 'warning' => ['warning', 'alert-warning', 'status'];
+        yield 'error' => ['error', 'alert-danger', 'alert'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('typesDeFlash')]
+    public function testLesFlashsSontCentralisesEtAffichesUneSeuleFois(string $type, string $classe, string $role): void
+    {
+        /** @var \Symfony\Component\HttpFoundation\Session\Session $session */
+        $session = static::getContainer()->get('session.factory')->createSession();
+        $session->getFlashBag()->add($type, 'Message <b>échappé</b>');
+        $session->save();
+        $this->client->getCookieJar()->set(new Cookie($session->getName(), $session->getId()));
+
+        $this->get('/');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorCount(1, '.alert');
+        self::assertSelectorExists(\sprintf('.alert.%s[role="%s"]', $classe, $role));
+        if ('error' === $type) {
+            self::assertSelectorExists('.alert.alert-error');
+        }
+        self::assertSelectorTextContains('.alert', 'Message <b>échappé</b>');
+        self::assertSelectorNotExists('.alert b');
+        self::assertStringContainsString('Message &lt;b&gt;', (string) $this->client->getResponse()->getContent());
     }
 
     public function testMenuDeLaFamilleAfficheSurPagesFamilleEtInstrument(): void

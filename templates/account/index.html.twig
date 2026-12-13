@@ -5,13 +5,6 @@
 {% block body %}
     <h1>Mon compte</h1>
 
-    {% for message in app.flashes('error') %}
-        <p class="alert alert-danger" role="alert">{{ message }}</p>
-    {% endfor %}
-    {% for message in app.flashes('success') %}
-        <p class="alert alert-success" role="status">{{ message }}</p>
-    {% endfor %}
-
     <dl>
         <dt>Nom</dt>
         <dd>{{ app.user.firstName }} {{ app.user.lastName }}</dd>

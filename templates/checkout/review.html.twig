@@ -6,12 +6,6 @@
     {% set order = preview.order %}
     <h1>Récapitulatif de la commande</h1>
 
-    {% for type in ['success', 'warning', 'error'] %}
-        {% for message in app.flashes(type) %}
-            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
-        {% endfor %}
-    {% endfor %}
-
     <div class="checkout-addresses">
         {% for titre, address in {'Livraison': order.shippingAddress, 'Facturation': order.billingAddress} %}
             <section>

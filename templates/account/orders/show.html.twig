@@ -5,12 +5,6 @@
 {% block body %}
     <h1>Commande {{ order.reference }}</h1>
 
-    {% for type in ['success', 'info', 'error'] %}
-        {% for message in app.flashes(type) %}
-            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
-        {% endfor %}
-    {% endfor %}
-
     <p>
         Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : <strong>{{ order.status.label }}</strong>
         {% if order.paidAt %}<br>Payée le {{ order.paidAt|date('d/m/Y à H:i') }}{% if order.paymentReference %} (réf. {{ order.paymentReference }}){% endif %}{% endif %}

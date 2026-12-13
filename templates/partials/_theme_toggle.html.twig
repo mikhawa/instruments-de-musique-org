@@ -1,0 +1,11 @@
+{# Bascule clair / sombre : masquée sans JavaScript, activée par le contrôleur Stimulus « theme ». #}
+{% set theme_courant = theme() %}
+<button type="button" class="btn-icon"
+        data-controller="theme"
+        data-action="theme#toggle"
+        {% if theme_courant %}aria-pressed="{{ theme_courant == 'dark' ? 'true' : 'false' }}"{% endif %}
+        aria-label="Thème sombre"
+        hidden>
+    {{ include('partials/_icon.html.twig', {name: 'sun'}) }}
+    {{ include('partials/_icon.html.twig', {name: 'moon'}) }}
+</button>
