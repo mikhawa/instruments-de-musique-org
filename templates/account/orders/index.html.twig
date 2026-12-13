@@ -5,12 +5,6 @@
 {% block body %}
     <h1>Mes commandes</h1>
 
-    {% for type in ['success', 'info', 'error'] %}
-        {% for message in app.flashes(type) %}
-            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
-        {% endfor %}
-    {% endfor %}
-
     {% if orders is empty %}
         <p>Vous n'avez passé aucune commande.</p>
     {% else %}

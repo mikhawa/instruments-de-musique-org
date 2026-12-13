@@ -1,0 +1,12 @@
+{# Layout réduit des pages d'erreur : aucun composant Menu, aucune requête Doctrine. #}
+{% extends 'layout/_skeleton.html.twig' %}
+
+{% block site_header %}
+    <header class="site-header">
+        <div class="container site-header-bar">
+            <a class="site-title" href="{{ path('app_home') }}">Instruments de musique</a>
+            <a class="site-header-back" href="{{ path('app_home') }}">Retour à l'accueil</a>
+        </div>
+    </header>
+{% endblock %}
+{% block site_footer %}{{ include('layout/_footer.html.twig') }}{% endblock %}

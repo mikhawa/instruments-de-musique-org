@@ -1,0 +1,37 @@
+<header class="site-header">
+    <div class="container site-header-bar" data-controller="nav">
+        <a class="site-title" href="{{ path('app_home') }}">Instruments de musique</a>
+
+        <div class="site-header-tools">
+            {{ include('partials/_theme_toggle.html.twig') }}
+            <twig:CartCounter />
+            <button type="button" class="btn-icon nav-toggle"
+                    data-nav-target="toggle"
+                    data-action="nav#toggle"
+                    aria-controls="site-nav"
+                    aria-expanded="false"
+                    aria-label="Menu"
+                    hidden>
+                {{ include('partials/_icon.html.twig', {name: 'menu'}) }}
+            </button>
+        </div>
+
+        <div class="site-nav" id="site-nav" data-nav-target="panel">
+            <nav class="main-nav" aria-label="Menu principal">
+                <twig:Menu slug="principal" />
+            </nav>
+            <nav class="account-nav" aria-label="Compte">
+                {% if is_granted('IS_AUTHENTICATED') %}
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin') }}">Administration</a>
+                    {% endif %}
+                    <a href="{{ path('app_account') }}">Mon compte</a>
+                    <a href="{{ logout_path() }}">Déconnexion</a>
+                {% else %}
+                    <a href="{{ path('app_login') }}">Connexion</a>
+                    <a href="{{ path('app_register') }}">Inscription</a>
+                {% endif %}
+            </nav>
+        </div>
+    </div>
+</header>

@@ -4,11 +4,7 @@
  * Couleurs : variables de la charte uniquement (aucun hexadécimal hors de tokens.css).
  */
 @layer pages {
-    .site-header { background: var(--color-surface-container-lowest); border-bottom: 1px solid var(--color-outline-variant); }
-    .site-header .container { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; padding-block: 0.75rem; }
-    .site-title { font-weight: 700; font-size: 1.25rem; text-decoration: none; }
 
-    .menu { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; margin: 0; padding: 0; }
     .sub-nav { margin: 1rem 0; padding: 0.5rem 1rem; background: var(--color-surface-container-lowest); border: 1px solid var(--color-outline-variant); border-radius: var(--radius-lg); }
 
     .breadcrumb, .muted { font-size: 0.9rem; color: var(--color-on-surface-variant); }
@@ -26,15 +22,9 @@
 
     .price { font-size: 1.2rem; font-weight: 700; color: var(--color-primary); }
 
-    .site-footer { margin-top: 3rem; padding: 1rem 0; border-top: 1px solid var(--color-outline-variant); font-size: 0.9rem; color: var(--color-on-surface-variant); }
 
-    .cart-link { font-weight: 600; }
     .add-to-cart { margin: 1rem 0; }
     .add-to-cart input[type="number"] { width: 5rem; }
-    .flash { padding: 0.5rem 0.75rem; border-radius: var(--radius); border: 1px solid var(--color-outline-variant); background: var(--color-surface-container-lowest); }
-    .flash-success { border-color: var(--color-primary); }
-    .flash-warning { border-color: var(--color-secondary); }
-    .flash-error { border-color: var(--color-error); }
     .cart-table { width: 100%; border-collapse: collapse; background: var(--color-surface-container-lowest); }
     .cart-table th, .cart-table td { padding: 0.5rem; border-bottom: 1px solid var(--color-outline-variant); text-align: left; vertical-align: middle; }
     .cart-product { display: flex; align-items: center; gap: 0.75rem; }

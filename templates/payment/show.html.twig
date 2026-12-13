@@ -9,12 +9,6 @@
 
     <h1>Paiement de la commande {{ order.reference }}</h1>
 
-    {% for type in ['success', 'info', 'warning', 'error'] %}
-        {% for message in app.flashes(type) %}
-            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
-        {% endfor %}
-    {% endfor %}
-
     {% if shortages is not empty %}
         <div class="alert alert-warning" role="alert">
             <p>Attention : le stock a changé depuis votre commande. Le paiement sera refusé et la commande annulée si la situation persiste.</p>

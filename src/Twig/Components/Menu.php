@@ -6,6 +6,7 @@ namespace App\Twig\Components;
 
 use App\Entity\MenuItem;
 use App\Repository\MenuRepository;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
@@ -17,8 +18,10 @@ final class Menu
 {
     public string $slug = '';
 
-    public function __construct(private readonly MenuRepository $menus)
-    {
+    public function __construct(
+        private readonly MenuRepository $menus,
+        private readonly RequestStack $requestStack,
+    ) {
     }
 
     /**
@@ -40,5 +43,26 @@ final class Menu
                 default => true,
             },
         ));
+    }
+
+    /**
+     * Entrée correspondant à la page courante (sans requête supplémentaire) : route et slug pour une
+     * famille ou un instrument, chemin exact pour une URL libre.
+     */
+    public function isCurrent(MenuItem $item): bool
+    {
+        $request = $this->requestStack->getMainRequest();
+        if (null === $request) {
+            return false;
+        }
+
+        $route = $request->attributes->get('_route');
+        $slug = $request->attributes->get('slug');
+
+        return match ($item->getTargetType()) {
+            'family' => 'app_family_show' === $route && $slug === $item->getTargetFamily()?->getSlug(),
+            'instrument' => 'app_instrument_show' === $route && $slug === $item->getTargetInstrument()?->getSlug(),
+            default => null !== $item->getUrl() && $item->getUrl() === $request->getPathInfo(),
+        };
     }
 }

@@ -1,0 +1,31 @@
+/* Messages flash (rendus par partials/_flashes.html.twig) ; `.flash-*` = retours des composants Live
+   (AddToCartButton, CartLive), alignés jusqu'à leur restyle aux lots 6 et 7. Le lot 4 les complète. */
+@layer components {
+    .alert,
+    .flash {
+        margin: 0 0 var(--space-md);
+        padding: var(--space-sm) var(--space-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+        background: var(--color-surface-container);
+        color: var(--color-on-surface);
+    }
+
+    .alert-success,
+    .flash-success {
+        background: var(--color-primary-container);
+        color: var(--color-on-primary-container);
+    }
+
+    .alert-warning,
+    .flash-warning {
+        background: var(--color-secondary-container);
+        color: var(--color-on-secondary-container);
+    }
+
+    .alert-danger,
+    .flash-error {
+        background: var(--color-error-container);
+        color: var(--color-on-error-container);
+    }
+}

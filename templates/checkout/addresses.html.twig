@@ -5,12 +5,6 @@
 {% block body %}
     <h1>Passer commande</h1>
 
-    {% for type in ['success', 'warning', 'error'] %}
-        {% for message in app.flashes(type) %}
-            <p class="alert alert-{{ type == 'error' ? 'danger' : type }}" role="status">{{ message }}</p>
-        {% endfor %}
-    {% endfor %}
-
     <form method="get" action="{{ path('app_checkout_review') }}">
         <fieldset>
             <legend>Adresse de livraison</legend>
