@@ -5,7 +5,7 @@ Guide de la charte du site public (étape 12 de `PLAN.md`).
 - **Source :** projet Google Stitch « instruments-de-musique.net » (id `17688454438812429589`, serveur MCP `stitch`), chartes « Résonance — Design System » (thème clair) et « Résonance — Design System (Mode Sombre) ».
 - **Relevé :** 2026-12-12 ; revu le 2026-12-13 (jetons inchangés ; 28 écrans, composants des nouveaux écrans ajoutés au §6.6). Copie brute des deux chartes et inventaire des écrans : `docs/design/stitch-resonance.md`. Si la charte change dans Stitch, mettre les deux documents à jour.
 - **Statut :** référence visuelle. Le HTML de Stitch (classes Tailwind, Google Fonts et Material Symbols chargés par CDN, textes d'exemple) **n'est jamais copié tel quel** : on reprend les valeurs (jetons) et on les traduit en variables CSS servies par AssetMapper.
-- **Encore ouvert :** choix entre CSS simple et Tailwind sans Node.js (recommandation : CSS simple). Les noms de variables CSS de ce document sont une **proposition**, à confirmer au lot qui écrit `assets/styles/`.
+- **Décidé le 2026-12-13 (humain) :** **CSS simple** (variables CSS servies par AssetMapper, ni Tailwind ni préprocesseur) ; écarts Stitch tranchés au §9. Les noms de variables CSS de ce document restent une proposition, à confirmer au lot qui écrit `assets/styles/`.
 
 ---
 
@@ -134,7 +134,7 @@ Les polices sont **auto-hébergées** dans `assets/` (WOFF2, `font-display: swap
 | `body-sm` | Raleway | 13 / 18 px | 400 | 0,15 px |
 | `label-lg` | Raleway | 14 / 20 px | 600 | 0,25 px |
 | `label-md` | Raleway | 12 / 16 px | 600 | 0,4 px |
-| `label-sm` | Red Hat Mono | 11 / 16 px (12 px en sombre, voir §8) | 500 | 0,5 px |
+| `label-sm` | Red Hat Mono | 12 / 16 px (les deux thèmes, §9) | 500 | 0,5 px |
 | `mono-md` | Red Hat Mono | 14 / 20 px | 500 | 0 |
 
 Tout niveau au-dessus de `32px` a une variante `-mobile` : on passe de la version mobile à la version bureau au point de rupture `md` (voir §4). Dans le CSS, exprimer les tailles en `rem` (base 16 px) pour respecter le zoom du navigateur.
@@ -158,7 +158,7 @@ Tout niveau au-dessus de `32px` a une variante `-mobile` : on passe de la versio
 | `section` | 64px | `--space-section` |
 | `page-margin` | 24px | `--space-page` |
 
-`page-margin` vaut `24px` dans les jetons, alors que le texte de la charte donne `40px` (bureau) et `16px` (mobile) : voir §8.
+Marges de page retenues (§9) : `16px` en mobile, `24px` à partir de 768 px, `40px` à partir de 1280 px (le jeton `page-margin` de Stitch, `24px`, ne vaut que pour la tablette).
 
 ---
 
@@ -203,11 +203,11 @@ Ce sont les composants de la planche Stitch. Les classes sont à réécrire en C
 
 | Variante | Fond / texte | Bordure | Survol | Remarques |
 |---|---|---|---|---|
-| Principal | `primary` / `on-primary` | — | clair : fond `primary-container` ; sombre : opacité 0,9 | `label-lg`, padding 12 × 24 px, rayon 4px |
+| Principal | `primary` / `on-primary` | — | opacité 0,9 (les deux thèmes) | `label-lg`, padding 12 × 24 px, rayon 4px ; aussi pour « Ajouter au panier » |
 | Secondaire | `surface-container-lowest` / `primary` | `outline` | fond `surface-container-low` | Action secondaire (« Lire la fiche ») |
 | Désactivé | `surface-container-high` / `on-surface-variant` | — | — | Opacité 0,6, `cursor: not-allowed` ; utiliser l'attribut `disabled` |
 | Icône | `surface-container-lowest` / `primary` | `outline-variant` | bordure `primary`, fond `surface-container-low` | 40 × 40 px, rond ; **`aria-label` obligatoire** |
-| Avec icône (accent) | `secondary` / `on-secondary` | — | clair : fond `primary` ; sombre : opacité 0,9 | padding 10 × 20 px, espacement 8px ; action marchande (« Ajouter au panier ») |
+| Avec icône (accent) | `secondary` / `on-secondary` | — | opacité 0,9 | padding 10 × 20 px, espacement 8px ; repères éditoriaux seulement (pas « Ajouter au panier », §9) |
 
 Le focus est toujours visible : contour de `2px` en `primary` (`secondary` pour la variante accent), décalé de `2px`, sur `:focus-visible`.
 
@@ -235,7 +235,7 @@ Pour une carte cliquable, utiliser un vrai `<a>` (pas un `div` avec `cursor: poi
 
 - **Titre d'affichage :** `display-lg-mobile` → `display-lg` à partir de `md`, `on-surface`, `text-wrap: balance`.
 - **Paragraphe :** `body-md`, `on-surface-variant`, largeur limitée (~65 caractères), `text-wrap: pretty`.
-- **Étiquette :** `label-md` en `secondary` (Stitch : chasse fixe et capitales, voir §8).
+- **Étiquette :** `label-md` en `secondary` ; pour les étiquettes courtes de métadonnées (famille, origine), chasse fixe et capitales par `text-transform: uppercase` (§9).
 
 ### 6.5 Icônes
 
@@ -306,19 +306,22 @@ Règles qui en découlent :
 
 - `accent` (`#D46A4E`) ne porte jamais de texte courant en thème clair ; pour du texte, prendre `secondary`.
 - Les filets `outline-variant` ne suffisent pas à délimiter un élément interactif : un champ de formulaire a une bordure `outline`.
-- Ne pas reprendre le survol clair du bouton principal (`primary-container`) en thème sombre.
+- Le survol du bouton principal se fait par opacité 0,9 dans les deux thèmes (§9) ; ne jamais poser `on-primary` sur `primary-container` en thème sombre.
 - Toute nouvelle paire de couleurs se vérifie dans **les deux thèmes**.
 
 ---
 
-## 9. Écarts relevés dans Stitch (à trancher)
+## 9. Écarts relevés dans Stitch (tranchés le 2026-12-13)
 
-1. **`label-sm` :** 11 px dans la charte claire, 12 px dans la charte sombre. Proposition : 12 px dans les deux thèmes (lisibilité de la chasse fixe en petit corps).
-2. **Marges de page :** le jeton `page-margin` vaut `24px`, le texte de la charte dit `40px` (bureau) et `16px` (mobile). Proposition : 16 px en mobile, 24 px en tablette, 40 px à partir de 1280 px.
-3. **Étiquettes :** la planche les met en capitales et en chasse fixe, alors que la charte demande la casse de phrase et que `label-md` est en Raleway. À décider : capitales autorisées pour les seules étiquettes courtes de métadonnées (famille, origine) via `text-transform`, jamais tapées en capitales dans le texte.
-4. **Survol des boutons :** clair (changement de fond) et sombre (opacité 0,9) diffèrent. Proposition : garder les deux, chacun dans son thème (voir §8).
-5. **`accent` :** jeton à part (`#D46A4E` en clair) qui ne fait pas partie du schéma `primary` / `secondary`. À n'utiliser qu'en décor (filets, pictogrammes) en thème clair.
-6. ~~**Écrans manquants dans Stitch.**~~ Soldé le 2026-12-13 : catalogue, fiche produit, compte client, connexion / inscription et pages d'erreur existent en bureau, mobile et bureau sombre ; l'atlas, la fiche instrument et le panier ont leur version sombre. Manquent encore les versions **mobiles sombres** (aucune) ; elles se déduisent des versions mobiles claires et des variables du thème sombre.
-7. **Bouton d'achat principal :** la planche donne « Ajouter au panier » en variante accent (`secondary`), alors que la fiche produit et le catalogue l'affichent en `primary`. Proposition : `primary` pour « Ajouter au panier » (action principale de la page), `secondary` réservé aux repères éditoriaux et aux badges.
-8. **Survol du bouton principal :** les nouveaux écrans utilisent l'opacité 0,9 dans **les deux** thèmes (les premiers écrans passaient à `primary-container` en clair). Proposition : opacité 0,9 partout, ce qui simplifie l'écart 4.
-9. **Bordure des champs :** les écrans utilisent `outline-variant` (contraste 1,61 en clair). Proposition : `outline` (règle du §8).
+Propositions acceptées par l'humain le 2026-12-13 ; décision consignée dans l'ADR 0006.
+
+1. **`label-sm` :** 11 px dans la charte claire, 12 px dans la charte sombre. **Retenu : 12 px dans les deux thèmes** (lisibilité de la chasse fixe en petit corps).
+2. **Marges de page :** le jeton `page-margin` vaut `24px`, le texte de la charte dit `40px` (bureau) et `16px` (mobile). **Retenu : 16 px en mobile, 24 px à partir de 768 px, 40 px à partir de 1280 px.**
+3. **Étiquettes :** la planche les met en capitales et en chasse fixe, alors que la charte demande la casse de phrase. **Retenu : capitales autorisées pour les seules étiquettes courtes de métadonnées (famille, origine), par `text-transform: uppercase`**, jamais tapées en capitales dans le texte ; casse de phrase partout ailleurs.
+4. **Survol des boutons :** clair (changement de fond) et sombre (opacité 0,9) différaient. **Retenu : opacité 0,9 dans les deux thèmes** (voir 8), ce qui évite aussi la paire interdite `on-primary` / `primary-container` en sombre (§8).
+5. **`accent` :** jeton à part (`#D46A4E` en clair). **Retenu : décor seulement (filets, pictogrammes) en thème clair**, jamais de texte courant ; pour du texte, `secondary`.
+6. **Écrans manquants dans Stitch :** soldé le 2026-12-13 ; catalogue, fiche produit, compte client, connexion / inscription et pages d'erreur existent en bureau, mobile et bureau sombre ; l'atlas, la fiche instrument et le panier ont leur version sombre. Pas de mobile sombre : il se déduit du mobile clair et des variables du thème sombre.
+7. **Bouton d'achat principal :** la planche donnait « Ajouter au panier » en variante accent (`secondary`), les écrans en `primary`. **Retenu : `primary`** pour « Ajouter au panier » (action principale de la page) ; `secondary` réservé aux repères éditoriaux et aux badges.
+8. **Survol du bouton principal :** **Retenu : opacité 0,9 partout.**
+9. **Bordure des champs :** les écrans utilisaient `outline-variant` (contraste 1,61 en clair). **Retenu : `outline`** (règle du §8).
+10. **Technique :** **CSS simple** (variables CSS + feuilles servies par AssetMapper), ni Tailwind ni `symfonycasts/tailwind-bundle`.
