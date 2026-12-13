@@ -3,7 +3,7 @@
 Guide de la charte du site public (étape 12 de `PLAN.md`).
 
 - **Source :** projet Google Stitch « instruments-de-musique.net » (id `17688454438812429589`, serveur MCP `stitch`), chartes « Résonance — Design System » (thème clair) et « Résonance — Design System (Mode Sombre) ».
-- **Relevé :** 2026-12-12. Si la charte change dans Stitch, mettre ce document à jour.
+- **Relevé :** 2026-12-12 ; revu le 2026-12-13 (jetons inchangés ; 28 écrans, composants des nouveaux écrans ajoutés au §6.6). Copie brute des deux chartes et inventaire des écrans : `docs/design/stitch-resonance.md`. Si la charte change dans Stitch, mettre les deux documents à jour.
 - **Statut :** référence visuelle. Le HTML de Stitch (classes Tailwind, Google Fonts et Material Symbols chargés par CDN, textes d'exemple) **n'est jamais copié tel quel** : on reprend les valeurs (jetons) et on les traduit en variables CSS servies par AssetMapper.
 - **Encore ouvert :** choix entre CSS simple et Tailwind sans Node.js (recommandation : CSS simple). Les noms de variables CSS de ce document sont une **proposition**, à confirmer au lot qui écrit `assets/styles/`.
 
@@ -241,6 +241,28 @@ Pour une carte cliquable, utiliser un vrai `<a>` (pas un `div` avec `cursor: poi
 
 Les maquettes utilisent Material Symbols chargé par CDN : **interdit** sur le site. Utiliser des SVG en ligne ou auto-hébergés, en `currentColor`, cachés aux lecteurs d'écran (`aria-hidden="true"`) quand un libellé textuel les accompagne.
 
+### 6.6 Motifs relevés dans les écrans
+
+Ces motifs ne figurent pas dans la planche de composants. Ils ont été relevés le 2026-12-13 dans les écrans catalogue, fiche produit, compte client, connexion et erreurs, et sont repris de la même façon dans les versions sombres et mobiles.
+
+| Motif | Rendu dans Stitch | Règle pour le projet |
+|---|---|---|
+| **En-tête** | Collant (`sticky`), hauteur 80 px, fond `surface`, filet bas `outline-variant`. Logo « Résonance » en `headline-md` `primary` suivi d'une signature en `label-md` mono ; navigation en `label-lg` (lien actif en `primary` souligné de 2 px) ; bouton de thème (icône ronde) ; bouton panier avec compteur en `tabular-nums` | Navigation produite par le composant `Menu` (jamais codée en dur) ; lien actif signalé par `aria-current="page"` ; bouton de thème = contrôleur Stimulus + cookie (Stitch bascule une classe `dark` en JS, à ne pas reprendre) |
+| **En-tête réduit** | Pages de connexion et fiche produit : logo + lien de retour seulement | À décider page par page ; la connexion peut garder un en-tête réduit |
+| **Pied de page** | Fond `surface-container-lowest`, filet haut, logo + phrase en `body-sm` | Mentions légales et liens RGPD à ajouter |
+| **Champ de formulaire** | Libellé `label-md` au-dessus, champ sur fond `surface`, rayon 4px, bordure `outline-variant`, focus `primary` | Bordure en **`outline`** (§8 : `outline-variant` ne suffit pas pour un champ) ; erreurs en `error` sous le champ, reliées par `aria-describedby` ; formulaires Symfony rendus par un thème de formulaire Twig unique |
+| **Recherche / tri** | Champ avec icône de loupe intégrée, `select` de tri à côté | `<label>` réel (pas seulement un `placeholder`) |
+| **Sélecteur à onglets** | Deux boutons côte à côte dans un cadre `surface-container-low` (connexion / création de compte, 404 / 500) | Connexion et inscription restent **deux pages** (routes distinctes) ; le sélecteur devient deux liens, l'actif en `aria-current` |
+| **Navigation latérale** | Compte client : colonne de boutons, l'actif en fond `primary` | Des liens vers des pages (commandes, adresses, profil), pas des onglets JS |
+| **Options en cartes** | Boutons radio dans des cartes bordées ; carte choisie en bordure `primary` | Vrais `input type="radio"` ; état choisi via `:has(:checked)` |
+| **Fiche technique** | Liste `dl` dans une carte, lignes séparées par des filets ; `dt` en `body-sm`, `dd` en `label-md` mono | Pour les caractéristiques d'un produit ou d'un instrument |
+| **Bloc de réassurance** | Liste à icônes sur fond `surface-container-low` | Textes conformes à la réalité (pas de promesse de délai non tenue) |
+| **Pastille de statut** | Pilule `surface-variant`, texte `primary`, `label-md` mono (« Livrée ») | Un libellé par état de `OrderStatus` ; l'état ne se lit pas qu'à la couleur |
+| **Carte produit** | `card-action` : image 4:3, origine en `label-md` mono `secondary`, disponibilité en `primary`, titre `headline-md`, résumé `body-sm`, pied avec prix `mono-md` et bouton « Ajouter » | Le bouton passe par `AddToCartButtonComponent` (Live) ; le bouton d'écoute est supprimé (pas d'audio dans le modèle) |
+| **Page d'erreur** | Carte centrée : code en `display-lg` mono (`secondary` pour 404, `error` pour 500), titre `display-md`, texte `body-lg`, deux boutons | Gabarits `templates/bundles/TwigBundle/Exception/error404.html.twig` et `error.html.twig` ; la 500 ne s'appuie sur aucune requête Doctrine |
+
+Contenus des maquettes **sans équivalent dans le projet**, à ne pas reprendre sans décision : extraits audio, choix d'accordage et d'étui sur la fiche produit, « fiches sauvegardées », diapason de référence, certificats PDF, bouton « Continuer en tant que… », lien « Mot de passe oublié » (fonction encore absente, voir les points ouverts de `.claude/MEMORY.md`).
+
 ---
 
 ## 7. Ton et contenus
@@ -296,4 +318,7 @@ Règles qui en découlent :
 3. **Étiquettes :** la planche les met en capitales et en chasse fixe, alors que la charte demande la casse de phrase et que `label-md` est en Raleway. À décider : capitales autorisées pour les seules étiquettes courtes de métadonnées (famille, origine) via `text-transform`, jamais tapées en capitales dans le texte.
 4. **Survol des boutons :** clair (changement de fond) et sombre (opacité 0,9) diffèrent. Proposition : garder les deux, chacun dans son thème (voir §8).
 5. **`accent` :** jeton à part (`#D46A4E` en clair) qui ne fait pas partie du schéma `primary` / `secondary`. À n'utiliser qu'en décor (filets, pictogrammes) en thème clair.
-6. **Écrans manquants dans Stitch :** catalogue, fiche produit, compte client, connexion / inscription, pages d'erreur ; versions sombres de l'atlas, de la fiche instrument et du panier (seul l'accueil existe en sombre).
+6. ~~**Écrans manquants dans Stitch.**~~ Soldé le 2026-12-13 : catalogue, fiche produit, compte client, connexion / inscription et pages d'erreur existent en bureau, mobile et bureau sombre ; l'atlas, la fiche instrument et le panier ont leur version sombre. Manquent encore les versions **mobiles sombres** (aucune) ; elles se déduisent des versions mobiles claires et des variables du thème sombre.
+7. **Bouton d'achat principal :** la planche donne « Ajouter au panier » en variante accent (`secondary`), alors que la fiche produit et le catalogue l'affichent en `primary`. Proposition : `primary` pour « Ajouter au panier » (action principale de la page), `secondary` réservé aux repères éditoriaux et aux badges.
+8. **Survol du bouton principal :** les nouveaux écrans utilisent l'opacité 0,9 dans **les deux** thèmes (les premiers écrans passaient à `primary-container` en clair). Proposition : opacité 0,9 partout, ce qui simplifie l'écart 4.
+9. **Bordure des champs :** les écrans utilisent `outline-variant` (contraste 1,61 en clair). Proposition : `outline` (règle du §8).
