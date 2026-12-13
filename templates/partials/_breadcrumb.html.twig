@@ -1,0 +1,12 @@
+{# Fil d'Ariane. Paramètre : items = liste de {label, url} ; le dernier élément (sans url) est la page courante. #}
+<nav class="breadcrumb" aria-label="Fil d'Ariane">
+    <ol>
+        {% for item in items %}
+            {% if loop.last %}
+                <li aria-current="page">{{ item.label }}</li>
+            {% else %}
+                <li><a href="{{ item.url }}">{{ item.label }}</a></li>
+            {% endif %}
+        {% endfor %}
+    </ol>
+</nav>
