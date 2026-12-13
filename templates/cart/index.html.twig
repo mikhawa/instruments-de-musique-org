@@ -3,6 +3,7 @@
 {% block title %}Mon panier | Instruments de musique{% endblock %}
 
 {% block body %}
+    {{ include('partials/_breadcrumb.html.twig', {items: [{label: 'Accueil', url: path('app_home')}, {label: 'Mon panier'}]}) }}
     <h1>Mon panier</h1>
 
     <twig:CartLive />

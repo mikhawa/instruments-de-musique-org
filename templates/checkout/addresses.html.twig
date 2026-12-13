@@ -3,16 +3,18 @@
 {% block title %}Passer commande : adresses | Instruments de musique{% endblock %}
 
 {% block body %}
+    {{ include('checkout/_steps.html.twig', {current: 1}) }}
     <h1>Passer commande</h1>
 
     <form method="get" action="{{ path('app_checkout_review') }}">
         <fieldset>
             <legend>Adresse de livraison</legend>
+            <div class="choice-options">
             {% for address in addresses %}
                 {% set deliverableAddress = deliverable[address.id.toRfc4122] %}
-                <p>
-                    <label>
-                        <input type="radio" name="shipping" value="{{ address.id }}" required{% if not deliverableAddress %} disabled{% endif %}{% if loop.first and deliverableAddress %} checked{% endif %}>
+                <div class="choice-option">
+                    <input type="radio" id="shipping-{{ address.id }}" name="shipping" value="{{ address.id }}" required{% if not deliverableAddress %} disabled{% endif %}{% if loop.first and deliverableAddress %} checked{% endif %}>
+                    <label for="shipping-{{ address.id }}">
                         <strong>{{ address.label ?: 'Adresse' }}</strong> :
                         {{ address.firstName }} {{ address.lastName }},
                         {% if address.company %}{{ address.company }}, {% endif %}
@@ -21,35 +23,36 @@
                         {{ countries[address.countryCode] ?? address.countryCode }}
                     </label>
                     {% if not deliverableAddress %}
-                        <span class="alert alert-warning">Hors zone de livraison</span>
+                        <span class="badge">Hors zone de livraison</span>
                     {% endif %}
-                </p>
+                </div>
             {% endfor %}
+            </div>
         </fieldset>
 
         <fieldset>
             <legend>Adresse de facturation</legend>
-            <p>
-                <label>
-                    <input type="radio" name="billing" value="" checked>
-                    Identique à l'adresse de livraison
-                </label>
-            </p>
+            <div class="choice-options">
+            <div class="choice-option">
+                <input type="radio" id="billing-same" name="billing" value="" checked>
+                <label for="billing-same">Identique à l'adresse de livraison</label>
+            </div>
             {% for address in addresses %}
-                <p>
-                    <label>
-                        <input type="radio" name="billing" value="{{ address.id }}">
+                <div class="choice-option">
+                    <input type="radio" id="billing-{{ address.id }}" name="billing" value="{{ address.id }}">
+                    <label for="billing-{{ address.id }}">
                         <strong>{{ address.label ?: 'Adresse' }}</strong> :
                         {{ address.line1 }}, {{ address.postalCode }} {{ address.city }},
                         {{ countries[address.countryCode] ?? address.countryCode }}
                     </label>
-                </p>
+                </div>
             {% endfor %}
+            </div>
         </fieldset>
 
         <p><a href="{{ path('app_account_address_new', {retour: 'commande'}) }}">Ajouter une adresse</a></p>
-        <p>
-            <a href="{{ path('app_cart') }}">Retour au panier</a>
+        <p class="checkout-actions">
+            <a class="btn-secondary" href="{{ path('app_cart') }}">Retour au panier</a>
             <button type="submit" class="btn">Voir le récapitulatif</button>
         </p>
     </form>

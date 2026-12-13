@@ -27,7 +27,7 @@
                         </td>
                         <td>{{ item.quantity }}</td>
                         <td>{{ item.unitPriceExclVatInCents|money }}</td>
-                        <td>{{ (item.vatRateBasisPoints / 100)|number_format(0, ',', ' ') }} %</td>
+                        <td>{{ item.vatRateBasisPoints|vat_rate }}</td>
                         <td>{{ item.lineTotalExclVatInCents|money }}</td>
                         <td>{{ item.lineVatInCents|money }}</td>
                         <td>{{ item.lineTotalInclVatInCents|money }}</td>
@@ -46,7 +46,7 @@
         <h4>TVA par taux</h4>
         <ul>
             {% for rate, ligne in order.vatSummary %}
-                <li>{{ (rate / 100)|number_format(0, ',', ' ') }} % : base {{ ligne.base|money }}, TVA {{ ligne.vat|money }}</li>
+                <li>{{ rate|vat_rate }} : base {{ ligne.base|money }}, TVA {{ ligne.vat|money }}</li>
             {% endfor %}
         </ul>
     </section>

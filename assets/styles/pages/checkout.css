@@ -1,0 +1,163 @@
+/* Panier, tunnel de commande, paiement factice (lot 7). Mobile d'abord, aucune ombre, variables de tokens.css seulement. */
+@layer pages {
+    .muted {
+        font-size: var(--text-body-sm);
+        color: var(--color-on-surface-variant);
+    }
+
+    /* Panier */
+    .cart-product {
+        display: flex;
+        align-items: center;
+        gap: var(--space-sm);
+    }
+
+    .cart-product img {
+        width: 4rem;
+        height: auto;
+        border-radius: var(--radius);
+    }
+
+    .cart-quantity {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-sm);
+    }
+
+    .cart-qty {
+        display: inline-block;
+        min-width: 2rem;
+        text-align: center;
+        font-family: var(--font-mono);
+    }
+
+    .cart-empty {
+        padding: var(--space-xl) var(--space-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+        background: var(--color-surface-container-lowest);
+        text-align: center;
+    }
+
+    .cart-summary {
+        margin-block-start: var(--space-lg);
+        padding: var(--space-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+        background: var(--color-surface-container-lowest);
+    }
+
+    @media (min-width: 768px) {
+        .cart-summary {
+            max-width: 24rem;
+            margin-inline-start: auto;
+        }
+    }
+
+    .cart-totals {
+        display: grid;
+        grid-template-columns: 1fr max-content;
+        gap: var(--space-xs) var(--space-lg);
+        margin: var(--space-md) 0;
+    }
+
+    .cart-totals dd {
+        margin: 0;
+        text-align: right;
+        font-family: var(--font-mono);
+    }
+
+    .cart-actions,
+    .checkout-actions,
+    .fake-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-sm);
+        align-items: center;
+    }
+
+    .checkout-addresses {
+        display: grid;
+        gap: var(--space-md);
+        margin-block-end: var(--space-md);
+    }
+
+    @media (min-width: 768px) {
+        .checkout-addresses {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    /* Indicateur d'étapes */
+    .checkout-steps ol {
+        display: flex;
+        gap: var(--space-sm);
+        margin: 0 0 var(--space-lg);
+        padding: 0;
+        list-style: none;
+    }
+
+    .checkout-steps li {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--space-xs);
+        padding: var(--space-xs) var(--space-sm);
+        border-block-end: 2px solid var(--color-outline-variant);
+        color: var(--color-on-surface-variant);
+        font-size: var(--text-label-lg);
+    }
+
+    .checkout-steps li.is-done {
+        border-block-end-color: var(--color-primary);
+    }
+
+    .checkout-steps li[aria-current="step"] {
+        border-block-end-color: var(--color-primary);
+        color: var(--color-on-surface);
+        font-weight: 700;
+    }
+
+    .checkout-step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        border: 1px solid currentColor;
+        border-radius: 50%;
+        font-size: var(--text-label-md);
+    }
+
+    li[aria-current="step"] .checkout-step-number {
+        background: var(--color-primary);
+        border-color: var(--color-primary);
+        color: var(--color-on-primary);
+    }
+
+    /* Sur petit écran, seule l'étape courante garde son libellé */
+    @media (max-width: 767px) {
+        .checkout-steps li:not([aria-current="step"]) .checkout-step-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+        }
+    }
+
+    /* Paiement factice : bandeau contrasté dans les deux thèmes (paire secondary-container / on-secondary-container) */
+    .fake-banner {
+        border: 2px dashed var(--color-on-secondary-container);
+        text-align: center;
+        font-weight: 700;
+    }
+
+    .fake-gateway {
+        max-width: 28rem;
+        padding: var(--space-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+        background: var(--color-surface-container-lowest);
+    }
+}

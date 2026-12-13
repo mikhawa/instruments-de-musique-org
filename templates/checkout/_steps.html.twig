@@ -1,0 +1,11 @@
+{# Indicateur d'étapes du tunnel de commande. Paramètre : current = 1 (adresses), 2 (récapitulatif) ou 3 (paiement). #}
+<nav class="checkout-steps" aria-label="Étapes de la commande">
+    <ol>
+        {% for number, label in {1: 'Adresses', 2: 'Récapitulatif', 3: 'Paiement'} %}
+            <li{% if number == current %} aria-current="step"{% endif %}{% if number < current %} class="is-done"{% endif %}>
+                <span class="checkout-step-number">{{ number }}</span>
+                <span class="checkout-step-label">{{ label }}</span>
+            </li>
+        {% endfor %}
+    </ol>
+</nav>

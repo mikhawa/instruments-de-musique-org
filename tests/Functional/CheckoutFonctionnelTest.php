@@ -89,8 +89,11 @@ final class CheckoutFonctionnelTest extends CommandeWebTestCase
 
         $this->client->request('GET', '/commande');
         self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.checkout-steps [aria-current="step"]', 'Adresses');
+        self::assertSelectorCount(1, '.checkout-steps [aria-current="step"]');
         $this->client->submitForm('Voir le récapitulatif', [], 'GET');
         self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.checkout-steps [aria-current="step"]', 'Récapitulatif');
         self::assertStringContainsString('shipping='.$adresse, (string) $this->client->getRequest()->getUri());
 
         // 24,20 de lignes + 9,90 de port HT + 2,08 de TVA sur le port (arrondi au demi supérieur) = 36,18.

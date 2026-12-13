@@ -59,7 +59,7 @@
                         {{ item.productName }}
                     </td>
                     <td>{{ item.unitPriceExclVatInCents|money }}</td>
-                    <td>{{ item.vatRateBasisPoints // 100 }}{% if item.vatRateBasisPoints % 100 != 0 %},{{ '%02d'|format(item.vatRateBasisPoints % 100) }}{% endif %}&nbsp;%</td>
+                    <td>{{ item.vatRateBasisPoints|vat_rate }}</td>
                     <td>{{ item.quantity }}</td>
                     <td>{{ item.lineTotalInclVatInCents|money }}</td>
                 </tr>

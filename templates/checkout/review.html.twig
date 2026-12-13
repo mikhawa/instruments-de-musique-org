@@ -4,6 +4,7 @@
 
 {% block body %}
     {% set order = preview.order %}
+    {{ include('checkout/_steps.html.twig', {current: 2}) }}
     <h1>Récapitulatif de la commande</h1>
 
     <div class="checkout-addresses">
@@ -22,7 +23,7 @@
             </section>
         {% endfor %}
     </div>
-    <p><a href="{{ path('app_checkout') }}">Modifier les adresses</a></p>
+    <p><a class="btn-secondary" href="{{ path('app_checkout') }}">Modifier les adresses</a></p>
 
     <table class="cart-table">
         <thead>
@@ -37,11 +38,11 @@
         <tbody>
             {% for item in order.items %}
                 <tr>
-                    <td>{{ item.productName }}</td>
-                    <td>{{ item.unitPriceExclVatInCents|money }}</td>
-                    <td>{{ item.vatRateBasisPoints // 100 }}{% if item.vatRateBasisPoints % 100 != 0 %},{{ '%02d'|format(item.vatRateBasisPoints % 100) }}{% endif %}&nbsp;%</td>
-                    <td>{{ item.quantity }}</td>
-                    <td>{{ item.lineTotalInclVatInCents|money }}</td>
+                    <td data-label="Article">{{ item.productName }}</td>
+                    <td data-label="Prix unitaire HT">{{ item.unitPriceExclVatInCents|money }}</td>
+                    <td data-label="TVA">{{ item.vatRateBasisPoints|vat_rate }}</td>
+                    <td data-label="Quantité">{{ item.quantity }}</td>
+                    <td data-label="Total TTC">{{ item.lineTotalInclVatInCents|money }}</td>
                 </tr>
             {% endfor %}
         </tbody>
@@ -60,8 +61,8 @@
         <input type="hidden" name="billing" value="{{ billing }}">
         <input type="hidden" name="expectedTotalInclVatInCents" value="{{ order.totalInclVatInCents }}">
         <input type="hidden" name="_token" value="{{ csrf_token('commande-confirmer') }}">
-        <p>
-            <a href="{{ path('app_cart') }}">Retour au panier</a>
+        <p class="checkout-actions">
+            <a class="btn-secondary" href="{{ path('app_cart') }}">Retour au panier</a>
             <button type="submit" class="btn">Confirmer la commande</button>
         </p>
     </form>

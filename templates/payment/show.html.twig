@@ -7,6 +7,7 @@
         {{ include('payment/_fake_banner.html.twig') }}
     {% endif %}
 
+    {{ include('checkout/_steps.html.twig', {current: 3}) }}
     <h1>Paiement de la commande {{ order.reference }}</h1>
 
     {% if shortages is not empty %}
@@ -31,14 +32,14 @@
         <tbody>
             {% for item in order.items %}
                 <tr>
-                    <td>
+                    <td data-label="Article">
                         {% if item.productImage %}
                             <img src="{{ ('/uploads/products/' ~ item.productImage)|imagine_filter('thumb_small') }}" alt="" loading="lazy">
                         {% endif %}
                         {{ item.productName }}
                     </td>
-                    <td>{{ item.quantity }}</td>
-                    <td>{{ item.lineTotalInclVatInCents|money }}</td>
+                    <td data-label="Quantité">{{ item.quantity }}</td>
+                    <td data-label="Total TTC">{{ item.lineTotalInclVatInCents|money }}</td>
                 </tr>
             {% endfor %}
         </tbody>
