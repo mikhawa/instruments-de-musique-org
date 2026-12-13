@@ -9,8 +9,14 @@
 @import "./fonts.css";
 @import "./base.css";
 @import "./layout.css";
-@import "./components.css";
+@import "./components/buttons.css";
+@import "./components/cards.css";
+@import "./components/chips.css";
+@import "./components/badges.css";
+@import "./components/forms.css";
+@import "./components/alerts.css";
+@import "./components/datalist.css";
+@import "./components/tables.css";
 @import "./header.css";
 @import "./footer.css";
-@import "./alerts.css";
 @import "./legacy.css";

@@ -1,0 +1,36 @@
+/* Fiche technique (charte §6.6) : liste `dl` dans une carte, lignes séparées par des filets. */
+@layer components {
+    .datalist {
+        margin: 0;
+        padding: 0 var(--space-md);
+        background: var(--color-surface-container-lowest);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+    }
+
+    .datalist > div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: var(--space-xs) var(--space-md);
+        padding: var(--space-sm) 0;
+        border-bottom: 1px solid var(--color-outline-variant);
+    }
+
+    .datalist > div:last-child {
+        border-bottom: 0;
+    }
+
+    .datalist dt {
+        font-size: var(--text-body-sm);
+        line-height: var(--leading-body-sm);
+        color: var(--color-on-surface-variant);
+    }
+
+    .datalist dd {
+        margin: 0;
+        font-family: var(--font-mono);
+        font-size: var(--text-label-md);
+        line-height: var(--leading-label-md);
+    }
+}

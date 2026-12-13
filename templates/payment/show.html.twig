@@ -53,7 +53,7 @@
 
     <form method="post" action="{{ path('app_checkout_payment_start', {id: order.id}) }}" data-turbo="false">
         <input type="hidden" name="_token" value="{{ csrf_token('paiement-demarrer-' ~ order.id) }}">
-        <button type="submit">Payer {{ order.totalInclVatInCents|money }}</button>
+        <button type="submit" class="btn">Payer {{ order.totalInclVatInCents|money }}</button>
     </form>
 
     <p>

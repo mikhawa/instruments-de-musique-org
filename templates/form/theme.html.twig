@@ -1,0 +1,48 @@
+{#
+    Thème de formulaire unique du site public (étape 12, lot 4).
+    Étend le thème par défaut de Symfony, qui pose déjà `aria-invalid="true"` et `aria-describedby`
+    (aide + erreurs, identifiants `<id>_help` et `<id>_error<n>`) sur le champ en erreur depuis `form_row`.
+    Ne modifie ni les noms de champs ni les jetons CSRF. Les CRUD EasyAdmin ont leurs propres thèmes (`only`).
+#}
+{% extends 'form_div_layout.html.twig' %}
+
+{# Ligne : libellé, champ, aide, puis erreurs sous le champ. #}
+{%- block form_row_render -%}
+    {%- set row_class = ('form-row' ~ (errors|length > 0 ? ' form-row-invalid' : ''))|trim -%}
+    {%- set row_attr = row_attr|merge({class: (row_attr.class|default('') ~ ' ' ~ row_class)|trim}) -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row_render -%}
+
+{# Erreurs : les `id` des `<li>` restent ceux de Symfony (référencés par aria-describedby). #}
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="form-errors">
+            {%- for error in errors -%}
+                <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+            {%- endfor -%}
+        </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{# Champ requis signalé en texte, pas seulement par un astérisque ou une couleur. #}
+{%- block form_label_content -%}
+    {{- parent() -}}
+    {%- if required and 'button' not in block_prefixes %} <span class="form-required">(obligatoire)</span>{% endif -%}
+{%- endblock form_label_content -%}
+
+{# Boutons radio / cases natifs, chaque option dans une carte (état choisi par :has(:checked)). #}
+{%- block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }} class="choice-options">
+    {%- for child in form %}
+        <div class="choice-option">
+            {{- form_widget(child) -}}
+            {{- form_label(child, null, {translation_domain: choice_translation_domain, required: false}) -}}
+        </div>
+    {% endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}

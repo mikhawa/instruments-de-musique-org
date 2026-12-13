@@ -3,6 +3,8 @@ twig:
     paths:
         # Icônes SVG du dépôt (fichiers de confiance, jamais de contenu saisi) : source('@icons/xxx.svg').
         '%kernel.project_dir%/assets/icons': icons
+    # Thème de formulaire unique du site public (les CRUD EasyAdmin gardent le leur, en `only`).
+    form_themes: ['form/theme.html.twig']
 
 when@test:
     twig:

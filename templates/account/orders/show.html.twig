@@ -6,7 +6,7 @@
     <h1>Commande {{ order.reference }}</h1>
 
     <p>
-        Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : <strong>{{ order.status.label }}</strong>
+        Passée le {{ order.createdAt|date('d/m/Y à H:i') }} — statut : {{ include('components/_status_badge.html.twig', {status: order.status}) }}
         {% if order.paidAt %}<br>Payée le {{ order.paidAt|date('d/m/Y à H:i') }}{% if order.paymentReference %} (réf. {{ order.paymentReference }}){% endif %}{% endif %}
         {% if order.shippedAt %}
             <br>Expédiée le {{ order.shippedAt|date('d/m/Y') }}{% if order.carrier %} par {{ order.carrier.label }}{% endif %}

@@ -62,7 +62,7 @@
         <input type="hidden" name="_token" value="{{ csrf_token('commande-confirmer') }}">
         <p>
             <a href="{{ path('app_cart') }}">Retour au panier</a>
-            <button type="submit">Confirmer la commande</button>
+            <button type="submit" class="btn">Confirmer la commande</button>
         </p>
     </form>
 {% endblock %}

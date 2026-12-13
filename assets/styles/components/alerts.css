@@ -1,5 +1,5 @@
 /* Messages flash (rendus par partials/_flashes.html.twig) ; `.flash-*` = retours des composants Live
-   (AddToCartButton, CartLive), alignés jusqu'à leur restyle aux lots 6 et 7. Le lot 4 les complète. */
+   (AddToCartButton, CartLive), alignés jusqu'à leur restyle aux lots 6 et 7. Le lot 4 ajoute `.alert-info`. */
 @layer components {
     .alert,
     .flash {
@@ -8,6 +8,11 @@
         border: 1px solid var(--color-outline-variant);
         border-radius: var(--radius);
         background: var(--color-surface-container);
+        color: var(--color-on-surface);
+    }
+
+    .alert-info {
+        background: var(--color-surface-container-high);
         color: var(--color-on-surface);
     }
 

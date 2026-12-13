@@ -12,7 +12,7 @@
         {{ form_row(form.lastName) }}
         {{ form_row(form.plainPassword.first) }}
         {{ form_row(form.plainPassword.second) }}
-        <p><button type="submit">S'inscrire</button></p>
+        <p><button type="submit" class="btn">S'inscrire</button></p>
     {{ form_end(form) }}
 
     <p>Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>

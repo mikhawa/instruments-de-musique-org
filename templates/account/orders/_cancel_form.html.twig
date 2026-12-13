@@ -2,6 +2,6 @@
 {% if order.status.value == 'pending_payment' and workflow_can(order, 'cancel', 'order_process') %}
     <form method="post" action="{{ path('app_account_order_cancel', {id: order.id}) }}" data-turbo-confirm="Annuler cette commande ?" style="display:inline">
         <input type="hidden" name="_token" value="{{ csrf_token('commande-annuler-' ~ order.id) }}">
-        <button type="submit">Annuler la commande</button>
+        <button type="submit" class="btn-secondary">Annuler la commande</button>
     </form>
 {% endif %}
