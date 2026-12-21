@@ -38,7 +38,8 @@ Pas de code applicatif modifié (ni `src/`, ni `templates/`, ni `assets/`, ni co
 Constats de l'essai :
 - **Base de dev en retard de deux migrations** (`Version20261205192409`, `Version20261206091128`, étape 10) → `/compte/commandes` en 500 (`payment_gateway` inconnue), capture `commande-detail` sautée. À corriger par `doctrine:migrations:migrate -n` (puis probablement `doctrine:fixtures:load -n`) avant le lot 10.
 - Aucun débordement horizontal, aucune ressource externe, aucune erreur JS (seule la ligne « Failed to load resource » attendue des pages d'erreur).
-- Pour le lot 10 : compte en 1280 px collé sous l'en-tête (pas de marge haute) ; pied de page qui ne descend pas en bas de la fenêtre (zone vide dessous, fond différent en clair) ; en 768 px, menu d'en-tête sur trois lignes, Connexion / Inscription empilés, icône du panier minuscule.
+- Suite (accord de l'humain) : `doctrine:migrations:migrate -n` appliqué en base de dev (2 migrations, 9 requêtes, OK), `doctrine:schema:validate` OK ; captures ciblées relancées (12) : `/compte/commandes` en 200, « Vous n'avez passé aucune commande. » — les données de démo de ce poste précèdent les stories de commandes : `commande-detail` reste sautée tant que `doctrine:fixtures:load -n` n'est pas relancé.
+- Pour le lot 10 : entrée active de la navigation du compte (`Mes commandes`, 1280 clair) peu lisible (texte clair sur fond `primary` foncé, à mesurer) ; compte en 1280 px collé sous l'en-tête (pas de marge haute) ; pied de page qui ne descend pas en bas de la fenêtre (zone vide dessous, fond différent en clair) ; en 768 px, menu d'en-tête sur trois lignes, Connexion / Inscription empilés, icône du panier minuscule.
 
 ## Mémoire
 
