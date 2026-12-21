@@ -1,0 +1,21 @@
+{# Page d'erreur générique (500 et autres). Aucun composant, aucune requête Doctrine, aucun détail technique :
+   ni message d'exception ni trace ne sont affichés. #}
+{% extends 'layout/minimal.html.twig' %}
+
+{% block title %}{% block titre_page %}Une erreur est survenue{% endblock %} – Instruments de musique{% endblock %}
+
+{% block flashes %}{% endblock %}
+
+{% block body %}
+    <section class="error-page">
+        <div class="error-card">
+            <p class="error-code {% block classe_code %}error-code-error{% endblock %}" aria-hidden="true">{% block code %}{{ status_code|default(500) }}{% endblock %}</p>
+            <h1 class="error-title">{{ block('titre_page') }}</h1>
+            <p class="error-text">{% block texte %}Un problème est survenu de notre côté. Réessayez dans quelques instants.{% endblock %}</p>
+            <div class="error-actions">
+                <a class="btn" href="{{ path('app_home') }}">Retour à l'accueil</a>
+                <a class="btn-secondary" href="{{ path('app_product_index') }}">Voir le catalogue</a>
+            </div>
+        </div>
+    </section>
+{% endblock %}

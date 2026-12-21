@@ -1,0 +1,6 @@
+{# Accès refusé. Couleur « error » : la page signale un blocage, comme l'erreur serveur. #}
+{% extends '@Twig/Exception/error.html.twig' %}
+
+{% block titre_page %}Accès refusé{% endblock %}
+{% block code %}403{% endblock %}
+{% block texte %}Vous n'avez pas l'autorisation d'accéder à cette page.{% endblock %}

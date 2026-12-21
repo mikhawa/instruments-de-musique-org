@@ -1,0 +1,7 @@
+{# Page introuvable (aussi renvoyée pour une ressource d'un autre utilisateur). #}
+{% extends '@Twig/Exception/error.html.twig' %}
+
+{% block titre_page %}Page introuvable{% endblock %}
+{% block classe_code %}error-code-notfound{% endblock %}
+{% block code %}404{% endblock %}
+{% block texte %}La page que vous cherchez n'existe pas ou n'est plus disponible.{% endblock %}
