@@ -3,6 +3,9 @@
 {% block title %}Mes adresses{% endblock %}
 
 {% block body %}
+    <div class="account">
+        {{ include('account/_nav.html.twig') }}
+        <div class="account-content">
     <h1>Mes adresses</h1>
 
     {% if addresses is empty %}
@@ -24,20 +27,23 @@
                     {% if address.id.toRfc4122 in undeliverable %}
                         <p class="alert alert-warning">Hors zone de livraison : cette adresse ne peut pas être utilisée pour une livraison.</p>
                     {% endif %}
+                    <div class="address-actions">
                     <a href="{{ path('app_account_address_edit', {id: address.id}) }}">Modifier</a>
-                    <form method="post" action="{{ path('app_account_address_delete', {id: address.id}) }}" data-turbo-confirm="Supprimer cette adresse ?" style="display:inline">
+                    <form method="post" action="{{ path('app_account_address_delete', {id: address.id}) }}" data-turbo-confirm="Supprimer cette adresse ?">
                         <input type="hidden" name="_token" value="{{ csrf_token('adresse-supprimer-' ~ address.id) }}">
                         <button type="submit" class="btn-secondary">Supprimer</button>
                     </form>
+                    </div>
                 </li>
             {% endfor %}
         </ul>
     {% endif %}
 
     {% if addresses|length < max %}
-        <p><a href="{{ path('app_account_address_new') }}">Ajouter une adresse</a></p>
+        <p><a class="btn" href="{{ path('app_account_address_new') }}">Ajouter une adresse</a></p>
     {% else %}
         <p>Vous avez atteint la limite de {{ max }} adresses.</p>
     {% endif %}
-    <p><a href="{{ path('app_account') }}">Retour à mon compte</a></p>
+        </div>
+    </div>
 {% endblock %}

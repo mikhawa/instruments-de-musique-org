@@ -1,0 +1,161 @@
+/* Compte client, connexion, inscription, suppression de compte (lot 8). Variables de tokens.css seulement, mobile d'abord. */
+@layer pages {
+    .account {
+        display: grid;
+        gap: var(--space-lg);
+    }
+
+    @media (min-width: 768px) {
+        .account {
+            grid-template-columns: 16rem 1fr;
+            align-items: start;
+        }
+    }
+
+    .account-nav ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-xs);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (min-width: 768px) {
+        .account-nav ul {
+            flex-direction: column;
+        }
+    }
+
+    .account-nav a {
+        display: block;
+        padding: var(--space-sm) var(--space-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+        background: var(--color-surface-container-lowest);
+        color: var(--color-on-surface);
+        text-decoration: none;
+    }
+
+    .account-nav a:hover {
+        background: var(--color-surface-container-low);
+    }
+
+    /* Entrée active : fond, bordure épaisse et graisse (pas la couleur seule). */
+    .account-nav a[aria-current="page"] {
+        border-color: var(--color-primary);
+        border-inline-start-width: 4px;
+        background: var(--color-primary-container);
+        color: var(--color-on-primary-container);
+        font-weight: 700;
+    }
+
+    .account-nav a.is-danger {
+        color: var(--color-error);
+    }
+
+    .account-details {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: var(--space-xs) var(--space-lg);
+    }
+
+    .account-details dt {
+        font-weight: 600;
+    }
+
+    .account-details dd {
+        margin: 0;
+    }
+
+    .address-list {
+        display: grid;
+        gap: var(--space-md);
+        margin: 0 0 var(--space-md);
+        padding: 0;
+        list-style: none;
+    }
+
+    @media (min-width: 1280px) {
+        .address-list {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+
+    .address-list > li {
+        padding: var(--space-md);
+        border: 1px solid var(--color-outline-variant);
+        border-radius: var(--radius);
+        background: var(--color-surface-container-lowest);
+    }
+
+    .address-list address {
+        margin-block: var(--space-sm);
+        font-style: normal;
+    }
+
+    .address-actions,
+    .account-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-md);
+        align-items: center;
+    }
+
+    /* Action destructive : couleur error + libellé explicite */
+    .btn-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 24px;
+        border: 1px solid transparent;
+        border-radius: var(--radius);
+        background: var(--color-error);
+        color: var(--color-on-error);
+        font-family: var(--font-body);
+        font-size: var(--text-label-lg);
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .btn-danger:hover {
+        opacity: 0.9;
+    }
+
+    /* Connexion / inscription */
+    .auth {
+        max-width: 28rem;
+        margin-inline: auto;
+    }
+
+    .auth-switch {
+        display: flex;
+        gap: var(--space-xs);
+        margin-block-end: var(--space-lg);
+        border-block-end: 1px solid var(--color-outline-variant);
+    }
+
+    .auth-switch a {
+        flex: 1;
+        padding: var(--space-sm) var(--space-md);
+        border-block-end: 3px solid transparent;
+        color: var(--color-on-surface-variant);
+        text-align: center;
+        text-decoration: none;
+    }
+
+    .auth-switch a[aria-current="page"] {
+        border-block-end-color: var(--color-primary);
+        color: var(--color-on-surface);
+        font-weight: 700;
+    }
+
+    .auth-form {
+        display: grid;
+        gap: var(--space-md);
+    }
+
+    .auth-form p {
+        margin: 0;
+    }
+}

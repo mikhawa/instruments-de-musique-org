@@ -3,6 +3,9 @@
 {% block title %}Commande {{ order.reference }}{% endblock %}
 
 {% block body %}
+    <div class="account">
+        {{ include('account/_nav.html.twig') }}
+        <div class="account-content">
     <h1>Commande {{ order.reference }}</h1>
 
     <p>
@@ -102,4 +105,6 @@
         {{ include('account/orders/_cancel_form.html.twig') }}
         <a href="{{ path('app_account_orders') }}">Retour à mes commandes</a>
     </p>
+        </div>
+    </div>
 {% endblock %}

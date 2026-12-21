@@ -3,9 +3,12 @@
 {% block title %}Supprimer mon compte{% endblock %}
 
 {% block body %}
+    <div class="account">
+        {{ include('account/_nav.html.twig') }}
+        <div class="account-content">
     <h1>Supprimer mon compte</h1>
 
-    <p>Cette action est <strong>définitive</strong> : votre compte et votre carnet d'adresses seront anonymisés et vous ne pourrez plus vous connecter.</p>
+    <p class="alert alert-error" role="alert">Cette action est <strong>définitive</strong> : votre compte et votre carnet d'adresses seront anonymisés et vous ne pourrez plus vous connecter.</p>
     <ul>
         <li>Les commandes non payées en cours sont annulées.</li>
         <li>Les commandes payées sont conservées, sans données personnelles directes, pour répondre à nos obligations légales (comptabilité) ; leurs adresses sont anonymisées à l'issue du délai légal de conservation.</li>
@@ -15,8 +18,10 @@
         {{ form_errors(form) }}
         <input type="hidden" name="_token" value="{{ csrf_token('compte-supprimer') }}">
         {{ form_widget(form) }}
-        <p><button type="submit" class="btn">Supprimer définitivement mon compte</button></p>
+        <p class="account-actions"><button type="submit" class="btn-danger">Supprimer définitivement mon compte</button></p>
     {{ form_end(form) }}
 
-    <p><a href="{{ path('app_account') }}">Annuler</a></p>
+    <p><a href="{{ path('app_account') }}">Annuler et garder mon compte</a></p>
+        </div>
+    </div>
 {% endblock %}

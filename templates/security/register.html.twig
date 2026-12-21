@@ -3,9 +3,14 @@
 {% block title %}Inscription{% endblock %}
 
 {% block body %}
+  <div class="auth">
+    <nav class="auth-switch" aria-label="Connexion ou inscription">
+        <a href="{{ path('app_login') }}"{% if app.request.attributes.get('_route') == 'app_login' %} aria-current="page"{% endif %}>Connexion</a>
+        <a href="{{ path('app_register') }}"{% if app.request.attributes.get('_route') == 'app_register' %} aria-current="page"{% endif %}>Inscription</a>
+    </nav>
     <h1>Créer un compte</h1>
 
-    {{ form_start(form) }}
+    {{ form_start(form, {attr: {class: 'auth-form'}}) }}
         {{ form_errors(form) }}
         {{ form_row(form.email) }}
         {{ form_row(form.firstName) }}
@@ -14,6 +19,5 @@
         {{ form_row(form.plainPassword.second) }}
         <p><button type="submit" class="btn">S'inscrire</button></p>
     {{ form_end(form) }}
-
-    <p>Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+  </div>
 {% endblock %}

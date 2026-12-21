@@ -3,13 +3,18 @@
 {% block title %}Connexion{% endblock %}
 
 {% block body %}
+  <div class="auth">
+    <nav class="auth-switch" aria-label="Connexion ou inscription">
+        <a href="{{ path('app_login') }}"{% if app.request.attributes.get('_route') == 'app_login' %} aria-current="page"{% endif %}>Connexion</a>
+        <a href="{{ path('app_register') }}"{% if app.request.attributes.get('_route') == 'app_register' %} aria-current="page"{% endif %}>Inscription</a>
+    </nav>
     <h1>Connexion</h1>
 
     {% if error %}
         <p class="alert alert-error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
     {% endif %}
 
-    <form method="post" action="{{ path('app_login') }}">
+    <form class="auth-form" method="post" action="{{ path('app_login') }}">
         <p>
             <label for="username">Adresse e-mail</label>
             <input type="email" id="username" name="_username" value="{{ last_username }}" autocomplete="email" required autofocus>
@@ -22,5 +27,5 @@
         <p><button type="submit" class="btn">Se connecter</button></p>
     </form>
 
-    <p>Pas encore de compte ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
+      </div>
 {% endblock %}

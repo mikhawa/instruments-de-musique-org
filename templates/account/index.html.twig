@@ -3,18 +3,18 @@
 {% block title %}Mon compte{% endblock %}
 
 {% block body %}
+    <div class="account">
+        {{ include('account/_nav.html.twig') }}
+        <div class="account-content">
     <h1>Mon compte</h1>
 
-    <dl>
+    <dl class="account-details">
         <dt>Nom</dt>
         <dd>{{ app.user.firstName }} {{ app.user.lastName }}</dd>
         <dt>Adresse e-mail</dt>
         <dd>{{ app.user.userIdentifier }}</dd>
     </dl>
 
-    <ul>
-        <li><a href="{{ path('app_account_orders') }}">Mes commandes</a></li>
-        <li><a href="{{ path('app_account_addresses') }}">Mes adresses</a></li>
-        <li><a href="{{ path('app_account_delete') }}">Supprimer mon compte</a></li>
-    </ul>
+        </div>
+    </div>
 {% endblock %}

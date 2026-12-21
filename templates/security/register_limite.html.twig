@@ -3,7 +3,9 @@
 {% block title %}Trop de tentatives{% endblock %}
 
 {% block body %}
+  <div class="auth">
     <h1>Trop de tentatives</h1>
-    <p>Trop d'inscriptions ont été tentées depuis votre adresse. Veuillez réessayer dans une heure.</p>
-    <p><a href="{{ path('app_home') }}">Retour à l'accueil</a></p>
+    <p class="alert alert-warning" role="alert">Trop d'inscriptions ont été tentées depuis votre adresse. Veuillez réessayer dans une heure.</p>
+    <p><a class="btn-secondary" href="{{ path('app_home') }}">Retour à l'accueil</a></p>
+  </div>
 {% endblock %}

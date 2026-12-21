@@ -3,6 +3,9 @@
 {% block title %}Mes commandes{% endblock %}
 
 {% block body %}
+    <div class="account">
+        {{ include('account/_nav.html.twig') }}
+        <div class="account-content">
     <h1>Mes commandes</h1>
 
     {% if orders is empty %}
@@ -36,5 +39,6 @@
             </tbody>
         </table>
     {% endif %}
-    <p><a href="{{ path('app_account') }}">Retour à mon compte</a></p>
+        </div>
+    </div>
 {% endblock %}

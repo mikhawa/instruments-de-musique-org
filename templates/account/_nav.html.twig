@@ -1,0 +1,17 @@
+{# Navigation du compte : liens réels ; l'entrée active (section de la route courante) porte aria-current="page". #}
+{% set route = app.request.attributes.get('_route') %}
+{% set sections = [
+    {route: 'app_account', label: 'Mon compte', routes: ['app_account']},
+    {route: 'app_account_orders', label: 'Mes commandes', routes: ['app_account_orders', 'app_account_order_show']},
+    {route: 'app_account_addresses', label: 'Mes adresses', routes: ['app_account_addresses', 'app_account_address_new', 'app_account_address_edit']},
+    {route: 'app_account_delete', label: 'Supprimer mon compte', routes: ['app_account_delete']},
+] %}
+<nav class="account-nav" aria-label="Espace client">
+    <ul>
+        {% for section in sections %}
+            <li>
+                <a href="{{ path(section.route) }}"{% if route in section.routes %} aria-current="page"{% endif %}{% if section.route == 'app_account_delete' %} class="is-danger"{% endif %}>{{ section.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>
