@@ -93,6 +93,31 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
+  # Outil de dev : captures d'écran par navigateur sans interface (Playwright).
+  # Profil `outils` : ne démarre pas avec `docker compose up -d`. Image officielle
+  # Playwright épinglée (navigateurs) + paquet Python installé à la construction
+  # (docker/captures/Dockerfile) ; aucun install à l'exécution.
+  #   docker compose --profile outils build captures   (première fois)
+  #   docker compose --profile outils run --rm captures python /scripts/captures.py
+  captures:
+    image: instruments-captures:dev
+    build:
+      context: ./docker/captures
+    profiles: ["outils"]
+    user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
+    ipc: host
+    working_dir: /scripts
+    environment:
+      HOME: /tmp
+      CAPTURES_BASE_URL: "${CAPTURES_BASE_URL:-http://nginx}"
+      CAPTURES_EMAIL: "${CAPTURES_EMAIL:-client@example.test}"
+      CAPTURES_PASSWORD: "${CAPTURES_PASSWORD:-client-demo-2026}"
+    volumes:
+      - ./docker/captures:/scripts:ro
+      - ./var/captures:/captures
+    depends_on:
+      - nginx
+
 volumes:
   database_data:
   composer_cache:

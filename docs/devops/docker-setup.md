@@ -168,7 +168,34 @@ Dans le `.env` racine (versionné, valeurs de dev) ou via l'environnement réel 
 
 ---
 
-## 7. Points ouverts
+## 7. Captures d'écran (Playwright)
+
+Outil de dev pour le contrôle visuel du site (les agents lisent ensuite les PNG). Service `captures`, sous le profil `outils` : il ne démarre pas avec `docker compose up -d`. Aucun Node.js dans le dépôt : image officielle `mcr.microsoft.com/playwright/python:v1.58.0-noble` (Chromium inclus), à laquelle `docker/captures/Dockerfile` ajoute le paquet Python `playwright==1.58.0` (l'image officielle ne l'embarque pas) ; rien n'est installé à l'exécution. Le conteneur tourne avec l'uid de l'hôte (`DEV_UID`), les fichiers produits sont donc supprimables normalement.
+
+```bash
+docker compose --profile outils build captures          # première fois (ou après changement de version)
+docker compose --profile outils run --rm captures python /scripts/captures.py [options]
+```
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `--pages` | toutes | noms séparés par des virgules ou chemins arbitraires (`/familles/cordes`) |
+| `--largeurs` | `390,768,1280` | largeurs de viewport (capture pleine page) |
+| `--themes` | `light,dark,auto-light,auto-dark` | `light` / `dark` = cookie `theme` ; `auto-*` = sans cookie, `prefers-color-scheme` émulé |
+| `--sortie` | `/captures` (= `var/captures/`) | dossier de sortie |
+| `--barre-debug` | non | garde la barre de débogage Symfony (masquée par défaut) |
+
+Pages : `accueil`, `famille`, `instrument`, `catalogue`, `produit`, `panier-vide`, `panier-plein`, `connexion`, `inscription`, `erreur-404`, `erreur-403`, `erreur-500`, puis, connecté avec le compte de démo `client@example.test` : `compte`, `commandes`, `commande-detail`, `adresses`, `adresse-nouvelle`, `compte-supprimer`, `commande-adresses`, `commande-recap`. Les URL de famille, instrument et produit sont découvertes depuis l'accueil et le catalogue. Compte et URL de base surchargeables : `CAPTURES_EMAIL`, `CAPTURES_PASSWORD`, `CAPTURES_BASE_URL` (défaut `http://nginx`).
+
+Sortie : `var/captures/<page>__<largeur>__<theme>.png` (dossier ignoré par Git ; les `.png` sont supprimés au début de chaque exécution) et `rapport.md` / `rapport.json` : code HTTP, débordement horizontal (`scrollWidth`), erreurs console, requêtes en échec, requêtes vers un autre hôte, nombre de `h1`, `data-theme`. Le code de sortie n'est non nul qu'en cas d'erreur de l'outil. Exécution complète par défaut : 240 captures, environ 4 minutes, 19 Mo.
+
+Lecture seule : seuls la connexion et le clic réel sur « Ajouter au panier » sont soumis ; le récapitulatif de commande est un GET d'aperçu, aucune commande n'est créée.
+
+Limites : base de **dev** (pas `app_test`) avec données de démo (`doctrine:fixtures:load -n` si elle est vide) et migrations à jour ; peut tourner pendant un PHPUnit ; pages dépendant des données (`commande-detail`) sautées avec mention dans le rapport si elles manquent ; le site étant en `APP_ENV=dev`, une page en erreur affiche la page d'exception Symfony.
+
+---
+
+## 8. Points ouverts
 
 - Image `axllent/mailpit:latest` : à épingler sur une version précise avant la CI.
 - MariaDB publiée sur toutes les interfaces de l'hôte : à resserrer si nécessaire (§2).
