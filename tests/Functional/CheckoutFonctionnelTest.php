@@ -91,6 +91,8 @@ final class CheckoutFonctionnelTest extends CommandeWebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.checkout-steps [aria-current="step"]', 'Adresses');
         self::assertSelectorCount(1, '.checkout-steps [aria-current="step"]');
+        // Les trois libellés restent dans le DOM (masqués visuellement sous 768 px, jamais retirés).
+        self::assertSelectorCount(3, '.checkout-steps .checkout-step-label');
         $this->client->submitForm('Voir le récapitulatif', [], 'GET');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.checkout-steps [aria-current="step"]', 'Récapitulatif');

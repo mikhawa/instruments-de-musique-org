@@ -24,11 +24,11 @@
             <tbody>
                 {% for order in orders %}
                     <tr>
-                        <td><a href="{{ path('app_account_order_show', {id: order.id}) }}">{{ order.reference }}</a></td>
-                        <td>{{ order.createdAt|date('d/m/Y H:i') }}</td>
-                        <td>{{ include('components/_status_badge.html.twig', {status: order.status}) }}</td>
-                        <td>{{ order.totalInclVatInCents|money }}</td>
-                        <td>
+                        <td data-label="Référence"><a href="{{ path('app_account_order_show', {id: order.id}) }}">{{ order.reference }}</a></td>
+                        <td data-label="Date">{{ order.createdAt|date('d/m/Y H:i') }}</td>
+                        <td data-label="Statut">{{ include('components/_status_badge.html.twig', {status: order.status}) }}</td>
+                        <td data-label="Total TTC">{{ order.totalInclVatInCents|money }}</td>
+                        <td data-label="Actions">
                             {% if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) %}
                                 <a href="{{ path('app_checkout_payment', {id: order.id}) }}">Payer</a>
                             {% endif %}

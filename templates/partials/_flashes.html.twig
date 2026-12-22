@@ -1,7 +1,8 @@
-{# Tous les messages flash, rendus une seule fois par le layout (toujours échappés). #}
+{# Tous les messages flash, rendus une seule fois par le layout (toujours échappés). L'icône est décorative : le sens reste dans le texte et dans la classe de couleur. #}
 {% set classes = {success: 'alert-success', info: 'alert-info', warning: 'alert-warning', error: 'alert-danger alert-error'} %}
+{% set icons = {success: 'alert-success', info: 'alert-info', warning: 'alert-warning', error: 'alert-error'} %}
 {% for type, messages in app.flashes %}
     {% for message in messages %}
-        <p class="alert {{ classes[type] ?? 'alert-info' }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</p>
+        <p class="alert {{ classes[type] ?? 'alert-info' }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ include('partials/_icon.html.twig', {name: icons[type] ?? 'alert-info'}) }}<span class="alert-text">{{ message }}</span></p>
     {% endfor %}
 {% endfor %}

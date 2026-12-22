@@ -19,7 +19,7 @@
     <div class="editorial-intro">
         {% if family.imageFilename %}
             <div class="editorial-figure">
-                {% include 'partials/_image.html.twig' with {entity: family, filter: 'thumb_medium', alt: family.name} only %}
+                {% include 'partials/_image.html.twig' with {entity: family, filter: 'thumb_medium', hd_filter: 'card_4x3', sizes: '(min-width: 768px) 58vw, 100vw', alt: family.name, eager: true} only %}
             </div>
         {% endif %}
         {% if family.presentation %}
@@ -33,7 +33,7 @@
             {% for instrument in family.instruments %}
                 <li>
                     <a class="card-interactive" href="{{ path('app_instrument_show', {slug: instrument.slug}) }}">
-                        <span class="card-media">{% include 'partials/_image.html.twig' with {entity: instrument, filter: 'thumb_medium', alt: instrument.name} only %}</span>
+                        <span class="card-media">{% include 'partials/_image.html.twig' with {entity: instrument, filter: 'thumb_medium', hd_filter: 'card_4x3', sizes: '(min-width: 1280px) 20rem, (min-width: 768px) 33vw, 100vw', alt: instrument.name} only %}</span>
                         <h3 class="card-title">{{ instrument.name }}</h3>
                     </a>
                 </li>

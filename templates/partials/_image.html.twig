@@ -1,4 +1,21 @@
-{# Paramètres : entity, filter, alt. Rien n'est affiché sans image. #}
+{#
+    Image d'une entité (Vich + Liip). Rien n'est affiché sans image.
+    Paramètres :
+      - entity, alt : obligatoires (alt = '' pour une image purement décorative) ;
+      - filter : filtre Liip (défaut thumb_medium) ;
+      - hd_filter : (facultatif) filtre haute densité, ajoute un `srcset` « filter largeur, hd_filter largeur » ;
+      - sizes : (facultatif) attribut `sizes`, utile avec hd_filter ;
+      - eager : (facultatif, défaut false) true pour l'image principale d'une page (pas de chargement différé).
+    `width` / `height` suivent les dimensions des filtres de config/packages/liip_imagine.yaml (pas de saut de mise en page).
+#}
+{% set dimensions = {thumb_small: [150, 150], thumb_medium: [400, 300], card_4x3: [800, 600]} %}
 {% if entity.imageFilename %}
-    <img src="{{ vich_uploader_asset(entity, 'imageFile')|imagine_filter(filter|default('thumb_medium')) }}" alt="{{ alt }}" loading="lazy">
+    {% set base = filter|default('thumb_medium') %}
+    {% set size = dimensions[base] ?? null %}
+    {% set src = vich_uploader_asset(entity, 'imageFile') %}
+    <img src="{{ src|imagine_filter(base) }}"
+         {%- if hd_filter|default(null) and dimensions[hd_filter] is defined and size %} srcset="{{ src|imagine_filter(base) }} {{ size[0] }}w, {{ src|imagine_filter(hd_filter) }} {{ dimensions[hd_filter][0] }}w"
+         {%- if sizes|default(null) %} sizes="{{ sizes }}"{% endif %}{% endif %}
+         {%- if size %} width="{{ size[0] }}" height="{{ size[1] }}"{% endif %} alt="{{ alt }}"
+         {%- if not eager|default(false) %} loading="lazy"{% endif %}>
 {% endif %}

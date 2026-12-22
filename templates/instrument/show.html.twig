@@ -21,7 +21,7 @@
     <div class="editorial-intro">
         {% if instrument.imageFilename %}
             <div class="editorial-figure">
-                {% include 'partials/_image.html.twig' with {entity: instrument, filter: 'thumb_medium', alt: instrument.name} only %}
+                {% include 'partials/_image.html.twig' with {entity: instrument, filter: 'thumb_medium', hd_filter: 'card_4x3', sizes: '(min-width: 768px) 58vw, 100vw', alt: instrument.name, eager: true} only %}
             </div>
         {% endif %}
         <div class="editorial-side">

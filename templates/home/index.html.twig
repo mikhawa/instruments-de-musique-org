@@ -12,7 +12,7 @@
         {% for family in families %}
             <li>
                 <a class="card-interactive" href="{{ path('app_family_show', {slug: family.slug}) }}">
-                    <span class="card-media">{% include 'partials/_image.html.twig' with {entity: family, filter: 'thumb_medium', alt: family.name} only %}</span>
+                    <span class="card-media">{% include 'partials/_image.html.twig' with {entity: family, filter: 'thumb_medium', hd_filter: 'card_4x3', sizes: '(min-width: 1280px) 20rem, (min-width: 768px) 33vw, 100vw', alt: family.name} only %}</span>
                     <h2 class="card-title">{{ family.name }}</h2>
                 </a>
             </li>

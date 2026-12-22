@@ -147,6 +147,23 @@ final class FrontPublicTest extends WebTestCase
         self::assertStringContainsString("100,00\u{00A0}€", (string) $client->getResponse()->getContent());
     }
 
+    public function testImageDeCarteProduitPorteSrcsetDimensionsEtAlt(): void
+    {
+        ProductFactory::createOne(['slug' => 'viole', 'name' => 'Viole de gambe', 'imageFilename' => 'viole.png']);
+
+        $this->get('/produits');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.product-card img[srcset][width][height][alt]:not([alt=""])');
+        self::assertSelectorExists('.product-card img[loading="lazy"]');
+        self::assertSelectorTextContains('.product-card h2.product-title', 'Viole de gambe');
+
+        // L'image principale d'une fiche n'est pas différée.
+        $this->get('/produits/viole');
+        self::assertSelectorExists('.product-figure img[srcset][width][height][alt="Viole de gambe"]');
+        self::assertSelectorNotExists('.product-figure img[loading]');
+    }
+
     public function testFicheProduitAfficheUnFilDArianeEnListe(): void
     {
         ProductFactory::createOne(['slug' => 'luth', 'name' => 'Luth ancien', 'stock' => 2]);

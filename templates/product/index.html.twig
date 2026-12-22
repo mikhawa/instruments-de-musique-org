@@ -12,5 +12,5 @@
         <h1>Instruments en vente</h1>
     </header>
 
-    {% include 'product/_list.html.twig' with {products: products} only %}
+    {% include 'product/_list.html.twig' with {products: products, heading: 'h2'} only %}
 {% endblock %}

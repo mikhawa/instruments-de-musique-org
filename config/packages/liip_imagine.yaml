@@ -20,3 +20,9 @@ liip_imagine:
             quality: 80
             filters:
                 thumbnail: { size: [400, 300], mode: outbound }
+
+        # Haute densité (écrans 2x) pour les cartes et l'image principale des fiches : même rapport 4:3
+        card_4x3:
+            quality: 80
+            filters:
+                thumbnail: { size: [800, 600], mode: outbound }

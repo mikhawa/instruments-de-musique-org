@@ -58,4 +58,35 @@
             color: var(--color-on-surface-variant);
         }
     }
+
+    /* À 768-1023 px, la colonne de contenu du compte (à côté de la navigation) est trop étroite pour cinq colonnes : même empilement. */
+    @media (min-width: 768px) and (max-width: 1023px) {
+        .account-content .cart-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+        }
+
+        .account-content .cart-table tr {
+            display: block;
+            padding: var(--space-sm) 0;
+            border-bottom: 1px solid var(--color-outline-variant);
+        }
+
+        .account-content .cart-table td {
+            display: flex;
+            justify-content: space-between;
+            gap: var(--space-md);
+            border-bottom: 0;
+            padding: var(--space-xs) var(--space-sm);
+        }
+
+        .account-content .cart-table td[data-label]::before {
+            content: attr(data-label);
+            font-size: var(--text-label-md);
+            color: var(--color-on-surface-variant);
+        }
+    }
 }

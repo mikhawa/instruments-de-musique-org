@@ -301,6 +301,20 @@ Ratios WCAG 2.x calculés sur les valeurs de la charte (texte courant : AA ≥ 4
 | Sombre | `on-primary` / `primary-container` | 1,53 | **Interdit** (d'où le survol par opacité en sombre) |
 | Sombre | `outline` / `surface` | 5,84 | Bordure de champ : OK |
 | Sombre | `outline-variant` / `surface` | 1,98 | Filet décoratif seulement |
+| Clair | `on-primary-container` / `primary-container` (alerte de succès, pastille « payée ») | 4,55 | AA (de justesse) |
+| Clair | `on-secondary-container` / `secondary-container` (alerte, bandeau de paiement factice, pastille « en attente ») | 4,58 | AA (de justesse) |
+| Sombre | `on-secondary-container` / `secondary-container` (idem) | 4,55 | AA (de justesse) |
+| Clair | `on-error-container` / `error-container` (alerte d'erreur, pastille « annulée ») | 7,24 | AA |
+| Sombre | `on-error-container` / `error-container` (idem) | 7,24 | AA |
+| Clair | `on-error` / `error` (`.btn-danger`, entrée « Supprimer mon compte » active) | 6,46 | AA |
+| Sombre | `on-error` / `error` (idem) | 7,72 | AA |
+| Clair | `error` / `surface-container-lowest` (code de l'erreur 500, lien « Supprimer mon compte ») | 6,46 | AA |
+| Sombre | `error` / `surface-container-lowest` (idem) | 11,34 | AA |
+| Clair | `secondary` / `surface-container-lowest` (origine d'une carte produit, code 404) | 6,48 | AA |
+| Sombre | `secondary` / `surface-container-lowest` (idem) | 11,27 | AA |
+| Clair | `primary` / `surface-container-lowest` (cartes, bouton secondaire) | 12,30 | AA |
+| Sombre | `primary` / `surface-container-lowest` (idem) | 11,29 | AA |
+| Clair / Sombre | `outline` / `surface-container-lowest` (bordure de champ sur carte) | 4,46 / 6,07 | Composant d'interface : OK (≥ 3) |
 
 Règles qui en découlent :
 

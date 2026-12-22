@@ -11,6 +11,24 @@
         color: var(--color-on-surface);
     }
 
+    /* Message avec icône décorative (partials/_flashes) : l'icône hérite la couleur du texte. */
+    .alert:has(.icon) {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-sm);
+    }
+
+    .alert .icon {
+        flex: none;
+        margin-block-start: 0.125rem;
+    }
+
+    /* Un lien dans un message reprend la couleur du message (le lien `primary` serait illisible sur ces fonds). */
+    .alert a,
+    .flash a {
+        color: inherit;
+    }
+
     .alert-info {
         background: var(--color-surface-container-high);
         color: var(--color-on-surface);

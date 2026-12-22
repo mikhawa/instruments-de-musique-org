@@ -14,6 +14,14 @@
         background: var(--color-surface);
     }
 
+    /* Pied de page toujours en bas de la fenêtre, même sur une page courte (pas de zone vide sous le pied). */
+    body {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        min-height: 100dvh;
+    }
+
     h1, h2, h3, h4 { margin: 0 0 var(--space-md); font-family: var(--font-headline); font-weight: 500; color: var(--color-on-surface); }
     h1 { font-size: var(--text-display-md); line-height: var(--leading-display-md); letter-spacing: var(--tracking-display-md); }
     h2 { font-size: var(--text-headline-lg); line-height: var(--leading-headline-lg); letter-spacing: var(--tracking-headline-lg); }

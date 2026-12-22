@@ -13,7 +13,7 @@
     <div class="product-detail">
         {% if product.imageFilename %}
             <div class="product-figure">
-                {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', alt: product.name} only %}
+                {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', hd_filter: 'card_4x3', sizes: '(min-width: 768px) 58vw, 100vw', alt: product.name, eager: true} only %}
             </div>
         {% endif %}
         <div class="product-summary">

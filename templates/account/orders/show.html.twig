@@ -55,16 +55,16 @@
         <tbody>
             {% for item in order.items %}
                 <tr>
-                    <td>
+                    <td data-label="Article">
                         {% if item.productImage %}
                             <img src="{{ ('/uploads/products/' ~ item.productImage)|imagine_filter('thumb_small') }}" alt="" loading="lazy">
                         {% endif %}
                         {{ item.productName }}
                     </td>
-                    <td>{{ item.unitPriceExclVatInCents|money }}</td>
-                    <td>{{ item.vatRateBasisPoints|vat_rate }}</td>
-                    <td>{{ item.quantity }}</td>
-                    <td>{{ item.lineTotalInclVatInCents|money }}</td>
+                    <td data-label="Prix unitaire HT">{{ item.unitPriceExclVatInCents|money }}</td>
+                    <td data-label="TVA">{{ item.vatRateBasisPoints|vat_rate }}</td>
+                    <td data-label="Quantité">{{ item.quantity }}</td>
+                    <td data-label="Total TTC">{{ item.lineTotalInclVatInCents|money }}</td>
                 </tr>
             {% endfor %}
         </tbody>
@@ -90,9 +90,9 @@
         <tbody>
             {% for rate, amounts in order.vatSummary %}
                 <tr>
-                    <td>{{ rate|vat_rate }}</td>
-                    <td>{{ amounts.base|money }}</td>
-                    <td>{{ amounts.vat|money }}</td>
+                    <td data-label="Taux">{{ rate|vat_rate }}</td>
+                    <td data-label="Base HT">{{ amounts.base|money }}</td>
+                    <td data-label="TVA">{{ amounts.vat|money }}</td>
                 </tr>
             {% endfor %}
         </tbody>

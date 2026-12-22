@@ -1,5 +1,10 @@
 /* Conteneur et grilles de base (charte §4) : mobile 4 colonnes, 12 colonnes à partir de 768 px. */
 @layer layout {
+    body > main {
+        flex: 1 0 auto;
+        padding-block: var(--space-lg) var(--space-section);
+    }
+
     .container {
         width: 100%;
         max-width: var(--width-page);

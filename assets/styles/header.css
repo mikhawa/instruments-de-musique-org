@@ -80,7 +80,7 @@
     }
 
     .site-nav a {
-        display: inline-block;
+        display: inline-flex;
         padding-block: var(--space-xs);
         font-size: var(--text-label-lg);
         line-height: var(--leading-label-lg);
@@ -100,17 +100,30 @@
         border-block-end-color: var(--color-primary);
     }
 
-    .account-nav {
+    .site-nav .account-nav {
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-xs) var(--space-lg);
+    }
+
+    /* Cibles tactiles d'au moins 44 px dans le panneau mobile (en tablette et bureau, la navigation reste compacte) */
+    .site-nav a {
+        min-block-size: 2.75rem;
+        align-items: center;
+    }
+
+    @media (min-width: 768px) {
+        .site-nav a {
+            min-block-size: 0;
+        }
     }
 
     .cart-link {
         display: inline-flex;
         align-items: center;
         gap: var(--space-xs);
-        min-height: 40px;
+        min-height: 2.75rem;
+        min-width: 2.75rem;
         padding-inline: var(--space-sm);
         font-size: var(--text-label-lg);
         font-weight: 600;
@@ -129,7 +142,16 @@
 
     .icon {
         display: inline-flex;
+        flex: none;
         line-height: 0;
+    }
+
+    /* Taille explicite : sans elle, `max-width: 100%` de base.css réduit le SVG à presque rien dans un parent en largeur automatique. */
+    .icon svg {
+        flex: none;
+        width: 1.25rem;
+        height: 1.25rem;
+        max-width: none;
     }
 
     /* Mobile : panneau replié seulement quand le contrôleur est connecté (sans JavaScript, il reste visible). */
@@ -147,15 +169,41 @@
         }
     }
 
+    /* Tablette : titre et outils sur la première ligne, navigation complète sur la seconde. */
     @media (min-width: 768px) {
         .site-header-bar {
-            flex-wrap: nowrap;
             min-height: 5rem;
+        }
+
+        .site-title {
+            white-space: nowrap;
         }
 
         .site-header .nav-toggle,
         .site-header .nav-toggle[hidden] {
             display: none;
+        }
+
+        .site-nav,
+        [data-nav-ready]:not([data-nav-open]) .site-nav {
+            display: flex;
+            flex-direction: row;
+            flex-basis: 100%;
+            align-items: center;
+            justify-content: space-between;
+            padding-block-end: 0;
+        }
+
+        .site-nav .account-nav {
+            flex-wrap: nowrap;
+            white-space: nowrap;
+        }
+    }
+
+    /* Bureau : tout sur une seule ligne. */
+    @media (min-width: 1280px) {
+        .site-header-bar {
+            flex-wrap: nowrap;
         }
 
         .site-header-tools {
@@ -164,14 +212,9 @@
 
         .site-nav,
         [data-nav-ready]:not([data-nav-open]) .site-nav {
-            display: flex;
-            flex-direction: row;
             flex: 1;
             flex-basis: auto;
             order: 2;
-            align-items: center;
-            justify-content: space-between;
-            padding-block-end: 0;
         }
     }
 }

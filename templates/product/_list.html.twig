@@ -1,17 +1,17 @@
-{# Grille de cartes produit (catalogue et page d'un instrument). Paramètre : products. #}
+{# Grille de cartes produit (catalogue et page d'un instrument). Paramètres : products ; heading (facultatif, défaut h3) = balise du titre de carte, h2 quand la page n'a pas de h2 parent. L'image de la carte reprend le nom du produit : le lien qui la porte est masqué aux technologies d'assistance (doublon du titre). #}
 <ul class="card-grid product-grid">
     {% for product in products %}
         {% set instrument = product.instrument %}
         <li>
             <article class="card-action product-card">
                 <a class="card-media" href="{{ path('app_product_show', {slug: product.slug}) }}" tabindex="-1" aria-hidden="true">
-                    {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', alt: ''} only %}
+                    {% include 'partials/_image.html.twig' with {entity: product, filter: 'thumb_medium', hd_filter: 'card_4x3', sizes: '(min-width: 1280px) 20rem, (min-width: 768px) 33vw, 100vw', alt: product.name} only %}
                 </a>
                 <div class="product-card-body">
                     {% if instrument and instrument.published and instrument.family.published %}
                         <p class="product-meta">{{ instrument.name }} · {{ instrument.family.name }}</p>
                     {% endif %}
-                    <h3 class="product-title"><a href="{{ path('app_product_show', {slug: product.slug}) }}">{{ product.name }}</a></h3>
+                    <{{ heading|default('h3') }} class="product-title"><a href="{{ path('app_product_show', {slug: product.slug}) }}">{{ product.name }}</a></{{ heading|default('h3') }}>
                     <p class="product-availability{{ product.stock > 0 ? '' : ' is-out' }}">{{ product.stock > 0 ? 'En stock' : 'Épuisé' }}</p>
                 </div>
                 <div class="product-card-foot">

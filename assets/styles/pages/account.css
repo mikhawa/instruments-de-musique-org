@@ -5,6 +5,11 @@
         gap: var(--space-lg);
     }
 
+    /* Une colonne de grille ne doit pas être élargie par son contenu (tableau, adresse longue). */
+    .account-content {
+        min-width: 0;
+    }
+
     @media (min-width: 768px) {
         .account {
             grid-template-columns: 16rem 1fr;
@@ -12,7 +17,7 @@
         }
     }
 
-    .account-nav ul {
+    .account > .account-nav ul {
         display: flex;
         flex-wrap: wrap;
         gap: var(--space-xs);
@@ -22,13 +27,15 @@
     }
 
     @media (min-width: 768px) {
-        .account-nav ul {
+        .account > .account-nav ul {
             flex-direction: column;
         }
     }
 
-    .account-nav a {
-        display: block;
+    .account > .account-nav a {
+        display: flex;
+        align-items: center;
+        min-block-size: 2.75rem;
         padding: var(--space-sm) var(--space-md);
         border: 1px solid var(--color-outline-variant);
         border-radius: var(--radius);
@@ -37,21 +44,28 @@
         text-decoration: none;
     }
 
-    .account-nav a:hover {
+    .account > .account-nav a:hover {
         background: var(--color-surface-container-low);
     }
 
     /* Entrée active : fond, bordure épaisse et graisse (pas la couleur seule). */
-    .account-nav a[aria-current="page"] {
+    .account > .account-nav a[aria-current="page"] {
         border-color: var(--color-primary);
         border-inline-start-width: 4px;
-        background: var(--color-primary-container);
-        color: var(--color-on-primary-container);
+        background: var(--color-primary);
+        color: var(--color-on-primary);
         font-weight: 700;
     }
 
-    .account-nav a.is-danger {
+    .account > .account-nav a.is-danger {
         color: var(--color-error);
+    }
+
+    /* Suppression de compte, page active : texte `on-error` sur fond `error` (la paire error / primary serait illisible). */
+    .account > .account-nav a.is-danger[aria-current="page"] {
+        border-color: var(--color-error);
+        background: var(--color-error);
+        color: var(--color-on-error);
     }
 
     .account-details {
