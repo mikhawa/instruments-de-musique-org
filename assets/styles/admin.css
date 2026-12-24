@@ -1,3 +1,24 @@
+/*
+ * Couleur principale d'EasyAdmin alignée sur `primary` de la charte « Résonance »
+ * (docs/design/charte.md). `--ea-primary` est le réglage global du thème EasyAdmin :
+ * boutons, liens d'accent, entrée de menu active et focus en dérivent.
+ *
+ * Valeurs hexadécimales recopiées à dessein (exception à la règle « hexadécimal dans
+ * tokens.css seulement ») : tokens.css ne peut pas être importé ici, il suit le thème du
+ * site (`data-theme`, préférence système) et impose `color-scheme`, alors que l'admin a
+ * son propre sélecteur de mode (classe `ea-dark-scheme`).
+ */
+:root {
+    --ea-primary: #003b43; /* primary, clair */
+    --ea-primary-foreground: #ffffff; /* on-primary, clair */
+}
+
+/* À garder après `:root` : même spécificité, le mode sombre doit l'emporter. */
+.ea-dark-scheme {
+    --ea-primary: #9acfda; /* primary, sombre */
+    --ea-primary-foreground: #00363d; /* on-primary, sombre */
+}
+
 trix-toolbar .trix-button-group--file-tools {
     display: none;
 }

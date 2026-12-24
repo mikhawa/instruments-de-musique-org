@@ -1,46 +1,59 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Confirmation de votre commande {{ reference }}</title></head>
-<body style="font-family: sans-serif; color: #222;">
-    <h1>Merci pour votre commande, {{ firstName }}</h1>
-    <p>Votre paiement a bien été reçu pour la commande <strong>{{ reference }}</strong>.</p>
+{% extends 'emails/_layout.html.twig' %}
+
+{% block title %}Confirmation de votre commande {{ reference }}{% endblock %}
+
+{% block content %}
+    <h1 style="margin: 0 0 16px; color: #003b43; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; line-height: 32px; font-weight: normal;">Merci pour votre commande, {{ firstName }}</h1>
+    <p style="margin: 0 0 16px;">Votre paiement a bien été reçu pour la commande <strong>{{ reference }}</strong>.</p>
     {% if paymentGateway == 'fake' %}
-    <p><em>Paiement simulé (environnement de démonstration) — aucun débit réel.</em></p>
+    {# Paire on-secondary-container / secondary-container, comme le bandeau de paiement factice du site. #}
+    <p style="margin: 0 0 16px; padding: 12px; border-radius: 4px; background-color: #ff8b6d; color: #75230d;">Paiement simulé (environnement de démonstration) — aucun débit réel.</p>
     {% endif %}
 
-    <table style="border-collapse: collapse; width: 100%;">
+    <table cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 14px; line-height: 20px; color: #191c1d;">
         <thead>
             <tr>
-                <th align="left">Article</th>
-                <th align="right">Qté</th>
-                <th align="right">Prix HT</th>
-                <th align="right">Total TTC</th>
+                <th scope="col" align="left" style="padding: 8px 4px; border-bottom: 2px solid #70797a; color: #40484a; font-size: 13px; line-height: 18px;">Article</th>
+                <th scope="col" align="right" style="padding: 8px 4px; border-bottom: 2px solid #70797a; color: #40484a; font-size: 13px; line-height: 18px;">Qté</th>
+                <th scope="col" align="right" style="padding: 8px 4px; border-bottom: 2px solid #70797a; color: #40484a; font-size: 13px; line-height: 18px;">Prix HT</th>
+                <th scope="col" align="right" style="padding: 8px 4px; border-bottom: 2px solid #70797a; color: #40484a; font-size: 13px; line-height: 18px;">Total TTC</th>
             </tr>
         </thead>
         <tbody>
             {% for item in items %}
                 <tr>
-                    <td>{{ item.name }}</td>
-                    <td align="right">{{ item.quantity }}</td>
-                    <td align="right">{{ item.unitPriceExclVatInCents|money }}</td>
-                    <td align="right">{{ item.lineTotalInclVatInCents|money }}</td>
+                    <th scope="row" align="left" style="padding: 8px 4px; border-bottom: 1px solid #c0c8ca; vertical-align: top; font-weight: normal;">{{ item.name }}</th>
+                    <td align="right" style="padding: 8px 4px; border-bottom: 1px solid #c0c8ca; vertical-align: top;">{{ item.quantity }}</td>
+                    <td align="right" style="padding: 8px 4px; border-bottom: 1px solid #c0c8ca; vertical-align: top; white-space: nowrap;">{{ item.unitPriceExclVatInCents|money }}</td>
+                    <td align="right" style="padding: 8px 4px; border-bottom: 1px solid #c0c8ca; vertical-align: top; white-space: nowrap;">{{ item.lineTotalInclVatInCents|money }}</td>
                 </tr>
             {% endfor %}
         </tbody>
     </table>
 
-    <p>
-        Livraison TTC : {{ shippingInclVatInCents|money }}<br>
-        Total HT : {{ totalExclVatInCents|money }}<br>
-        TVA : {{ totalVatInCents|money }}<br>
-        <strong>Total TTC : {{ totalInclVatInCents|money }}</strong>
-    </p>
+    <table cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 14px; line-height: 20px; color: #191c1d; margin-top: 12px;">
+        <tbody>
+                <tr>
+                    <th scope="row" align="right" style="padding: 4px; font-weight: normal;">Livraison TTC</th>
+                    <td align="right" style="padding: 4px; font-weight: normal; white-space: nowrap;">{{ shippingInclVatInCents|money }}</td>
+                </tr>
+                <tr>
+                    <th scope="row" align="right" style="padding: 4px; font-weight: normal;">Total HT</th>
+                    <td align="right" style="padding: 4px; font-weight: normal; white-space: nowrap;">{{ totalExclVatInCents|money }}</td>
+                </tr>
+                <tr>
+                    <th scope="row" align="right" style="padding: 4px; font-weight: normal;">TVA</th>
+                    <td align="right" style="padding: 4px; font-weight: normal; white-space: nowrap;">{{ totalVatInCents|money }}</td>
+                </tr>
+                <tr>
+                    <th scope="row" align="right" style="padding: 4px; font-weight: bold;">Total TTC</th>
+                    <td align="right" style="padding: 4px; font-weight: bold; white-space: nowrap;">{{ totalInclVatInCents|money }}</td>
+                </tr>
+        </tbody>
+    </table>
 
-    <h2>Adresse de livraison</h2>
-    <address>
+    <h2 style="margin: 24px 0 8px; color: #003b43; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; line-height: 26px; font-weight: normal;">Adresse de livraison</h2>
+    <address style="font-style: normal;">
         {% for line in shippingAddress %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
     </address>
-
-    <p><a href="{{ orderUrl }}">Consulter ma commande</a></p>
-</body>
-</html>
+{% endblock %}

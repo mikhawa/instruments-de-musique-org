@@ -1,30 +1,29 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head><meta charset="utf-8"><title>Votre commande {{ reference }} a été expédiée</title></head>
-<body style="font-family: sans-serif; color: #222;">
-    <h1>Bonne nouvelle, {{ firstName }}</h1>
-    <p>
+{% extends 'emails/_layout.html.twig' %}
+
+{% block title %}Votre commande {{ reference }} a été expédiée{% endblock %}
+
+{% block content %}
+    <h1 style="margin: 0 0 16px; color: #003b43; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; line-height: 32px; font-weight: normal;">Bonne nouvelle, {{ firstName }}</h1>
+    <p style="margin: 0 0 16px;">
         Votre commande <strong>{{ reference }}</strong> a été expédiée{% if shippedAt %} le {{ shippedAt|date('d/m/Y') }}{% endif %}{% if carrierLabel %} par {{ carrierLabel }}{% endif %}.
     </p>
     {% if trackingNumber %}
-        <p>
+        {# Fond surface-container-low ; texte on-surface, lien primary. #}
+        <p style="margin: 0 0 16px; padding: 12px; border-radius: 4px; background-color: #f3f4f4;">
             N° de suivi : <strong>{{ trackingNumber }}</strong>
-            {% if trackingUrl %}<br><a href="{{ trackingUrl }}">Suivre mon colis</a>{% endif %}
+            {% if trackingUrl %}<br><a href="{{ trackingUrl }}" style="color: #003b43; text-decoration: underline;">Suivre mon colis</a>{% endif %}
         </p>
     {% endif %}
 
-    <h2>Contenu du colis</h2>
-    <ul>
+    <h2 style="margin: 24px 0 8px; color: #003b43; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; line-height: 26px; font-weight: normal;">Contenu du colis</h2>
+    <ul style="margin: 0; padding-left: 20px;">
         {% for item in items %}
             <li>{{ item.name }} × {{ item.quantity }}</li>
         {% endfor %}
     </ul>
 
-    <h2>Adresse de livraison</h2>
-    <address>
+    <h2 style="margin: 24px 0 8px; color: #003b43; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; line-height: 26px; font-weight: normal;">Adresse de livraison</h2>
+    <address style="font-style: normal;">
         {% for line in shippingAddress %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
     </address>
-
-    <p><a href="{{ orderUrl }}">Consulter ma commande</a></p>
-</body>
-</html>
+{% endblock %}

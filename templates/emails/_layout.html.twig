@@ -1,0 +1,48 @@
+{#
+ # Structure commune des emails HTML (charte « Résonance », thème clair seulement).
+ # Les clients de messagerie ignorent les variables CSS et les feuilles de style : les couleurs
+ # de la palette claire sont recopiées en ligne, avec des tableaux de mise en page et des polices
+ # système (aucune ressource distante).
+ #   #edeeee surface-container · #ffffff surface-container-lowest · #191c1d on-surface
+ #   #003b43 primary · #ffffff on-primary
+ #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>{% block title %}{% endblock %}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #edeeee; color: #191c1d;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#edeeee" style="width: 100%; border-collapse: collapse; background-color: #edeeee;">
+        <tr>
+            <td align="center" style="padding: 16px 8px;">
+                <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; border-collapse: collapse; text-align: left;">
+                    <tr>
+                        <td bgcolor="#003b43" style="padding: 16px; background-color: #003b43; color: #ffffff; font-family: Georgia, 'Times New Roman', serif; font-size: 20px; line-height: 28px;">
+                            Instruments de musique
+                        </td>
+                    </tr>
+                    <tr>
+                        <td bgcolor="#ffffff" style="padding: 24px 16px; background-color: #ffffff; color: #191c1d; font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 22px; overflow-wrap: break-word;">
+                            {% block content %}{% endblock %}
+
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top: 24px; border-collapse: separate;">
+                                <tr>
+                                    <td bgcolor="#003b43" style="border-radius: 4px; background-color: #003b43;">
+                                        <a href="{{ orderUrl }}" style="display: inline-block; padding: 12px 20px; color: #ffffff; font-family: system-ui, -apple-system, 'Segoe UI', Arial, sans-serif; font-size: 15px; line-height: 20px; font-weight: bold; text-decoration: none;">Consulter ma commande</a>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+                <!--[if mso]></td></tr></table><![endif]-->
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
