@@ -14,7 +14,9 @@
         text-decoration: none;
     }
 
+    /* Occupe la hauteur libre : textes alignés en haut d'une même rangée, pied en bas. */
     .product-card-body {
+        flex: 1;
         display: grid;
         gap: var(--space-xs);
         align-content: start;

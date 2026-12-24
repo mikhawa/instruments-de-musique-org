@@ -47,6 +47,7 @@
     }
 
     .alert-danger,
+    .alert-error,
     .flash-error {
         background: var(--color-error-container);
         color: var(--color-on-error-container);
