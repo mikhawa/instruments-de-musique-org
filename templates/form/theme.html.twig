@@ -8,11 +8,17 @@
 
 {# Ligne : libellé, champ, aide, puis erreurs sous le champ. #}
 {%- block form_row_render -%}
-    {%- set row_class = ('form-row' ~ (errors|length > 0 ? ' form-row-invalid' : ''))|trim -%}
+    {%- set row_class = ('form-row' ~ (errors|length > 0 ? ' form-row-invalid' : '') ~ ('checkbox' in block_prefixes ? ' form-row-check' : ''))|trim -%}
     {%- set row_attr = row_attr|merge({class: (row_attr.class|default('') ~ ' ' ~ row_class)|trim}) -%}
     <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
-        {{- form_label(form) -}}
-        {{- form_widget(form, widget_attr) -}}
+        {%- if 'checkbox' in block_prefixes -%}
+            {#- Case à cocher : la case précède son libellé, sur la même ligne. -#}
+            {{- form_widget(form, widget_attr) -}}
+            {{- form_label(form) -}}
+        {%- else -%}
+            {{- form_label(form) -}}
+            {{- form_widget(form, widget_attr) -}}
+        {%- endif -%}
         {{- form_help(form) -}}
         {{- form_errors(form) -}}
     </div>

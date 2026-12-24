@@ -257,8 +257,8 @@ Ces motifs ne figurent pas dans la planche de composants. Ils ont été relevés
 | **Options en cartes** | Boutons radio dans des cartes bordées ; carte choisie en bordure `primary` | Vrais `input type="radio"` ; état choisi via `:has(:checked)` |
 | **Fiche technique** | Liste `dl` dans une carte, lignes séparées par des filets ; `dt` en `body-sm`, `dd` en `label-md` mono | Pour les caractéristiques d'un produit ou d'un instrument |
 | **Bloc de réassurance** | Liste à icônes sur fond `surface-container-low` | Textes conformes à la réalité (pas de promesse de délai non tenue) |
-| **Pastille de statut** | Pilule `surface-variant`, texte `primary`, `label-md` mono (« Livrée ») | Un libellé par état de `OrderStatus` ; l'état ne se lit pas qu'à la couleur |
-| **Carte produit** | `card-action` : image 4:3, origine en `label-md` mono `secondary`, disponibilité en `primary`, titre `headline-md`, résumé `body-sm`, pied avec prix `mono-md` et bouton « Ajouter » | Le bouton passe par `AddToCartButtonComponent` (Live) ; le bouton d'écoute est supprimé (pas d'audio dans le modèle) |
+| **Pastille de statut** | Pilule `surface-variant`, texte `primary`, `label-md` mono (« Livrée ») | Un libellé par état de `OrderStatus` ; l'état ne se lit pas qu'à la couleur. Couleurs retenues : en attente `on-secondary` / `secondary`, payée et expédiée `on-primary` / `primary`, annulée `on-error-container` / `error-container` (§8) |
+| **Carte produit** | `card-action` : image 4:3, origine en `label-md` mono `secondary`, disponibilité en `primary`, titre `headline-md`, résumé `body-sm`, pied avec prix `mono-md` et bouton « Ajouter » | Sur les cartes, simple lien « Voir la fiche » (bouton secondaire) ; l'ajout au panier (`AddToCartButtonComponent`, Live) se fait sur la fiche produit. Le bouton d'écoute est supprimé (pas d'audio dans le modèle) |
 | **Page d'erreur** | Carte centrée : code en `display-lg` mono (`secondary` pour 404, `error` pour 500), titre `display-md`, texte `body-lg`, deux boutons | Gabarits `templates/bundles/TwigBundle/Exception/error404.html.twig` et `error.html.twig` ; la 500 ne s'appuie sur aucune requête Doctrine |
 
 Contenus des maquettes **sans équivalent dans le projet**, à ne pas reprendre sans décision : extraits audio, choix d'accordage et d'étui sur la fiche produit, « fiches sauvegardées », diapason de référence, certificats PDF, bouton « Continuer en tant que… », lien « Mot de passe oublié » (fonction encore absente, voir les points ouverts de `.claude/MEMORY.md`).
@@ -301,9 +301,13 @@ Ratios WCAG 2.x calculés sur les valeurs de la charte (texte courant : AA ≥ 4
 | Sombre | `on-primary` / `primary-container` | 1,53 | **Interdit** (d'où le survol par opacité en sombre) |
 | Sombre | `outline` / `surface` | 5,84 | Bordure de champ : OK |
 | Sombre | `outline-variant` / `surface` | 1,98 | Filet décoratif seulement |
-| Clair | `on-primary-container` / `primary-container` (alerte de succès, pastille « payée ») | 4,55 | AA (de justesse) |
-| Clair | `on-secondary-container` / `secondary-container` (alerte, bandeau de paiement factice, pastille « en attente ») | 4,58 | AA (de justesse) |
+| Clair | `on-primary-container` / `primary-container` (alerte de succès) | 4,55 | AA (de justesse) |
+| Clair | `on-secondary-container` / `secondary-container` (alerte, bandeau de paiement factice) | 4,58 | AA (de justesse) |
 | Sombre | `on-secondary-container` / `secondary-container` (idem) | 4,55 | AA (de justesse) |
+| Clair | `on-primary` / `primary` (pastilles « payée » et « expédiée ») | 12,30 | AA |
+| Sombre | `on-primary` / `primary` (idem) | 7,72 | AA |
+| Clair | `on-secondary` / `secondary` (pastille « en attente ») | 6,48 | AA |
+| Sombre | `on-secondary` / `secondary` (idem) | 7,69 | AA |
 | Clair | `on-error-container` / `error-container` (alerte d'erreur, pastille « annulée ») | 7,24 | AA |
 | Sombre | `on-error-container` / `error-container` (idem) | 7,24 | AA |
 | Clair | `on-error` / `error` (`.btn-danger`, entrée « Supprimer mon compte » active) | 6,46 | AA |

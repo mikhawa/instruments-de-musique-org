@@ -1,7 +1,10 @@
 /* Catalogue et fiche produit (lot 6). Mobile d'abord, aucune ombre, variables de tokens.css seulement. */
 @layer pages {
-    /* Carte produit (charte §6.6) : image 4:3, étiquette, titre, disponibilité, pied prix + bouton */
+    /* Carte produit (charte §6.6) : image 4:3, étiquette, titre, disponibilité, pied prix + lien « Voir la fiche » */
     .product-card {
+        /* Le `li` est un conteneur flex : sans cela, la largeur de la carte suivrait son contenu. */
+        flex: 1;
+        min-width: 0;
         height: 100%;
         gap: var(--space-md);
     }

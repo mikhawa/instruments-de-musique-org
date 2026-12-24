@@ -51,6 +51,12 @@
             padding: var(--space-xs) var(--space-sm);
         }
 
+        /* Cellule sans contenu (ex. aucune action) : pas de libellé orphelin. Empilé seulement, pour ne pas décaler les colonnes. */
+        .table td:empty,
+        .cart-table td:empty {
+            display: none;
+        }
+
         .table td[data-label]::before,
         .cart-table td[data-label]::before {
             content: attr(data-label);
@@ -81,6 +87,10 @@
             gap: var(--space-md);
             border-bottom: 0;
             padding: var(--space-xs) var(--space-sm);
+        }
+
+        .account-content .cart-table td:empty {
+            display: none;
         }
 
         .account-content .cart-table td[data-label]::before {

@@ -20,15 +20,15 @@
     }
 
     .badge-pending {
-        background: var(--color-secondary-container);
+        background: var(--color-secondary);
         border-color: transparent;
-        color: var(--color-on-secondary-container);
+        color: var(--color-on-secondary);
     }
 
     .badge-success {
-        background: var(--color-primary-container);
+        background: var(--color-primary);
         border-color: transparent;
-        color: var(--color-on-primary-container);
+        color: var(--color-on-primary);
     }
 
     .badge-danger {

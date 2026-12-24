@@ -16,6 +16,29 @@
         color: var(--color-on-surface);
     }
 
+    /* Case à cocher : case et libellé alignés à gauche ; aide et erreurs passent à la ligne. */
+    .form-row-check {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: var(--space-sm);
+    }
+
+    .form-row-check > input {
+        flex: none;
+        margin: 0;
+    }
+
+    .form-row-check > label {
+        flex: 1;
+        cursor: pointer;
+    }
+
+    .form-row-check > .help-text,
+    .form-row-check > .form-errors {
+        flex-basis: 100%;
+    }
+
     .form-required {
         font-weight: 400;
         color: var(--color-on-surface-variant);

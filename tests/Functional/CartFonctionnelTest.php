@@ -66,6 +66,16 @@ final class CartFonctionnelTest extends WebTestCase
         self::assertSelectorTextContains('.add-to-cart', 'Ajouter au panier');
     }
 
+    public function testCatalogueRenvoieVersLaFicheSansBoutonAjout(): void
+    {
+        $this->produit('violon', 5);
+
+        $this->client->request('GET', '/produits');
+
+        self::assertSelectorTextContains('.product-card a[href="/produits/violon"].btn-secondary', 'Voir la fiche');
+        self::assertSelectorNotExists('.add-to-cart', 'Aucun ajout au panier depuis les cartes du catalogue.');
+    }
+
     public function testBoutonDesactiveSurProduitEpuise(): void
     {
         $this->produit('violon', 0);

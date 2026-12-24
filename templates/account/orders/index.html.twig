@@ -28,11 +28,12 @@
                         <td data-label="Date">{{ order.createdAt|date('d/m/Y H:i') }}</td>
                         <td data-label="Statut">{{ include('components/_status_badge.html.twig', {status: order.status}) }}</td>
                         <td data-label="Total TTC">{{ order.totalInclVatInCents|money }}</td>
+                        {#- Sans action, la cellule doit être rendue vide, sans espace : `td:empty` la masque dans le tableau empilé. #}
                         <td data-label="Actions">
-                            {% if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) %}
+                            {%- if order.status.value == 'pending_payment' and is_granted('ORDER_PAY', order) -%}
                                 <a href="{{ path('app_checkout_payment', {id: order.id}) }}">Payer</a>
-                            {% endif %}
-                            {{ include('account/orders/_cancel_form.html.twig') }}
+                            {%- endif -%}
+                            {{- include('account/orders/_cancel_form.html.twig') -}}
                         </td>
                     </tr>
                 {% endfor %}

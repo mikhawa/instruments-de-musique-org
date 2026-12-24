@@ -1,4 +1,4 @@
-{# Grille de cartes produit (catalogue et page d'un instrument). Paramètres : products ; heading (facultatif, défaut h3) = balise du titre de carte, h2 quand la page n'a pas de h2 parent. L'image de la carte reprend le nom du produit : le lien qui la porte est masqué aux technologies d'assistance (doublon du titre). #}
+{# Grille de cartes produit (catalogue et page d'un instrument). Paramètres : products ; heading (facultatif, défaut h3) = balise du titre de carte, h2 quand la page n'a pas de h2 parent. L'image de la carte reprend le nom du produit : le lien qui la porte est masqué aux technologies d'assistance (doublon du titre). Pas d'ajout au panier depuis les cartes : il se fait sur la fiche produit. #}
 <ul class="card-grid product-grid">
     {% for product in products %}
         {% set instrument = product.instrument %}
@@ -16,7 +16,7 @@
                 </div>
                 <div class="product-card-foot">
                     <p class="price product-price">{{ product.priceInclVatInCents|money }} <small>TTC</small></p>
-                    <twig:AddToCartButton slug="{{ product.slug }}" />
+                    <a class="btn-secondary" href="{{ path('app_product_show', {slug: product.slug}) }}">Voir la fiche<span class="visually-hidden"> : {{ product.name }}</span></a>
                 </div>
             </article>
         </li>
