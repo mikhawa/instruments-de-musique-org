@@ -175,6 +175,27 @@ final class DesignArchitectureTest extends TestCase
         self::assertSame([], SourcesDesign::occurrences($gabarits, '/\sstyle\s*=|<style\b|<script\b|\b(?:bgcolor|fill|stroke|color)\s*=\s*["\']#/i'), 'La présentation appartient aux feuilles de style.');
     }
 
+    /**
+     * Un gestionnaire en ligne (onsubmit, onclick…) serait neutralisé par une CSP : la confirmation
+     * d'une action partirait sans être demandée. Les balises Twig sont retirées avant la recherche
+     * (`{% set online = … %}` n'est pas un attribut) ; les tableaux `attr` sont contrôlés à part.
+     */
+    public function testAucunGestionnaireDEvenementEnLigne(): void
+    {
+        $attribut = '/(?<=[\s"\'\/])on[a-z]+\s*=/i';
+        $tableauAttr = '/[{,]\s*["\']?on(?:click|dblclick|submit|change|input|load|error|focus|blur|reset|key[a-z]+|mouse[a-z]+|pointer[a-z]+|touch[a-z]+)["\']?\s*:/i';
+
+        self::assertSame(1, preg_match($attribut, '<form class="x" onsubmit="return false">'), 'Le motif doit reconnaître un gestionnaire.');
+        self::assertSame(1, preg_match($tableauAttr, "{ attr: {onclick: 'x()'} }"), 'Le motif doit reconnaître un attribut passé par Twig.');
+
+        $gabarits = array_map(SourcesDesign::sansCommentairesTwig(...), SourcesDesign::fichiers('templates'));
+        self::assertArrayHasKey('templates/admin/action/post_csrf.html.twig', $gabarits);
+        $sansTwig = array_map(static fn (string $code): string => (string) preg_replace('/\{\{.*?\}\}|\{%.*?%\}/s', ' ', $code), $gabarits);
+
+        self::assertSame([], SourcesDesign::occurrences($sansTwig, $attribut), 'Les comportements passent par les scripts d\'assets/.');
+        self::assertSame([], SourcesDesign::occurrences($gabarits, $tableauAttr), 'Aucun gestionnaire passé en attribut depuis Twig.');
+    }
+
     public function testLesEmailsNUtilisentQueLaPaletteClaireSansRessourceDistante(): void
     {
         $emails = array_map(SourcesDesign::sansCommentairesTwig(...), SourcesDesign::fichiers('templates/emails'));

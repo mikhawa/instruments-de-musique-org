@@ -260,6 +260,22 @@ final class CommandeAdminTest extends AdminWebTestCase
         self::assertSelectorTextContains('body', 'Annulation impossible');
     }
 
+    public function testLAnnulationDemandeConfirmationSansGestionnaireEnLigne(): void
+    {
+        $order = $this->passerCommande(null, OrderStatus::PendingPayment);
+        $this->connecterAdmin();
+
+        $crawler = $this->client->request('GET', $this->urlDetail($order));
+        self::assertResponseIsSuccessful();
+
+        $formulaire = $crawler->filter('button.action-annuler')->closest('form');
+        self::assertNotNull($formulaire);
+        self::assertSame('Annuler cette commande ? Cette action est définitive.', $formulaire->attr('data-confirm'));
+        self::assertNull($formulaire->attr('onsubmit'));
+        // Sans admin.js sur la page, l'action partirait sans confirmation.
+        self::assertStringContainsString("import 'admin';", (string) $this->client->getResponse()->getContent());
+    }
+
     public function testAnnulationJetonAbsentOuMauvais(): void
     {
         $order = $this->passerCommande(null, OrderStatus::PendingPayment);

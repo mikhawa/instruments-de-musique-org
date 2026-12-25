@@ -167,6 +167,26 @@ final class UtilisateurAdminTest extends AdminWebTestCase
         self::assertSelectorNotExists('.action-retirer');
     }
 
+    public function testLesActionsDemandentConfirmationSansGestionnaireEnLigne(): void
+    {
+        $client = UserFactory::createOne();
+        $autreAdmin = UserFactory::createOne(['roles' => ['ROLE_ADMIN']]);
+        $this->connecterAdmin();
+
+        foreach ([
+            [$client, 'promouvoir', 'Promouvoir ce compte administrateur ?'],
+            [$client, 'anonymiser', 'Anonymisation irréversible ; les commandes non payées seront annulées. Continuer ?'],
+            [$autreAdmin, 'retirer', 'Retirer le rôle administrateur à ce compte ?'],
+        ] as [$cible, $action, $message]) {
+            $crawler = $this->client->request('GET', $this->urlDetail($cible));
+            $formulaire = $crawler->filter('button.action-'.$action)->closest('form');
+            self::assertNotNull($formulaire);
+            self::assertSame($message, $formulaire->attr('data-confirm'), $action);
+            self::assertNull($formulaire->attr('onsubmit'), $action);
+            self::assertStringContainsString("import 'admin';", (string) $this->client->getResponse()->getContent());
+        }
+    }
+
     public function testRetraitSurSoiMemeRefuse(): void
     {
         $moi = $this->connecterAdmin();

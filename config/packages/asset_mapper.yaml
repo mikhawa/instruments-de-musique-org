@@ -4,6 +4,9 @@ framework:
         paths:
             - assets/
         missing_import_mode: strict
+        # Aucune ressource externe (ADR 0006) : pas de repli es-module-shims depuis ga.jspm.io.
+        # Les navigateurs trop anciens pour les importmaps n'ont pas de JavaScript (accepté).
+        importmap_polyfill: false
 
 when@prod:
     framework:
