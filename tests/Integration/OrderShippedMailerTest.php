@@ -106,6 +106,11 @@ final class OrderShippedMailerTest extends IntegrationTestCase
             self::assertStringContainsString('Colissimo', $corps);
             self::assertStringContainsString('Violon ancien', $corps);
         }
+        self::assertStringContainsString(
+            'href="http://localhost:8000/compte/commandes/'.$order->getId()->toRfc4122().'"',
+            (string) $email->getHtmlBody(),
+            'Le bouton du gabarit commun mène à la commande.',
+        );
     }
 
     public function testUnCompteAnonymiseNeRecoitAucunEmail(): void

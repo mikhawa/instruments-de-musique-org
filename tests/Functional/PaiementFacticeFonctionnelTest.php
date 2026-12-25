@@ -427,6 +427,8 @@ final class PaiementFacticeFonctionnelTest extends CommandeWebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.alert-warning', 'aucun débit réel', 'Bandeau de simulation sur la page de paiement (passerelle factice).');
+        self::assertSelectorCount(1, '.checkout-steps [aria-current="step"]', 'Une seule étape courante.');
+        self::assertSelectorTextContains('.checkout-steps [aria-current="step"]', 'Paiement', 'L\'étape courante est le paiement.');
     }
 
     /**

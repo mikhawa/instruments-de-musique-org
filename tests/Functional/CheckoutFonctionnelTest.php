@@ -100,6 +100,8 @@ final class CheckoutFonctionnelTest extends CommandeWebTestCase
 
         // 24,20 de lignes + 9,90 de port HT + 2,08 de TVA sur le port (arrondi au demi supérieur) = 36,18.
         self::assertSelectorTextContains('.cart-totals', '36,18', 'Récapitulatif : TTC du panier + port TTC.');
+        // Non-régression : le taux (2100 points de base) était affiché brut sur le récapitulatif.
+        self::assertSelectorTextSame('.cart-table tbody td[data-label="TVA"]', "21\u{00A0}%", 'Le taux de TVA est affiché par « vat_rate ».');
 
         $this->client->submitForm('Confirmer la commande');
 

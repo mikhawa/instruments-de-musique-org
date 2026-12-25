@@ -45,6 +45,16 @@ final class SuppressionCompteFonctionnelTest extends CommandeWebTestCase
         ]);
     }
 
+    public function testLeBoutonDeConfirmationEstExplicitementDestructif(): void
+    {
+        $this->seConnecterAvecMotDePasse('client@example.test');
+
+        $this->client->request('GET', '/compte/supprimer');
+
+        self::assertSelectorTextSame('button.btn-danger[type="submit"]', 'Supprimer définitivement mon compte', 'Le bouton dit ce qu\'il détruit et porte le style destructif.');
+        self::assertSelectorExists('form input[name="_token"]', 'Le jeton CSRF est conservé.');
+    }
+
     public function testMauvaisMotDePasseLaisseLeCompteIntact(): void
     {
         $user = $this->seConnecterAvecMotDePasse('client@example.test');
